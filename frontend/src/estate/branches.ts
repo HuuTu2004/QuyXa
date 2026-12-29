@@ -21,16 +21,42 @@ export interface RecordOfCare {elapsed:number;seed:number}
 type Add=(id:Spot,verb:string,optional?:boolean)=>void
 
 export class Branches {
+  unlocked=false
+  loop=false
+  private firstSeal=false
+  mistakes=0
+  private get moonFirst(){return !!(this.seed&4)}
+  private canUnlock(s:Story){
+    return !s.found.has('landing')&&(s.act==='bed'||s.act==='dinner'||s.day===2&&!s.since('second'))
+  }
+  private resetLoop(s:Story){
+    this.firstSeal=false
+    s.blackout=.91
+    Object.assign(s.p,{level:2,x:0,z:4.16,yaw:0,pitch:0})
+    if(!this.loop){
+      this.loop=true;s.echo('lost');s.noise('bang','landing')
+    }else if(++this.mistakes>=3)s.die('Cầu thang biến mất sau ba vòng lặp.','mazeMemory')
+    else{s.echo('repeat');s.noise('cut','landing','Thêm một dấu tay trên tường.')}
+  }
   flame=0
   awake=0
   intruder=0
   get lids(){return this.intruder>10?1:Math.min(.71,Math.max(0,(this.awake-29)/31))}
-  get danger(){return this.flame>0||this.intruder>0}
+  get danger(){return this.unlocked||this.flame>0||this.intruder>0}
   private sleep(s:Story){
     this.intruder=11.5;this.awake=0;s.blackout=1.57;s.noise('door','door')
     Object.assign(s.p,{level:1,x:4.53,z:-4.01,yaw:-2.21,pitch:-.41})
   }
   targets(s:Story,add:Add){
+    if(this.loop){
+      add('sun','Ấn dấu mặt trời');add('moon','Ấn dấu trăng khuyết')
+      return true
+    }
+    if(this.unlocked){add('landing','Bước vào hành lang');return true}
+    if(this.canUnlock(s)){
+      if(!s.found.has('key'))add('key','Nhặt chìa khóa trong gót giày',true)
+      else add('iron','Mở khóa · lên lầu ban ngày',true)
+    }
     if(this.flame){add('candle','Thổi tắt nến');return true}
     if(this.intruder){
       add('cup','Uống nước lạnh');add('basin','Vốc nước rửa mặt')
@@ -46,6 +72,21 @@ export class Branches {
   }
   use(s:Story,id:Spot){
     switch(id){
+      case 'key':s.found.add(id);s.noise('latch',id);s.echo('key');s.save();return true
+      case 'iron':
+        if(!this.canUnlock(s)||!s.found.has('key'))return false
+        this.unlocked=true;s.noise('latch',id);s.echo('unlock');return true
+      case 'landing':this.resetLoop(s);return true
+      case 'sun':case 'moon':
+        if((id==='moon')===(this.moonFirst===this.firstSeal))this.resetLoop(s)
+        else if(!this.firstSeal){this.firstSeal=true;s.noise('latch',id,'Ổ khóa xoay nửa vòng.')}
+        else{
+          this.unlocked=this.loop=false
+          Object.assign(s.p,{level:1,x:-2.84,z:-.82,yaw:0,pitch:.07})
+          s.blackout=1.12;s.noise('door','iron');s.echo('out')
+          s.found.add('landing');s.save()
+        }
+        return true
       case 'nap':this.sleep(s);return true
       case 'cup':case 'basin':
         if(this.intruder)s.echo('clear')
@@ -76,6 +117,12 @@ export class Branches {
     if(!careLimit(act))this.elapsed=0
   }
   warning(s:Story){
+    if(this.loop){
+      const order=this.firstSeal?(this.moonFirst?'Còn dấu mặt trời':'Còn dấu trăng khuyết'):
+        this.moonFirst?'Trăng trước, mặt trời sau':'Mặt trời trước, trăng sau'
+      return order+' · Vòng '+(this.mistakes+1)+' / 3'
+    }
+    if(this.unlocked)return 'Khóa sắt đã mở. Đi hết bậc thang phía sau cổng.'
     if(this.intruder)return 'Có người trên giường! Uống nước hoặc rửa mặt · '+Math.ceil(Math.min(10,this.intruder))+' s'
     if(!this.flame&&this.awake>=34&&!s.listening)return 'Mí mắt trĩu xuống. Uống nước hoặc vào buồng tắm rửa mặt.'
     if(this.flame)return 'Thổi tắt nến · '+Math.ceil(this.flame)+' s'
@@ -87,6 +134,13 @@ export class Branches {
     return (time<=25?'Bà đang lịm đi! ':'Chuông yếu dần · ')+task+' · '+time+' s'
   }
   update(s:Story,dt:number){
+    if(this.unlocked){
+      const {p}=s
+      if(this.loop){
+        if(p.level!==2||p.z>5.53||p.z< -9.36||p.x>2.14)this.resetLoop(s)
+      }else if(p.level===2)this.resetLoop(s)
+      return
+    }
     if(this.flame){
       this.flame=Math.max(0,this.flame-dt)
       if(this.flame<.00001)s.die('Nến cháy quá lâu trong mưa.','candleMemory')

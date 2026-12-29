@@ -71,6 +71,7 @@ function walk(s,id){
   assert.ok(target,s.act+' has no '+id)
   const {p}=s
   for(let j=0;j<680;j++){
+    if(id==='landing'&&s.branch.loop)return
     if(s.act==='grab'&&id==='sill')return
     const d=Math.hypot(target.x-p.x,target.z-p.z)
     if(p.level===target.level&&d<target.range*.79&&Math.abs(elevation(p)-target.level*rise)<.6){
@@ -160,4 +161,22 @@ test('the stolen shoe key leads into a repeating upstairs hall and the reversed 
   assert.equal(s.act,'dinner')
   assert.ok(!s.access.gate)
   assert.ok(load('stairs').found.has('landing'))
+})
+test('forcing meat after refusal marks the player for a night hunt that can be broken by bolting room A',()=>{
+  let s=resume('marked','taste',1,-4.39,-5.45)
+  use(s,'elder')
+  assert.equal(s.branch.attention,0)
+  use(s,'force')
+  s=load('marked')
+  assert.ok(s.branch.attention>=60)
+  for(const id of ['rice','elder','bag','rack','body','shutter'])walk(s,id)
+  advance(s,1)
+  assert.ok(s.branch.hunt)
+  walk(s,'bolt')
+  assert.equal(s.branch.hunt,undefined)
+  assert.ok(s.branch.attention<60)
+  assert.equal(s.act,'switch')
+  const resumed=load('marked')
+  advance(resumed,1)
+  assert.ok(!resumed.branch.hunt)
 })

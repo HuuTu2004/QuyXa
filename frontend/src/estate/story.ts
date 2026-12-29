@@ -18,6 +18,8 @@ function inOffice(x:number,z:number,h:number,range=1.92){
   return spot(2,pt.x,pt.z,h,range)
 }
 export const spots={
+  key:spot(0,3.75,9.23,.94,1.61),landing:spot(2,-2.9,6.91,1.5),
+  sun:spot(2,1.36,-4.85,1.45,1.9),moon:spot(2,-1.4,-6.96,1.45,1.9),
   nap:spot(1,5.99,-2.91,.89,1.8),cup:spot(1,5.55,-5.41,1.17,1.94),basin:spot(1,2.35,-5.04,1.01,1.36),
   candle:spot(1,4.91,-5.32,1.19,1.94),
   bell:spot(1,-4.4,-6.58,1.06,1.78),thread:spot(1,5.93,lastDoor+1.36,.83,2.16),
@@ -127,7 +129,7 @@ export class Story {
   get cue(){return this.cueTime>0?this.lastCue:''}
   get access():Access{
     return {front:this.act==='bed'||this.chasing||this.leaving||this.p.z>9.46&&this.p.level===0&&this.act!=='welcome',
-      gate:this.since('wind'),shut:this.closed,refuge:this.refuge,lastRoom:this.act!=='shutter'}
+      gate:this.branch.unlocked||this.since('wind'),shut:this.closed,refuge:this.refuge,lastRoom:this.act!=='shutter'}
   }
   get shutterOpen(){return !this.since('missing')||this.act==='second'&&!this.found.has('shutter')||this.since('wind')}
   get bladeZ(){
@@ -252,6 +254,8 @@ export class Story {
   }
   private get nearA(){return this.p.level===1&&this.p.x>2.15&&this.p.z> -7}
   get intent(){
+    if(this.branch.loop)return 'Dấu chân lùi về phía cầu thang. Đọc ngược hai dấu sáp.'
+    if(this.branch.unlocked)return 'Lên tầng ba tìm đường thoát khỏi hành lang lặp.'
     switch(this.act){
       case 'welcome':return 'Căn nhà duy nhất có người đón khách'
       case 'bed':return 'Bà lão nằm ở phòng đối diện phòng A, tầng hai.'
@@ -609,7 +613,7 @@ export class Story {
       return
     }
     this.branch.update(this,dt)
-    if(this.ending||this.fatal)return
+    if(this.ending||this.fatal||this.branch.loop)return
     if(this.danger||this.carrying){
       this.heartbeat-=dt
       if(this.heartbeat<=0){this.noise('pulse');this.heartbeat=this.chasing?.54:.84}
