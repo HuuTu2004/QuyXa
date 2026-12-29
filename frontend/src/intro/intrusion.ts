@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {deathFrame} from '../core/death.ts'
 import {buildCrawler} from '../graphics/crawler.ts'
 import {fracture,glassShower} from './glass.ts'
 import {flat,kit,rand,step,lerp} from '../graphics/craft.ts'
@@ -40,7 +41,8 @@ export function windowIntruder(scene:T.Scene){
   // The two hands strike opposite sides, then the head and shoulders force
   // their way into the room. The attack cannot start on the wake-up clock.
   const hit=(t:number,at:number)=>step(t,at-.167,at)*(1-step(t,at+.073,at+.39))
-  return (t:number,player:T.Vector3,reduced:boolean)=>{
+  return (t:number,camera:T.PerspectiveCamera,reduced:boolean)=>{
+    const player=camera.position
     shower(t-shatter)
     splinters.visible=t>=shatter
     for(const [i,glass] of cracks.entries()){
@@ -65,6 +67,16 @@ export function windowIntruder(scene:T.Scene){
     root.position.y=lerp(root.position.y,player.y-.06,grab)
     root.rotation.set(-.08*cross+.14*chase,0,sway*(.09*sin(5*t)-.22*left+.27*right))
     root.scale.setScalar(1+.15*press+.15*grab)
+    const age=t-runAt-escapeSeconds
+    if(age>=captureAt){
+      const f=deathFrame(age)
+      const target=camera.localToWorld(new T.Vector3(-.124*f.side,.046+.067*f.bite,-.384-.13*f.down+.204*f.bite-.057*f.tear))
+      root.position.lerp(target,step(age,captureAt,.69))
+      root.rotation.set(camera.rotation.x-.061,.14*f.side,-.17+.28*f.side,'YXZ')
+      root.scale.setScalar(1.21-.082*f.down)
+      pose(reduced?1:t,0,[1,1],0,.9,f.jaw)
+      return
+    }
     const reach=max(smash,grab)
     pose(t,.7*cross*(1-grab),[max(left,reach),max(right,reach)],0,.2,
       max(.11+.07*cos(7*t),.86*left,.7*right,.99*smash,press*.68,grab))

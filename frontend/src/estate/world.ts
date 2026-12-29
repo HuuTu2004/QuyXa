@@ -6,16 +6,20 @@ import {examination} from './examine.ts'
 import {house} from './house.ts'
 import {garden} from './garden.ts'
 import {objects} from './objects.ts'
+import {bearing} from '../audio/spatial.ts'
+import {Crew,names} from './crew.ts'
+import type {Walker} from './walking.ts'
 import {people} from './people.ts'
 import {palette} from './materials.ts'
 import {rise,elevation,inStudy,rooms,shutterZ,lastDoor} from './layout.ts'
 import type {Story} from './story.ts'
 import {swing,person,type Body} from './physics.ts'
 
-export function buildWorld(scene:T.Scene,camera:T.PerspectiveCamera){
+export function buildWorld(scene:T.Scene,camera:T.PerspectiveCamera,footstep:(a:Walker)=>void){
+  const crew=new Crew()
   const m=palette(),props={...tableware(m),...heirlooms(m)}
   const h=house(scene,m),gardenView=garden(scene,m),things=objects(scene,m,props)
-  const cast=people(scene,camera,m,props)
+  const cast=people(scene,camera,m,props,crew)
   const solids:Body[]=[]
   const {group,rod,floor}=kit(scene)
   const slit=floor(m.pool,2.12,rise+.028,-4,2.44,1.681)
@@ -63,12 +67,13 @@ export function buildWorld(scene:T.Scene,camera:T.PerspectiveCamera){
       room.visible=p.level===1&&Math.abs(p.z-rooms[i])<6||p.level===0&&y>1.49&&i===0
     }
     solids.length=0
-    swing(p,solids,h.entry,0,2.36,s.access.front?-Math.PI/2:act==='evidence'?-.86:0,snap)
+    const guests=crew.actors.filter(a=>a.alive)
+    swing(p,solids,h.entry,0,2.36,s.access.front?Math.PI/2:act==='evidence'?.86:0,snap,0,guests)
     for(const [i,d] of h.doors.entries()){
-      const open=i===0&&!s.closed||i===6&&s.access.lastRoom||i>0&&i<6&&p.level===1&&Math.abs(p.z-rooms[i])<(p.x>1.4?2.12:1.39)&&p.x>.18
-      swing(p,solids,d,1,1.45,open?0:Math.PI/2,snap)
+      const open=i===0&&(!s.closed||s.admitting)||i===6&&s.access.lastRoom||i>0&&i<6&&(crew.atDoor(rooms[i])||p.level===1&&Math.abs(p.z-rooms[i])<(p.x>1.4?2.12:1.39)&&p.x>.18)
+      swing(p,solids,d,1,1.45,open?0:Math.PI/2,snap,0,guests)
     }
-    swing(p,solids,h.gate,1,2.32,s.access.gate?-1.574:0,snap)
+    swing(p,solids,h.gate,1,2.32,s.access.gate?-1.574:0,snap,0,guests)
     ;(h.pilot.material as T.MeshBasicMaterial).color.set(s.dark?0x331208:0xe54021)
     h.knob.rotation.x=s.dark?.33:-.28
     bolt.visible=!s.shutterOpen
@@ -85,7 +90,7 @@ export function buildWorld(scene:T.Scene,camera:T.PerspectiveCamera){
     slit.visible=shadow.visible=s.closed
     shadow.position.z=s.bladeZ
     things.insideLatch.rotation.x=lerp(things.insideLatch.rotation.x,s.since('visit')?0:1.5,snap)
-    swing(p,solids,things.freezer,0,1.31,s.found.has('tray')||s.found.has('bag')?1.6:0,snap,-Math.PI/2)
+    swing(p,solids,things.freezer,0,1.31,s.found.has('tray')||s.found.has('bag')?1.6:0,snap,-Math.PI/2,guests)
     things.cloth.visible=act!=='care'
     things.tools.visible=s.day===1;things.cutlery.visible=s.day===2
     things.victim.visible=s.day===2&&p.level===1
@@ -95,10 +100,14 @@ export function buildWorld(scene:T.Scene,camera:T.PerspectiveCamera){
     things.earring.visible=!s.since('second');things.ribbon.visible=!things.earring.visible
     things.food.visible=s.day===2&&s.since('cook')&&!s.since('taste')
     things.rice.visible=s.day===2&&s.since('cook')&&!s.since('feed')
-    things.jade.visible=!s.since('escape')&&act!=='grab'
+    crew.update(s,dt,solids,footstep)
+    things.lid.visible=things.ground.visible
+    things.lid.position.set(crew.stirring?-6.24:-5.3,crew.stirring?1.024:1.22,crew.stirring?3.13:2.79)
+    things.washing.visible=things.ground.visible&&act==='dinner'
+    things.jade.visible=!s.since('escape')&&!crew.jade
     things.jade.rotation.z=.08*Math.sin(t*1.37)
     things.jade.rotation.y=.25*Math.sin(t*1.6)
-    things.supplies.visible=s.since('safe')&&!s.since('drink')
+    things.supplies.visible=(s.since('safe')||crew.delivered)&&!s.since('drink')
     things.cord.visible=act==='signal'||act==='loss'&&age<2.47
     things.cord.position.y=1.96-(act==='loss'?step(age,0,2.16)*.65+step(age,2.07,2.47)*1.49:0)
     h.sky.color.lerpColors(daySky,nightSky,night)
@@ -124,8 +133,13 @@ export function buildWorld(scene:T.Scene,camera:T.PerspectiveCamera){
     h.fill.position.y-=.247
     h.fill.color.set(scare?0xff673d:off?0x9ebbdf:0xffdfbc)
     h.fill.intensity=scare?1.76:off?1.09:1.07
-    cast(s,reduced?0:t,dt,stride,solids)
+    cast(s,reduced?0:t,dt,stride)
     first=false
   }
-  return {update,solids,inspect:examination(props)}
+  function voicePan(s:Story){
+    const a=crew.actors[names.indexOf(s.voice?.speaker??'')]
+    if(!a?.alive||a.level!==s.p.level)return 0
+    return .48*bearing(s.p,a).pan
+  }
+  return {update,solids,inspect:examination(props),voicePan}
 }

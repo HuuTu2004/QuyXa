@@ -6,9 +6,21 @@ Ghi danh, mở lá thư, thoát khỏi căn phòng và lên chuyến xe số 07.
 
 [Trang phục toàn thân](trang-phuc.jpg) · [Các nhân vật trong biệt thự](nhan-vat.jpg) · [Người mặc vest](nguoi-mac-vest.jpg) · [Huyết Môn](huyet-mon.jpg)
 
-Ở đoạn mở đầu có bảy hành khách sống sót, gồm bốn nam và ba nữ. Người chơi nhìn qua mắt một hành khách nam, sáu người còn lại xuất hiện trên xe và trong biệt thự. Thiếu niên mở cửa và bốn người bên chậu lửa là những người đã ở trong nhà. Lời cảnh báo bên lửa và dòng chữ trên cửa giới thiệu chuyện sắp xảy ra. Biệt thự không có thử thách sinh tồn.
+Ở đoạn mở đầu có bảy hành khách sống sót, gồm bốn nam và ba nữ. Người chơi nhìn qua mắt một hành khách nam, sáu người còn lại xuất hiện trên xe và trong biệt thự. Thiếu niên mở cửa và bốn người bên chậu lửa là những người đã ở trong nhà. Lời cảnh báo bên lửa và dòng chữ trên cửa giới thiệu chuyện sắp xảy ra. Đại sảnh là nơi tập trung trước khi vào thử thách.
 
-Sau cuộc trò chuyện, nhân vật tự đi lên cầu thang. Nhấn **E** để dừng hoặc đi tiếp. Khi Huyết Môn mở, chọn **Ở lại Quỷ Xá** để tự do khám phá biệt thự. Đây là điểm cuối của phần chơi hiện tại.
+Sau cuộc trò chuyện, nhân vật tự đi lên cầu thang. Nhấn **E** để dừng hoặc đi tiếp. Khi cửa mở, **bước tới hoặc nhấn E** để qua hành lang đèn đỏ. Nhấn **R** nếu muốn ở lại Quỷ Xá. Mỗi lần vào Huyết Môn đều đi qua cánh cửa trên tầng ba.
+
+## Huyết Môn I · Khu biệt thự không người
+
+![Bước qua Huyết Môn](loi-vao.jpg)
+
+Ở sân, đi dọc hồ cá tới người đội mũ hoa đỏ. Nghe lời dặn trước khi nhận việc chăm bà trong năm ngày. Hãy nhớ chỗ công tắc đèn và để ý âm thanh qua khe cửa. Bấm **R** khi cần chỉ đường. Nhìn gần một vật chứng có biểu tượng **F** để xoay nó bằng chuột, phím mũi tên hoặc cảm ứng. Bấm **F** hoặc **E** để đặt xuống.
+
+Phần này chơi đơn. Trò chơi lưu những bước đã hoàn thành theo tên trên máy. Nếu bạn rời giữa lượt, lần sau qua cửa sẽ tiếp tục từ một bước an toàn. Khi bị giết, bạn mất toàn bộ tiến độ của lượt đó và tỉnh dậy ở sân vào ngày đầu. Nhân vật vẫn nhớ giây phút bị bắt. Nếu bị bắt trong căn hộ mở đầu, bạn tỉnh lại trên sofa. Tên và cài đặt được giữ nguyên.
+
+[Ảnh sân trước](san-biet-thu.jpg) · [Phòng khách](phong-khach.jpg) · [Hành lang](hanh-lang.jpg) · [Phòng bà](phong-ba.jpg) · [Từ cửa sổ thư phòng](song-cua.jpg) · [Nhật ký](nhat-ky.jpg) · [Huyết ngọc](huyet-ngoc.jpg) · [Cảnh bị bắt và trùng sinh, có tiếng Việt](trung-sinh.mp4)
+
+Đọc [kịch bản 23 cảnh](huyet-mon-01.md), [đối chiếu chương truyện](huyet-mon-01-nghien-cuu.md) và [ghi chú dựng màn](huyet-mon-01-dung-man.md) nếu muốn biết lời giải. Các tài liệu này cũng có những ý tưởng mở rộng chưa đưa vào bản chơi.
 
 Xem [hệ thống và cách thêm map](system.md) để tìm mã nguồn của từng cảnh, quy tắc đồng bộ với Go và kết quả kiểm tra tải.
 
@@ -32,7 +44,10 @@ Lần đầu ghi danh sẽ bắt đầu phần truyện. Trình duyệt lưu tê
 | Tương tác hoặc đi theo chỉ dẫn | E hoặc nút hành động | Chạm nút hành động |
 | Bỏ qua mở đầu | Q | Bỏ qua |
 | Xem lại cuộc trò chuyện khi có lời nhắc | R | Nghe lại |
-| Menu đại sảnh | Esc hoặc P | Nút tạm dừng |
+| Định hướng trong Huyết Môn | R | Định hướng |
+| Xoay vật chứng | F rồi di chuột hoặc dùng phím mũi tên | Xem gần rồi vuốt |
+| Chạy trong Huyết Môn | Giữ Shift | Chạy, tự chạy khi bị truy đuổi |
+| Tạm dừng ở đại sảnh hoặc Huyết Môn | Esc hoặc P | Nút tạm dừng |
 
 Trong **Cài đặt**, kéo **Độ nét 3D** từ 60% đến 150%. Mốc 100% ưu tiên độ phân giải màn hình. Tăng lên 125% hoặc 150% để làm mịn các cạnh khi máy còn dư hiệu năng. Nếu chuyển động bị giật, bật **Tự giảm độ nét khi giật** hoặc kéo thanh xuống. Cả hai thiết lập được lưu trên trình duyệt.
 
@@ -52,9 +67,9 @@ Bản ngoại tuyến nằm ở `frontend/dist/Quy-Xa.html`. Có thể tạo ri�
 | Lệnh | Phạm vi |
 |---|---|
 | `npm --prefix frontend run typecheck` | Kiểm tra kiểu TypeScript trong `src` |
-| `npm --prefix frontend test` | Kiểm tra kiểu và chạy kiểm thử Go với bộ phát hiện race |
+| `npm --prefix frontend test` | Kiểm tra kiểu, va chạm, năm ngày, trùng sinh, các mốc thoại và kiểm thử Go với bộ phát hiện race |
 | `npm --prefix frontend run test:load -- -clients 128 -duration 10s` | Đo độ trễ xác nhận lệnh qua WebSocket trên máy cục bộ |
 
-Kiểm thử trình duyệt chạy tạm bên ngoài dự án. Khi sửa luồng chơi, kiểm tra ghi danh, chạy thoát và thử lại, lên xe, cúi tránh, gõ cửa, vào sảnh, nghe lời thoại, di chuyển trên cầu thang, về menu và vào lại. Dùng hai cửa sổ trình duyệt để kiểm tra chuyển động của người khác. Mở bản HTML qua `file:` để thử chế độ ngoại tuyến.
+Kiểm thử trình duyệt chạy tạm bên ngoài dự án. Khi sửa luồng chơi, kiểm tra ghi danh, chạy thoát và trùng sinh trên sofa, lên xe, cúi tránh, gõ cửa, vào sảnh, nghe lời thoại, di chuyển trên cầu thang, qua cửa, bị bắt khi bật đèn trong gió và trở lại sân ngày một. Chơi tới xe và kiểm tra lần về sảnh. Dùng hai cửa sổ trình duyệt để kiểm tra chuyển động của người khác. Mở bản HTML qua `file:` để thử chế độ ngoại tuyến.
 
 Xem [nguồn hình ảnh](ART.md). Bối cảnh lấy cảm hứng từ truyện *Quỷ Xá* của Dạ Lai Phong Vũ Thanh. Three.js dùng giấy phép MIT. Be Vietnam Pro và Barlow Condensed dùng SIL Open Font License. Bản HTML ngoại tuyến có kèm thông tin giấy phép.

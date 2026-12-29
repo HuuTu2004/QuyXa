@@ -5,7 +5,7 @@ import {createPlanView} from '../core/planView.ts'
 import {clamp,step} from '../graphics/craft.ts'
 import {element as el} from '../ui/dom.ts'
 import type {SceneContext,GameScene} from '../scenes.ts'
-import {elevation,move,rise,nextCorner,rooms,inStudy,plan,type Place} from './layout.ts'
+import {elevation,move,rise,studyX,nextCorner,rooms,inStudy,plan,type Place} from './layout.ts'
 import {Story,type Target} from './story.ts'
 import {collapse} from './collapse.ts'
 import {buildWorld} from './world.ts'
@@ -45,13 +45,13 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
   const dub=dubbing(audio,'estateVi')
   const story=new Story(name,p=>(sounds=estateAudio(audio,p)).effect,()=>go('returned'),dub.duration)
   const p=story.p
-  const {update:world,solids,inspect}=buildWorld(scene,camera)
+  const {update:world,solids,inspect,voicePan}=buildWorld(scene,camera,sounds!.step)
   if(screen.software)softwareLighting(scene)
   const root=el('estate'),mark=el('estateMark'),button=el('estateAct'),guide=el('estateGuide')
   const debug=createPlanView(root),fall=collapse(root,camera,solids)
   const look=el('estateLook'),lookText=look.querySelector('span')!
   const arrow=guide.querySelector('i')!,hint=guide.querySelector('span')!,verb=button.querySelector('span')!
-  let guideOn=false,run=false,bob=0,pace=0,foot=0,low=0,still=0,previous=story.act
+  let guideOn=false,run=false,bob=0,pace=0,foot=0,low=0,still=0,idle=0,previous=story.act
   let focus:Target|undefined
   const direction=new T.Vector3(),pos=new T.Vector3(),aim=new T.Vector3()
   root.hidden=false
@@ -145,7 +145,7 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
       if(story.fatal)return
       if(key==='KeyF')return inspect.toggle(story,focus)
       if(key==='F3')debug.toggle()
-      if(key==='KeyR'){guideOn=!guideOn;still=0}
+      if(key==='KeyR'){guideOn=!guideOn;still=0;if(guideOn)story.prompt()}
       if(key==='run')run=!run
     },
     update(dt,input){
@@ -180,12 +180,19 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
       }
       if(s.act!==previous){previous=s.act;still=0}
       else still+=dt
+      idle=dist>.004||s.voice||!still?0:idle+dt
+      if(idle>10.6)s.prompt()
       if(s.listening){
         const angle=atan2(p.x-1.7,p.z+4)
         p.yaw+=atan2(sin(angle-p.yaw),cos(angle-p.yaw))*(1-exp(-dt*6))
         p.pitch+=(-.131-p.pitch)*(1-exp(-dt*6))
       }
-      low+=((s.listening?1.36:0)-low)*(1-exp(-dt*5.82))
+      if(s.act==='grab'){
+        const angle=atan2(p.x-studyX,p.z-7.48)
+        p.yaw+=atan2(sin(angle-p.yaw),cos(angle-p.yaw))*(1-exp(-dt*9))
+        p.pitch+=(.093-p.pitch)*(1-exp(-dt*8))
+      }
+      low+=((s.listening?1.36:s.act==='grab'?.146*step(s.age,0,.86)*(1-step(s.age,1.64,3.21)):0)-low)*(1-exp(-dt*5.82))
       const shake=reduced?0:s.shake,sway=reduced?0:bob
       const eye=elevation(p)+1.603-low+(s.carrying?-.155:0)
       camera.position.set(p.x,eye+.026*sway*sin(pace)+shake*sin(s.time*46)*.08,p.z)
@@ -195,7 +202,7 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
       sounds.weather(s.fatal?rain*(1-step(s.deadTime,1.49,5.82)):rain)
       const line=s.voice
       const waking=s.cycle>0&&s.act==='welcome'&&s.age<1.06
-      s.mouth=line&&!waking?dub.speak(line.words,line,line.speaker.includes(' · dưới')||line.speaker.includes(' · tầng')):dub.speak('')
+      s.mouth=line&&!waking?dub.speak(line.words,line,line.speaker.includes(' · dưới')||line.speaker.includes(' · tầng'),voicePan(s)):dub.speak('')
       world(s,dt,reduced,sway)
       const targets=s.targets()
       locate(targets)

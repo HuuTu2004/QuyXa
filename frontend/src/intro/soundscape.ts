@@ -107,7 +107,7 @@ export function listen(sound:HorrorSound, scene:Mix, frame:AudioFrame) {
     const {intrusion = -1} = frame
     const shattered = rise(intrusion,windowHits[2],windowHits[2]+.21)
     if (intrusion >= 0) {
-      const quiet = phase === 'retry' || phase === 'caught'
+      const quiet = phase === 'caught'
       set(scene.bed.gain, quiet ? .055 : intrusion < windowHits[0] ? .022 : 1, .045)
       if (scene.chase) set(scene.chase.gain, quiet || phase === 'outside' ? 0 : 1, .085)
     }

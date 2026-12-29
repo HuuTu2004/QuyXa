@@ -21,7 +21,7 @@ interface Hinge {
 
 // Sample the arc of the far corner as well as its final angle so the leaf
 // cannot cross a shoulder when a slow frame combines several animation steps.
-export function swing(p:Place,solids:Body[],hinge:Hinge,level:Level,width:number,dest:number,k:number,offset=0){
+export function swing(p:Place,solids:Body[],hinge:Hinge,level:Level,width:number,dest:number,k:number,offset=0,guests:readonly Place[]=[]){
   const {x:ax,z:az}=hinge.position
   const shape=(angle:number):Body=>({
     level,ax,az,bx:ax+width*Math.cos(angle+offset),bz:az-width*Math.sin(angle+offset),clearance:.317
@@ -29,13 +29,15 @@ export function swing(p:Place,solids:Body[],hinge:Hinge,level:Level,width:number
   const start=hinge.rotation.y,change=(dest-start)*k
   const n=Math.max(1,Math.ceil(Math.abs(width*change)/.048))
   let b=shape(start)
+  if(Math.abs(change)<1e-6){solids.push(b);return}
+  const near=[p,...guests].filter(q=>q.level===level&&(q.x-ax)**2+(q.z-az)**2<=(width+b.clearance)**2)
   for(let j=1;j<=n;j++){
     const angle=start+change*j/n
     const next=shape(angle)
-    if(level===p.level){
-      const d=contact(p,next).d2
-      if(d<b.clearance**2&&d<contact(p,b).d2)break
-    }
+    if(near.some(q=>{
+      const d=contact(q,next).d2
+      return d<b.clearance**2&&d<contact(q,b).d2
+    }))break
     b=next;hinge.rotation.y=angle
   }
   solids.push(b)
@@ -64,4 +66,3 @@ export function blocked(before:Place,next:Place,solids:readonly Body[]){
     return d<b.clearance**2-1e-9&&(next.level!==before.level||d<contact(before,b).d2-1e-9)
   })
 }
-

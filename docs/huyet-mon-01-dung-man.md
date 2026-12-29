@@ -1,8 +1,8 @@
 # Dựng màn Huyết Môn I · Khu biệt thự không người
 
-[Trở lại 23 cảnh](huyet-mon-01.md) · [Tra nguyên tác](huyet-mon-01-nghien-cuu.md) · [Bản thử logic](huyet-mon-01-prototype.html)
+[Trở lại 23 cảnh](huyet-mon-01.md) · [Tra nguyên tác](huyet-mon-01-nghien-cuu.md) · [Chơi bản 3D](README.md)
 
-Tài liệu này dành cho người dựng cảnh, lập trình, lồng tiếng và chơi thử. Các con số là **mốc đề nghị để thử**, chưa phải kết quả đo trên map. Dùng số cảnh 01–23 của kịch bản. Các tín hiệu mới chỉ diễn đạt những sự kiện đã có trong truyện.
+Tài liệu này dành cho người dựng cảnh, lập trình, lồng tiếng và chơi thử. Các con số là **mốc đề nghị để thử**, chưa phải kết quả đo trên map. Dùng số cảnh 01–23 của kịch bản. Các mục 1–3 là đề xuất dàn cảnh. Mốc thời gian sử dụng trong game nằm ở [bộ điều khiển câu chuyện](../frontend/src/estate/story.ts). Trùng sinh là cơ chế thêm cho game.
 
 ## 1. Thông tin hiển thị theo tiến độ
 
@@ -41,12 +41,12 @@ Cho phép làm ngược thứ tự, hoặc chỉ thẳng vật thứ hai ngoài 
 | 06 | Chốt lần 1 → nhận diện Vũ Ngưng → đối chiếu vết thương với giá bếp → thấy dao nĩa sạch cạnh giường bà | Dấu trên giá có thể xem lại. Không đánh dấu chắc chắn hai bộ là một chỉ vì cùng kiểu |
 | 07 | Bà từ chối cháo bò → lắng nghe và kiểm tra độ chín → cháo trắng được nhận | Bấm liên tiếp sau lần từ chối chỉ đặt bát xuống. Không tiêu hao vật phẩm |
 | 08–09 | Cửa chính và tủ giày → đồng ý điều tra đêm → chốt lần 2 → nhận ra thay đổi ở G → mở túi lạ → bố trí lại phòng | Giữ chốt ở trạng thái đã đóng sau lần 1. Chỉ mở lại khi cả nhóm đã xuống tìm Nha Mạt |
-| 10 | Tắt đèn → khóa bật → cửa chớp bung lần nữa → giữ đèn tắt → nắm tay cửa A | Nhấn bật có chủ ý trong gió mới gây thất bại. Thử lại cách điểm quyết định vài bước |
+| 10 | Tắt đèn → khóa bật → cửa chớp bung lần nữa → giữ đèn tắt → nắm tay cửa A | Bật đèn trong gió, lỡ nhịp hoặc đi nhầm đường có thể bị bắt. Trùng sinh ở sân ngày một |
 | 11 | Về A xong → đợt tiếng mới ở A → chuyển B → im ở B → hé cửa → nhìn hai phía → gọi Thừa Phong | Bước chân của người chơi hoặc hết tệp âm thanh không được tính là quỷ đã rời A |
 | 12–13 | Nhận ra hai thi thể → so ngưỡng và bộ xương → đọc nhật ký → hiểu thân phận, cảnh báo, ngọc và nhu cầu sống trong phòng kín | Thiếu chứng cứ nào, trở lại đúng đồ vật. Đọc nhật ký trước khi nhìn song sắt vẫn giữ trang đã đọc |
 | 14–15 | Thừa Phong nhận việc → người chơi đưa bà lên → anh về trước với ba túi → cứu bằng ngọc → treo lại → xem ảnh | Đợi cả hai ở đúng vị trí trước cú tóm. Không có nhánh bỏ bà lại hay dùng ngọc làm vũ khí tùy ý |
 | 16–19 | Biết Bắc Đảo chết qua lời ở dưới → gọi và chuyển sổ đều thất bại → hết đêm ba → qua ngày bốn trong phòng | Một lần kiểm tra vải đứt là đủ. Không tạo mục tiêu sửa dây hay tìm đồ ăn bên ngoài |
-| 20–22 | Còi xe → thấy quỷ ở cửa và xe ngoài sân → nghe bà → bà xác nhận → quỷ đang ăn → lấy ngọc → qua cửa chính → bước lên xe | Chưa tới lúc lấy ngọc thì chỉ quan sát. Đến sân chưa tính thắng |
+| 20–22 | Còi xe → thấy quỷ ở cửa và xe ngoài sân → nghe bà → bà xác nhận → quỷ đang ăn → lấy ngọc → qua cửa chính → bước lên xe | Gỡ ngọc quá sớm sẽ bị bắt. Đến sân chưa tính thắng |
 | 23 | Cả hai đã lên xe, ngọc theo Thu Thủy → sương → trở về | Xóa trạng thái truy đuổi ngay tại bậc xe. Gói lại kết quả trước khi dỡ cảnh |
 
 ### Bốn lời trong thư nhìn từ hành động của nhân vật
@@ -77,33 +77,24 @@ Tương phản đêm hai phải đọc được cạnh tường khi màn hình �
 
 ### Nhịp thử ở ba chỗ căng nhất
 
-- **Cảnh 10.** Chốt sắt bật trước tiếng gió khoảng 1 giây. Tách lần bấm tắt và bật bằng việc nhả phím, đóng ký ức cũng cần nhả. Nếu đứng im quá 8 giây sau ký ức, để lộ tay nắm A bằng ánh cửa sổ. Sau 16 giây có thể yêu cầu gợi ý *Phòng mình ở bên phải, trước phòng hai người kia*.
+- **Cảnh 10.** Trong bản chơi, chờ 0,68 giây để tách lần nhấn công tắc. Người chơi có 14 giây để về phòng A trong bóng tối. Chờ nghe tiếng dao dừng ở B trước khi mở cửa.
 - **Cảnh 14.** Trước cửa thư phòng chừa ít nhất 3 m cho cú tóm và khoảng lùi của Thừa Phong. Chỉ kích hoạt một lần khi anh và ba túi đã tới, bà đang cùng Thu Thủy, ngọc còn ở cửa sổ. Khi anh tháo ngọc, người chơi không thể tự lấy bản thứ hai. Khôi phục quyền điều khiển ngay khi quỷ buông tay.
-- **Cảnh 22.** Dựng thử 38 m từ chỗ ngọc tới cửa chính, 16 m từ đó tới bậc xe. Với [tốc độ chạy của sảnh](../backend/hub/hall.json) 4,5 m/s, 54 m đường lý tưởng mất 12 giây. Dành 18 giây đầu để qua cửa nhà và 8 giây tiếp để tới xe, tính riêng từ khi vượt ngưỡng tương ứng. Khoảng dư dành cho cầu thang và đổi hướng. Chế độ hỗ trợ tự chạy theo hướng nhìn, có thể bỏ giới hạn thời gian và vẫn giữ đủ các mốc truy đuổi. Đo lại trên bản đồ 3D khi có thể chơi thử.
+- **Cảnh 22.** Khi bà dặn xong và tiếng dao nĩa hạ xuống ở giây 6,7, người chơi có thể tháo ngọc. Từ lúc tháo có 34 giây để chạy tới xe. Tốc độ chạy là 5,16 m/s. Nữ quỷ lần theo đường chạy, có thể bắt được người dừng lại trước khi hết giờ.
 
-## 4. Điểm lưu và đường quay lại
+## 4. Điểm lưu và trùng sinh
 
-| Điểm lưu đề xuất | Khôi phục điều gì |
+| Tình huống | Kết quả trong bản chơi |
 |---|---|
-| Trước 01, 03, 05 | Vị trí nhóm, công việc, đồ ăn đã dùng, cửa phòng đã vào |
-| Đầu 06, 07 và 08 | Trạng thái G đúng lần khám, thông tin đã nghe, số lần gài chốt. Không hiện xác cũ sau khi đã khám lần hai |
-| Đầu 10 và 11 | Lượt một có đèn sáng trước lúc tắt. Lượt hai người chơi đã vào A. Không trộn hai lần tiếng dao |
-| Đầu 12 và 14 | Cửa sắt đã mở. Điểm 14 có đủ suy luận và ngọc trên cửa sổ, cả hai vẫn ở thư phòng trước khi chia đường |
-| Đầu 15, 16, 19 và 20 | Đã cứu bà, ngọc treo lại, đủ đồ. Giữ đúng kiến thức từng người theo ngày |
-| Giữa 22, trước lúc tháo ngọc | Đã nghe trọn lời bà, quỷ đang ăn, Thừa Phong chờ, đồng hồ chưa chạy |
-| Đầu 23 | Chỉ hai người ở trên xe, ngọc trong tay Thu Thủy. Đóng mọi sự kiện ở biệt thự |
+| Tạm dừng hoặc xem gần | Giữ đồng hồ tình huống và vị trí phát thoại |
+| Rời màn khi còn sống | Khôi phục bước an toàn đã lưu theo tên khi qua cửa lần tới |
+| Bị bắt trong Huyết Môn | Ghi lượt mới ngay, xóa vật chứng, giữ ký ức về cái chết. Sau 8,36 giây tự tỉnh lại ở sân |
+| Được kéo vào thư phòng khi đang cõng bà | Thừa Phong đưa cả hai qua ngưỡng, tiếp tục cùng lượt |
+| Lên xe | Xóa lượt đã hoàn thành. Về sảnh với Thừa Phong |
+| Bị bắt ở căn hộ mở đầu | Tỉnh lại trên sofa, kính cửa sổ còn nguyên, lá thư vẫn trên bàn |
 
-Ghi điểm lưu khi kết thúc một hành động, tránh khôi phục giữa lúc bàn tay đang chuyển ngọc. Số người còn lại trên danh sách tính theo **thông tin Thu Thủy biết**. Không trừ Bắc Đảo ngay khi tiếng dao dừng ở B. Cập nhật khi có tiếng người dưới lầu vào sáng ngày ba.
+## 5. Tích hợp
 
-## 5. Đặt vào dự án
-
-Đây là đề xuất triển khai sau khi duyệt truyện. [Sơ đồ hệ thống](system.md) mô tả bản đang chạy.
-
-1. Tại `epilogue` của [hall.ts](../frontend/src/lobby/hall.ts), giữ lựa chọn ở lại và bổ sung lối vào màn truyện. Đăng ký cảnh riêng trong [scenes.ts](../frontend/src/scenes.ts). Đóng kết nối sảnh theo vòng đời đã có. Cảnh biệt thự sau cửa chạy một người, dùng cùng sáu mẫu trong [party.ts](../frontend/src/graphics/party.ts). Chế độ ngoại tuyến cần cùng lộ trình.
-2. Tách trạng thái sự kiện khỏi hình ảnh. Giữ ngày, số cảnh, lượt gặp ở hành lang, số lần chốt cửa, vật chứng đã nhìn, phân công, vị trí bà, trạng thái ngọc, giai đoạn truy đuổi và điểm lưu. Dùng một giá trị cho vị trí ngọc, lần lượt là cửa sổ, tay Thừa Phong, cửa sổ, tay Thu Thủy. Không gắn cờ tự do cho từng bản của cùng vật.
-3. Dùng lại [bộ điều khiển](../frontend/src/core/controls.ts), [tùy chọn](../frontend/src/ui/preferences.ts), [còi xe, mưa, gỗ và tiếng máy](../frontend/src/audio/samples.ts). Cần bổ sung riêng ba chất âm của dao nĩa, chốt cửa chớp, khóa sắt, giọt dịch trên sàn, vải đứt và thoại. Diễn biến bám sự kiện kể cả khi thiết bị chưa mở âm thanh.
-4. Khi trở lại Quỷ Xá, vào đúng cảnh hai người về. [Sảnh hiện tại](../frontend/src/lobby/hall.ts) khởi tạo ở `fireside`, cần có trạng thái quay về riêng để khỏi chào lại cả bảy người và phát lại bài hướng dẫn. Không tự tăng bộ đếm mảnh ghép.
-5. Ưu tiên dựng thử **A → G → bếp → phòng bà → G → công tắc → A → cửa sắt**. Đo xem người chơi có nhớ mình đã khóa cửa, tự nghi ngờ lời kể về thịt và dám đi trong bóng tối hay không. Nếu thiếu, sửa khả năng nhìn và nghe manh mối trước khi thêm lời giải.
+[Hệ thống](system.md) mô tả vòng đời các cảnh. Cảnh `crossing` đưa người chơi qua lối vào Huyết Môn, `estate` chạy thử thách một người và `returned` trở về sảnh. [Mốc hoạt ảnh](../frontend/src/core/death.ts) dùng chung cho hai lần bị bắt. [Cảnh trùng sinh](trung-sinh.mp4) được ghi trong bản đồ tầng hai.
 
 ## 6. Các lần chơi thử cần có
 
@@ -112,10 +103,9 @@ Ghi điểm lưu khi kết thúc một hành động, tránh khôi phục giữa
 | Bỏ qua mở đầu, tắt toàn bộ âm thanh | Vẫn đọc được bốn ý trong thư, hiểu thứ tự A rồi B và thấy lúc an toàn để lấy ngọc |
 | Không nhìn thấy bé gái ngoái lại, bỏ qua vườn | Vẫn suy luận được từ tủ giày, nhật ký và bát cháo. Sổ không bịa ký ức về ánh mắt |
 | Cứ tin bà là hung thủ | Tự chạm lại chốt khóa, nhớ bà ở đâu. Có cơ sở xét lại trước khi đọc nhật ký |
-| Đóng hồi tưởng bằng E hoặc chạm đúp | Đèn không bật ngoài ý muốn. Nếu cố tình bật sau đó thì chỉ chơi lại đoạn công tắc |
+| Giữ E hoặc chạm đúp | Đèn không bật ngoài ý muốn. Nếu cố tình bật sau đó, tỉnh lại ở sân ngày một |
 | Mở nhật ký trước, lỡ bỏ qua bộ xương | Hướng dẫn quay về gấu bông, giữ trang đã đọc. Không mất khả năng hoàn tất |
 | Bỏ dở giữa đoạn cứu, quay lại cảnh 14 | Có một ngọc, một bà Vương và một Thừa Phong. Cú cứu xảy ra đúng một lần |
 | Chờ lâu ngoài cửa thư phòng, mở menu khi chạy | Không trừ thời gian đọc hoặc tạm dừng. Không tiêu hao ngọc theo thời gian |
-| Thất bại hai lần ở sân | Cả hai lần bắt đầu khi quỷ đang ăn. Không phải chứng kiến lại lời từ biệt |
+| Thất bại hai lần ở sân | Cả hai lần tỉnh lại ở sân ngày một, không mang ngọc hay giữ vật chứng từ lượt cũ |
 | Về đích | Hai người trở về, huyết ngọc còn, số phận Ấu Bình được diễn đạt đúng mức đã biết. Sảnh không phát lại màn đón khách |
-

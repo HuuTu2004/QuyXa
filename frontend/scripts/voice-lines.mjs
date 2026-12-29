@@ -33,6 +33,11 @@ export function voiceLines(){
   walk(parse('lobby/hall.ts'),node=>{
     if(ts.isStringLiteral(node)&&node.text.startsWith('Lại là chậu lửa'))lines.estate[node.text]=''
   })
+  walk(parse('estate/echoes.ts'),node=>{
+    if(!ts.isArrayLiteralExpression(node))return
+    const [speaker,words]=node.elements
+    if(ts.isStringLiteral(speaker)&&ts.isStringLiteral(words))lines.estate[words.text]=speaker.text
+  })
   return lines
 }
 if(process.argv[1]?.endsWith('voice-lines.mjs'))console.log(JSON.stringify(voiceLines()))

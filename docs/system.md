@@ -14,16 +14,22 @@ flowchart TD
   Knock --> Hall
   Returning[Đã có tên] -->|Vào Quỷ Xá| Hall
   Hall --> Reception[Phòng khách → Hành lang → Huyết Môn]
-  Reception --> Ending[Hết phần mở đầu]
+  Reception --> Ending[Huyết Môn mở]
   Ending -->|Ở lại Quỷ Xá| Explore[Đi lại tự do trong biệt thự]
+  Ending -->|Đi qua cửa| Estate[Sân trước · Ngày 1]
+  Estate --> Villa[Chăm bà và điều tra trong năm ngày]
+  Villa -->|Bị bắt| Reborn[Ngã xuống và trùng sinh]
+  Reborn --> Estate
+  Villa -->|Lên xe số 07| Returned[Trở về cùng Thừa Phong]
 ```
 
 | Phạm vi | Bên giữ trạng thái | Khi rời cảnh |
 |---|---|---|
 | Tên và cài đặt | [profile.ts](../frontend/src/ui/profile.ts) và [preferences.ts](../frontend/src/ui/preferences.ts) lưu `qx-name`, `qx-options` trong `localStorage` | Giữ trên cùng trình duyệt và origin nếu được phép lưu |
-| Mở đầu | [firstPerson.ts](../frontend/src/intro/firstPerson.ts) giữ địa điểm, diễn biến, đồng hồ và điểm chơi lại | Dọn cả cảnh khi chuyển vào sảnh |
+| Mở đầu | [firstPerson.ts](../frontend/src/intro/firstPerson.ts) giữ địa điểm, diễn biến và đồng hồ. Bị bắt ở căn hộ sẽ tỉnh trên sofa | Dọn cả cảnh khi chuyển vào sảnh |
 | Người trong biệt thự | [Go](../backend/hub/room.go) cấp sảnh, vị trí xuất hiện, xử lý di chuyển và phát trạng thái | Mất kết nối sẽ giải phóng chỗ. Kết nối lại được cấp chỗ mới |
-| Hội thoại và Huyết Môn | [hall.ts](../frontend/src/lobby/hall.ts) giữ trạng thái riêng của người chơi | Chọn **Ở lại Quỷ Xá** để đi lại tự do. Rời hẳn sảnh sẽ kết thúc lượt |
+| Hội thoại và Huyết Môn | [hall.ts](../frontend/src/lobby/hall.ts) giữ trạng thái riêng của người chơi | Chọn **Ở lại Quỷ Xá** để đi lại tự do. Khi đi qua cửa, dỡ sảnh và ngắt kết nối trực tuyến |
+| Thử thách năm ngày | [story.ts](../frontend/src/estate/story.ts) giữ cảnh, bằng chứng, vị trí, lượt sống và ký ức | Lưu cục bộ theo tên ở `qx-estate-v1:<tên>`. Bị bắt ghi lượt mới ngay. Lên được xe xóa lượt đã hoàn thành |
 
 Tên là nhãn hiển thị. Hệ thống hiện chưa có tài khoản hay lưu tiến độ trên máy chủ. Chế độ `file:` chơi một mình, không mở WebSocket. Bản chạy qua HTTP hoặc HTTPS kết nối `/ws` cùng host.
 
@@ -38,7 +44,8 @@ Tên là nhãn hiển thị. Hệ thống hiện chưa có tài khoản hay lưu
 | [graphics](../frontend/src/graphics/) | Dựng hình, ghép mesh tĩnh, texture, vật dụng, nhân vật và sinh vật dùng chung |
 | [audio](../frontend/src/audio/) | Web Audio, giải mã và lưu bộ đệm, không gian âm thanh, hiệu ứng và âm nền dùng chung |
 | [intro](../frontend/src/intro/) | Kịch bản mở đầu, địa điểm, chuyển động camera, hiệu ứng, phối âm và CSS của phần truyện |
-| [lobby](../frontend/src/lobby/) | Biệt thự, khách khác, di chuyển, kết nối Go, hội thoại, giao diện sảnh và kết thúc mở đầu |
+| [lobby](../frontend/src/lobby/) | Biệt thự, khách khác, di chuyển, kết nối Go, hội thoại, giao diện sảnh, đi qua cửa và quay về |
+| [estate](../frontend/src/estate/) | Thử thách năm ngày, vật chứng, nhân vật, đuổi bắt, trùng sinh và lưu cục bộ |
 
 Các cảnh dùng chung `core`, `audio` và `graphics`. Ba thư mục này độc lập với diễn biến của từng cảnh. Đặt vật liệu, hiệu ứng và lời thoại riêng trong thư mục cảnh. Chuyển sang mã dùng chung khi nhiều cảnh cần cùng một hành vi. Dùng `import type` cho kiểu dữ liệu để giữ ranh giới tải mã.
 
@@ -115,11 +122,12 @@ Trong [intro/bus](../frontend/src/intro/bus/), `stage.ts` ghép các phần củ
 | `fireside` | Thiếu niên mở cửa, nhóm hành khách gặp người mặc vest bên chậu lửa | Hết hội thoại hoặc nhấn E để lên cầu thang |
 | `stairs` | Tự đi qua hành lang tầng hai tới Huyết Môn. WASD hoặc cần cảm ứng chuyển sang tự điều khiển | E dừng hoặc đi tiếp. R phát lại cuộc trò chuyện khi dừng ở tầng một |
 | `inscription` | Đọc dòng chữ trên cửa và phát phần thoại còn lại | Hết lời thoại hoặc nhấn E để xem cửa mở |
-| `opening` | Mở cửa, chuyển tối màn hình | Tự chuyển tới đoạn kết |
-| `epilogue` | Hiện **Hết phần mở đầu** và tên **Khu biệt thự không người** | Chọn **Ở lại Quỷ Xá** |
+| `opening` | Cửa mở dần, lộ hành lang đèn đỏ | Tự chuyển tới ngưỡng cửa |
+| `epilogue` | Hành lang sau Huyết Môn | Đi tới hoặc nhấn E để vào, R để ở lại |
+| `crossing` | Camera tiến qua ngưỡng trong 1,9 giây | `go('estate')` |
 | `explore` | Đi lại trong sảnh, có thể xem lại Huyết Môn | E trở lại lộ trình lên cửa. Menu cho phép rời sảnh |
 
-**Điểm dừng của game** là cảnh mở Huyết Môn. Dòng chữ trên cửa giới thiệu nhiệm vụ kế tiếp. Bản hiện tại chưa có map chơi phía sau cửa.
+Lối vào thử thách nằm ở tầng ba của Quỷ Xá. Người chơi đã có tên có thể vào sảnh từ menu. Khi hoàn thành thử thách, cảnh `returned` khởi tạo sảnh ở bước `explore` với Thừa Phong.
 
 - [manor.ts](../frontend/src/lobby/manor.ts), [salon.ts](../frontend/src/lobby/salon.ts) và [blooddoor.ts](../frontend/src/lobby/blooddoor.ts) dựng kiến trúc, khu ghế và Huyết Môn. [hud.ts](../frontend/src/lobby/hud.ts) cập nhật chỉ dẫn, phụ đề và trạng thái đoạn kết.
 - [cast.ts](../frontend/src/graphics/cast.ts), [arrivals.ts](../frontend/src/lobby/arrivals.ts) và [keeper.ts](../frontend/src/lobby/keeper.ts) giữ diện mạo, chỗ ngồi và hoạt cảnh cho nhóm nhân vật. [crowd.ts](../frontend/src/lobby/crowd.ts) hiển thị người chơi thật từ danh sách Go.
@@ -127,9 +135,23 @@ Trong [intro/bus](../frontend/src/intro/bus/), `stage.ts` ghép các phần củ
 
 Khi thêm một map nhiều người chơi có luật riêng, cần mở rộng phần chọn phòng, trạng thái và xử lý lệnh ở Go. Giao thức hiện tại chỉ mô phỏng di chuyển trong Quỷ Xá.
 
+### Huyết Môn I
+
+[scene.ts](../frontend/src/estate/scene.ts) nhận đầu vào, tính vị trí, cập nhật truyện, hoạt ảnh và giao diện trước khi vẽ. R hiện chỉ dẫn tới điểm có thể đi được gần mục tiêu. F dùng [examine.ts](../frontend/src/estate/examine.ts) để xem gần bảy đạo cụ bằng camera riêng. Hành động này dừng đồng hồ và lời đang phát. Các đoạn bị đuổi khóa chế độ xem gần.
+
+| Thành phần | Cách hoạt động |
+|---|---|
+| Không gian | [layout.ts](../frontend/src/estate/layout.ts) mô tả ba tầng cách nhau 3,45 m. Hai dốc đi cùng bậc thang. Phòng A–G ở bên phải, mỗi phòng có buồng tắm. Phòng bà đối diện phòng A. Tầng ba vòng lại để nhìn thấy xe ngoài sân. |
+| Va chạm | [collision.ts](../frontend/src/core/collision.ts) chặn các mặt tĩnh. [physics.ts](../frontend/src/estate/physics.ts) kiểm tra cửa theo cung bản lề và vị trí người đứng yên. Mỗi bước chuyển động dài tối đa 7,2 cm. Trượt song song khi chạm cạnh. F3 vẽ biên tĩnh. Vật trang trí nhỏ, nhân vật đang chạy theo kịch bản và sinh vật siêu nhiên không mô phỏng vật rắn riêng từng chi tiết. |
+| Bối cảnh | [world.ts](../frontend/src/estate/world.ts) chọn vùng cần vẽ, ánh sáng, cửa và nhân vật. [house.ts](../frontend/src/estate/house.ts), [garden.ts](../frontend/src/estate/garden.ts), [foliage.ts](../frontend/src/estate/foliage.ts) và [objects.ts](../frontend/src/estate/objects.ts) dựng nhà, sân vườn và đồ đạc. [heirlooms.ts](../frontend/src/estate/heirlooms.ts) và [tableware.ts](../frontend/src/estate/tableware.ts) tạo vật chứng. |
+| Chạy trốn | Khi đã lấy ngọc, người chơi có 34 giây. Thừa Phong đi theo vệt di chuyển. Từ giây 6,7, nữ quỷ lần theo cùng đường với độ trễ giảm dần. Khoảng cách dưới 0,57 m hoặc trễ xe kích hoạt cái chết. |
+| Bị bắt | [death.ts](../frontend/src/core/death.ts) đồng bộ cú ngã, ba lần cắn, mí mắt và [âm thanh](../frontend/src/audio/attack.ts). [collapse.ts](../frontend/src/estate/collapse.ts) kiểm tra hướng trống trước khi kéo camera. [struggle.ts](../frontend/src/estate/struggle.ts) giữ khuỷu và bàn tay bám theo cổ tay. Ở 8,36 giây, nhân vật tự tỉnh lại. Lần được cứu ở ngưỡng thư phòng dùng sự kiện riêng. |
+
+Dùng [kiểm thử tự động](../frontend/test/estate.test.mjs) để chạy hai thứ tự điều tra, tám trường hợp tử vong, các mốc thoại, cầu thang, cửa, phòng tắm và vật cản. Xem [kịch bản](huyet-mon-01.md) và [đối chiếu chương](huyet-mon-01-nghien-cuu.md) để phân biệt dữ kiện trong truyện với lựa chọn khi dựng cảnh.
+
 ## Đồ họa và âm thanh
 
-[createViewport](../frontend/src/core/screen.ts) đọc mật độ điểm ảnh, kích thước màn hình và thanh **Độ nét 3D**. Mốc 100% giới hạn ở 3.686.400 pixel cho máy tính, 2.359.296 pixel cho thiết bị cảm ứng và 2.073.600 pixel khi dựng bằng phần mềm. Mức 150% có thể tăng tổng số pixel lên 2,25 lần. Chỉ khi người chơi bật **Tự giảm độ nét khi giật**, game mới điều chỉnh tỷ lệ theo thời gian dựng khung hình. Khi dựng bằng phần mềm, game tắt bản đồ bóng đổ và dùng [phép tính ánh sáng rút gọn trong sảnh](../frontend/src/lobby/softwareLighting.ts).
+[createViewport](../frontend/src/core/screen.ts) đọc mật độ điểm ảnh, kích thước màn hình và thanh **Độ nét 3D**. Mốc 100% giới hạn ở 3.686.400 pixel cho máy tính, 2.359.296 pixel cho thiết bị cảm ứng và 2.073.600 pixel khi dựng bằng phần mềm. Mức 150% có thể tăng tổng số pixel lên 2,25 lần. Chỉ khi người chơi bật **Tự giảm độ nét khi giật**, game mới điều chỉnh tỷ lệ theo thời gian dựng khung hình. Khi dựng bằng phần mềm, game tắt bản đồ bóng đổ và dùng [phép tính ánh sáng rút gọn cho hai biệt thự](../frontend/src/graphics/softwareLighting.ts).
 
 [Chi tiết nhân vật](ART.md) mô tả các bảng chất liệu. [rig.ts](../frontend/src/graphics/rig.ts) tạo khung xương và nhóm bề mặt. Tay áo, đầu gối và vạt áo nhận ảnh hưởng từ hai xương ở vùng nối. Khi đi bộ, góc hông và gối được tính từ vị trí cổ chân và độ dốc cầu thang. [craft.ts](../frontend/src/graphics/craft.ts) ghép mesh tĩnh theo vật liệu và thuộc tính đỉnh tương thích. Để các bộ phận chuyển động như bản lề và tay chân ở nhóm riêng.
 
@@ -139,9 +161,10 @@ Khi thêm một map nhiều người chơi có luật riêng, cần mở rộng 
 |---|---|
 | Mở menu | Giao diện và ảnh nền, chưa tải renderer hay MP3 |
 | Vào thẳng sảnh | Tải gói sảnh, `keeper`, `rain`, `veil`, `wood`. Bốn MP3 có tổng dung lượng 1.444.988 byte |
-| Chơi từ mở đầu | Nạp 13 mẫu âm của phần truyện. Chỉ nạp `keeper` khi tới biệt thự |
+| Chơi từ mở đầu | Nạp 13 mẫu âm và `intro-vi`. Chỉ nạp `keeper` khi tới biệt thự |
+| Qua cửa | Giải mã `estate-vi` và các hiệu ứng của biệt thự. Khi trở về, lời cuối dùng lại bộ đệm `estate-vi` |
 
-[Vite](../frontend/vite.config.js) đóng gói bản ngoại tuyến thành `Quy-Xa.html`, nhúng JavaScript, CSS, phông chữ, hình ảnh và cả 14 MP3. Khi mở tệp này, các cảnh vẫn tạo và dọn tài nguyên theo cùng vòng đời.
+[Vite](../frontend/vite.config.js) đóng gói bản ngoại tuyến thành `Quy-Xa.html`, nhúng JavaScript, CSS, phông chữ, hình ảnh và cả 16 MP3. Khi mở tệp này, các cảnh vẫn tạo và dọn tài nguyên theo cùng vòng đời.
 
 ### Kiểm tra độ nét trên máy dựng bằng CPU
 
@@ -155,15 +178,29 @@ Khi thêm một map nhiều người chơi có luật riêng, cần mở rộng 
 
 Ở bản trước, khi đứng trước cửa tại cùng kích thước cửa sổ, bộ đệm hình ảnh hạ xuống 588 × 331 và đo được 34 FPS, p95 là 33,5 ms. Bản mới dựng gấp 4,7 lần số điểm ảnh và có thêm nhân vật, ánh sáng và hoạt cảnh. Hai cảnh khác nhau nên số liệu chỉ để tham khảo. Cần đo riêng trên thiết bị có GPU thực. Nếu dùng phần mềm để dựng hình, có thể giảm độ nét trong Cài đặt.
 
+### Hiệu năng bên trong Huyết Môn
+
+Đo riêng trên bản phát triển với Chrome dùng SwiftShader ở 960 × 580, bật điều khiển cảm ứng và tắt tự giảm độ nét. Sau 6 khung hình đầu, mỗi lần đo lấy 28 khoảng thời gian giữa các khung hình. Hai mốc so sánh là trước và sau đợt bổ sung chi tiết sân vườn và nội thất.
+
+| Vị trí | FPS trước → sau | p95 trước → sau | Số lệnh vẽ mỗi khung sau khi chỉnh |
+|---|---:|---:|---:|
+| Sân, vị trí bắt đầu | 14,74 → 10,12 | 83,3 → 100,1 ms | 196 |
+| Hành lang | 9,82 → 12,44 | 116,6 → 100,0 ms | 150 |
+
+Cả 28 khoảng đo trong mỗi lượt đều dài hơn 50 ms. Sân chạy chậm hơn sau khi thêm chi tiết. Có thể bật **Tự giảm độ nét khi giật** khi chơi. Các số liệu trên chỉ phản ánh quá trình dựng hình bằng CPU. Chưa đo trên điện thoại hoặc GPU thực.
+
 ### Khi cần thu lại lời thoại
 
-Bản thoại tiếng Việt dùng [ZeroTTS](https://github.com/zeroweight-ai/ZeroTTS) với sáu giọng có sẵn. Giahuy đọc lời thiếu niên, Quangminh đọc lời người chơi, Tiendat đọc lời người râu quai nón, Huuduc đọc lời người mặc vest, Maichi và Baotrang đọc lời hai nữ hành khách. Trình duyệt phát MP3 đã kết xuất và giữ đồng bộ với phụ đề ngay cả khi người chơi dừng ở cầu thang.
+Phần đại sảnh có 15 câu. Bản thoại tiếng Việt dùng [ZeroTTS](https://github.com/zeroweight-ai/ZeroTTS) với sáu giọng có sẵn. Giahuy đọc lời thiếu niên, Quangminh đọc lời người chơi, Tiendat đọc lời người râu quai nón, Huuduc đọc lời người mặc vest, Maichi và Baotrang đọc lời hai nữ hành khách. Trình duyệt phát MP3 đã kết xuất và giữ đồng bộ với phụ đề ngay cả khi người chơi dừng ở cầu thang.
 
-Hai tệp trong [frontend/scripts](../frontend/scripts/) chỉ dùng để tạo tài nguyên hội thoại. Chạy và build game bằng Vite dùng ngay các tệp đã có. Kiểm thử frontend chạy tạm bên ngoài dự án.
+Phần mở đầu có 30 đoạn, thử thách và cảnh trở về có 75 đoạn. [dubbing.ts](../frontend/src/audio/dubbing.ts) chọn khoảng phát tương ứng trong mỗi tệp MP3, giữ vị trí khi dừng và lấy biên độ âm thanh để điều khiển miệng. Tên người chơi tự nhập xuất hiện trên thư và phụ đề. Bản lồng tiếng đọc phần cố định của câu. Hướng dẫn thao tác và mô tả tiếng động được giữ bằng chữ.
+
+Các tệp trong [frontend/scripts](../frontend/scripts/) chỉ dùng để tạo hoặc kiểm tra tài nguyên hội thoại. Chơi và build bằng Vite dùng sẵn các tệp đã kết xuất.
 
 1. Chỉnh nội dung, giọng đọc, tốc độ và khoảng nghỉ trong [manor-lines.json](../frontend/scripts/manor-lines.json).
 2. Nếu cần tổng hợp lại, chuẩn bị Python với ZeroTTS 0.3.0, NumPy, SciPy, SoundFile, chương trình FFmpeg và bộ mô hình ONNX trên máy. Chạy `python3 frontend/scripts/render_manor.py /duong/dan/ZeroTTS-ONNX` từ thư mục gốc. [Công cụ tạo thoại](../frontend/scripts/render_manor.py) ghi đè cả `src/audio/keeper.mp3` và `src/lobby/lines.json` trong frontend.
-3. Kiểm tra phụ đề, góc nhìn, khẩu hình và mốc ngắt giữa hai phần thoại. Thử tạm dừng, nghe lại và bỏ qua rồi build lại bản web cùng bản ngoại tuyến.
+3. Chạy `python3 frontend/scripts/render_dialogue.py /duong/dan/ZeroTTS-ONNX` với cùng môi trường để kết xuất hai bộ thoại còn lại. [voice-lines.mjs](../frontend/scripts/voice-lines.mjs) lấy kịch bản từ các cảnh. [render_dialogue.py](../frontend/scripts/render_dialogue.py) chọn giọng, điều chỉnh nhịp và ghi hai cặp MP3 cùng JSON vào `frontend/src/audio`. Có thể truyền thêm thư mục lưu WAV tạm để dùng lại các câu chưa đổi.
+4. Kiểm tra phụ đề, góc nhìn, khẩu hình và mốc ngắt giữa hai phần thoại. Thử tạm dừng, nghe lại và bỏ qua rồi build lại bản web cùng bản ngoại tuyến.
 
 ## Backend Go và sảnh chung
 

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {readFileSync} from 'node:fs'
 import {voiceLines} from '../scripts/voice-lines.mjs'
-import {bites,deathFrame,impact,rebirth} from '../src/estate/death.ts'
+import {bites,deathFrame,impact,rebirth} from '../src/core/death.ts'
 import {Story} from '../src/estate/story.ts'
 import {elevation,move,nextCorner,plan,rise} from '../src/estate/layout.ts'
 

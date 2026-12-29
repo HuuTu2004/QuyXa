@@ -10,6 +10,7 @@ const recordings:Record<Track,Record<string,number[]>>={introVi:intro,estateVi:e
 export function dubbing(sound:HorrorSound,track:Track){
   const lines=recordings[track]
   if(sound.ready)sound.samples.preload([track])
+  let speaker:StereoPannerNode|undefined,pan=0
   let source:AudioBufferSourceNode|undefined,level:GainNode|undefined
   let origin=0,cursor=0,identity:object|string|undefined
   function pause(){
@@ -21,7 +22,7 @@ export function dubbing(sound:HorrorSound,track:Track){
     source.stop(now+.032)
     source=undefined
   }
-  function speak(text:string,id:object|string=text,distant=false){
+  function speak(text:string,id:object|string=text,distant=false,bearing=0){
     if(identity!==id){
       pause()
       identity=id;cursor=0
@@ -34,7 +35,8 @@ export function dubbing(sound:HorrorSound,track:Track){
     if(!source&&cursor<length-.008){
       source=sound.ctx.createBufferSource()
       source.buffer=buffer
-      const out=sound.at(distant?-.34:0,distant?.64:.085,sound.active.mix)
+      pan=distant?-.34:bearing
+      const out=speaker=sound.at(pan,distant?.64:.085,sound.active.mix)
       level=sound.gain(distant?sound.filter(out,'lowpass',1920,.6):out,0)
       level.gain.setTargetAtTime(distant?.89:1.15,now,.004)
       source.connect(level)
@@ -42,6 +44,10 @@ export function dubbing(sound:HorrorSound,track:Track){
       source.start(now,start+cursor,length-cursor)
     }
     if(!source)return 0
+    if(speaker&&!distant&&Math.abs(bearing-pan)>.024){
+      pan=bearing
+      sound.smooth(speaker.pan,pan,.095)
+    }
     const t=now-origin
     if(t>=length)return 0
     // Look slightly ahead for the mouth. Silence and pauses close the jaw.
@@ -53,4 +59,3 @@ export function dubbing(sound:HorrorSound,track:Track){
   }
   return {speak,pause,duration:(line:string)=>lines[line]?.[1]??0}
 }
-

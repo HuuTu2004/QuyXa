@@ -19,7 +19,7 @@ RATE = 48000
 CAST = {
     '': ('quangminh', .99), 'Lưu Thừa Phong': ('tiendat', .94),
     'Nghiêm Ấu Bình': ('maichi', .98), 'Vương Vũ Ngưng': ('baotrang', 1.01),
-    'Bắc Đảo': ('huuduc', 1.04), 'Nha Mạt': ('hamy', .91),
+    'Tiết Quy Trạch': ('giahuy', .96), 'Bắc Đảo': ('huuduc', 1.04), 'Nha Mạt': ('hamy', .91),
     'Chủ nhà': ('kimoanh', 1.02), 'Bà Vương': ('kimoanh', .85), 'Bà lão': ('kimoanh', .81),
     'Nhật ký': ('maichi', 1.08), 'Trang cuối': ('maichi', 1.08), 'Lá thư': ('quangminh', .94)
 }
@@ -62,12 +62,12 @@ def take(tts, folder, line, speaker):
     return clip
 
 
-def render(model, folder):
+def render(model, folder, scenes=('estate', 'intro')):
     folder.mkdir(parents=True, exist_ok=True)
     script = json.loads(subprocess.check_output(['node', ROOT / 'scripts/voice-lines.mjs']))
     tts = ZeroTTS(model, intra_op_num_threads=3)
     assert tts.sample_rate == RATE
-    for scene in ['estate', 'intro']:
+    for scene in scenes:
         cues = {}
         samples = [np.zeros(4800)]
         for line, speaker in script[scene].items():

@@ -1,5 +1,7 @@
 import './opening.css'
 import * as T from 'three'
+import {attackAudio} from '../audio/attack.ts'
+import {deathFrame,deathSounds,rebirth} from '../core/death.ts'
 import {dubbing} from '../audio/dubbing.ts'
 import {panePan} from '../audio/spatial.ts'
 import {createPlanView} from '../core/planView.ts'
@@ -41,6 +43,8 @@ const walks:Partial<Record<Phase,[number,number,string,string]>>={
 
 export function createScene({screen,name,audio,settings,go}: SceneContext): GameScene {
   const sound=createOpeningAudio(audio),dub=dubbing(audio,'introVi')
+  const biteSound=attackAudio(audio)
+  let reborn=false,spoken='',complete=0
   const done=()=>go('hall')
   const {renderer}=screen,canvas=renderer.domElement
   const camera=new T.PerspectiveCamera(66,1,.025,90)
@@ -56,7 +60,7 @@ export function createScene({screen,name,audio,settings,go}: SceneContext): Game
   let stage:Stage,place:Place,phase:Phase,t:number,age:number,auto:boolean,pace:number,foot:number,leaving:number,destination:Place|null
   type Pose={x:number;z:number;yaw:number;pitch:number;eye:number}
   let x:number,z:number,yaw:number,pitch:number,eye:number,roll:number
-  let readAt:number,duckAt:number,lastLook:number,escapedAt:number,from:Pose,checkpoint:Pose
+  let readAt:number,duckAt:number,lastLook:number,escapedAt:number,from:Pose
   function eyes(aperture=1,blur=0){
     lids.hidden=aperture>=1
     if(!lids.hidden)lids.style.setProperty('--open',aperture.toFixed(3))
@@ -78,7 +82,7 @@ export function createScene({screen,name,audio,settings,go}: SceneContext): Game
   }
   function enter(id:Place){
     releaseScene()
-    place=id
+    place=id;spoken='';complete=0
     const [create,initial,index,title]=places[id]
     stage=create(name,camera)
     ;[x,eye,z,yaw,pitch]=stage.spawn
@@ -111,7 +115,6 @@ export function createScene({screen,name,audio,settings,go}: SceneContext): Game
     if(walk)return auto?'Dừng lại':near()?walk[3]:walk[2]
     if(phase==='wake'&&age>=curtainUp)return 'Ngồi dậy'
     if(phase==='reading'&&age>=hornAt+.84)return 'Hạ thư'
-    if(phase==='retry')return 'Thử lại'
     if(phase==='assault'&&dodgeOpen(age)&&duckAt===Infinity)return 'Cúi xuống!'
     if(phase==='stop')return 'Xuống xe'
     return ''
@@ -124,12 +127,6 @@ export function createScene({screen,name,audio,settings,go}: SceneContext): Game
       case 'desk':readAt=t;sound.play('paper');change('reading');break
       case 'reading':sound.play('paper');change('intrusion');break
       case 'exit':escapedAt=age;sound.play('door');change('outside');break
-      case 'retry':
-        ;({x,z,yaw,pitch,eye}=checkpoint)
-        pace=foot=roll=0
-        change('exit')
-        sound.play('pursuit')
-        break
       case 'street':sound.play('brakes');change('board');break
       case 'assault':duckAt=age;sound.play('fabric');break
       case 'stop':sound.play('door');leave('villa');break
@@ -167,7 +164,7 @@ export function createScene({screen,name,audio,settings,go}: SceneContext): Game
       sound.footstep(sprint?.91:.54)
       foot=sprint?.28:.49
     }
-    if(phase==='aisle'&&near()&&age>5.57)change('assault')
+    if(phase==='aisle'&&near()&&age>11.83)change('assault')
   }
   function wake(){
     const focus=step(t,1.48,4.24)
@@ -238,10 +235,17 @@ export function createScene({screen,name,audio,settings,go}: SceneContext): Game
     const prompt=action()
     write(label,prompt)
     next.hidden=next.disabled=!prompt
-    const words=caption(phase,age,name,duckAt!==Infinity,near())
-    write($('sceneLines'),words)
-    // Only the handwritten salutation contains the player's chosen name.
-    dub.speak(phase==='desk'&&near()?'Sao lại là nét chữ của mình?':words)
+    const words=caption(phase,age,name,duckAt!==Infinity,near(),reborn)
+    // Carry a short thought over the interaction that follows it. The next
+    // fixed event (writing, breaking glass, etc.) can still interrupt at once.
+    const finish=['desk','street','exit','outside','board'].includes(phase)||phase==='reading'&&age<1.77
+    if(words!==spoken&&(!finish||t>=complete)){
+      spoken=words
+      const key=words.startsWith('Gửi ')?'Sao lại là nét chữ của mình?':words
+      complete=t+dub.duration(key)+.09
+    }
+    write($('sceneLines'),spoken)
+    dub.speak(spoken.startsWith('Gửi ')?'Sao lại là nét chữ của mình?':spoken)
     section.classList.toggle('duck',phase==='assault'&&!!prompt)
     section.classList.toggle('hit',phase==='caught'&&age>=captureAt||phase==='assault'&&age>13.47&&age<14.32&&duckAt===Infinity)
     clock.hidden=phase!=='exit'
@@ -251,7 +255,13 @@ export function createScene({screen,name,audio,settings,go}: SceneContext): Game
       clock.style.setProperty('--left',String(left/escapeSeconds))
     }
     const dark=step(danger,10.01,10.34)*(1-step(danger,11.41,11.68))
-    const caught=phase==='caught'?step(age,.96,1.36):phase==='retry'?.94:0
+    let caught=0
+    if(phase==='caught'){
+      const f=deathFrame(age)
+      caught=f.fade
+      eyes(1-(settings.reduced?f.weak:f.lids),settings.reduced?0:5*f.lids)
+      section.style.setProperty('--wound',String(f.wound))
+    }
     const cut=settings.reduced&&phase==='intrusion'?step(age,turnAway,3.8)*(1-step(age,3.91,runAt)):0
     fade.style.opacity=String(leaving?min(1,leaving/.31):max(0,1-t/.37,cut,caught,dark*(settings.reduced?.44:.925)))
   }
@@ -277,14 +287,24 @@ export function createScene({screen,name,audio,settings,go}: SceneContext): Game
       eye=1.525-.072*back+.058*turn
       if(age>=runAt){
         stage.target=[0,3.81]
-        checkpoint={x,z,yaw,pitch,eye}
         change('exit')
       }
     }else if(phase==='caught'){
-      const turn=step(age,0,captureAt)
-      yaw=from.yaw+shortest(-from.yaw)*turn
-      pitch=lerp(from.pitch,.022,turn)
-      if(age>=1.54)change('retry')
+      deathSounds(age-dt,age,biteSound)
+      const f=deathFrame(age),motion=settings.reduced?0:1
+      // Recoil towards the door using the apartment's solid footprints.
+      const body={x,z}
+      stage.plan.move(body,0,from.z+.41*f.down-z)
+      z=body.z
+      yaw=from.yaw+shortest(-from.yaw)*f.reach+motion*.081*f.side
+      pitch=lerp(from.pitch,.016,f.reach)+.51*f.down+motion*(.084*f.bite+.17*f.rebound)
+      eye=lerp(from.eye,.237,f.floor)+motion*(.048*f.tear-.091*f.jerk*(1-f.down))
+      roll=motion*(-.46*f.down+.12*f.side-.059*f.weak)
+      if(age>=rebirth){
+        reborn=true
+        enter('letter')
+        biteSound('inhale')
+      }
     }else if(phase==='outside'||phase==='board'){
       const outside=phase==='outside',boarding=phase==='board'
       const length=outside?1.22:1.79

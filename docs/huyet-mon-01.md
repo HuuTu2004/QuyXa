@@ -4,7 +4,7 @@
 
 *Kịch bản và thiết kế gameplay cho Quỷ Xá · Có tiết lộ kết thúc*
 
-[Đối chiếu từng chương](huyet-mon-01-nghien-cuu.md) · [Duyệt thử các tình huống](huyet-mon-01-prototype.html) · [Quy tắc dựng màn và kiểm tra](huyet-mon-01-dung-man.md)
+[Đối chiếu từng chương](huyet-mon-01-nghien-cuu.md) · [Cách chơi bản 3D](README.md) · [Quy tắc dựng màn và kiểm tra](huyet-mon-01-dung-man.md)
 
 Đêm thứ hai. Bạn vừa tắt đèn hành lang. Ổ khóa sắt sau lưng kêu một tiếng. Cửa chớp cuối hành lang bật tung, dù chính tay bạn đã chốt nó hai lần. Có tiếng dao miết lên nĩa, mỗi lúc một gần. Tay bạn vẫn ở ngay trên công tắc.
 
@@ -14,9 +14,13 @@
 
 ## Cách đọc bản thiết kế
 
+**Bản 3D đang chạy** rút gọn các cảnh điều tra, thời gian chờ và đoạn đối thoại sau chuyến về. Các mục dưới đây là kịch bản đích cho từng cảnh, kể cả ý tưởng chưa dựng như sổ suy luận riêng. Các thời lượng là dự kiến. [Hệ thống](system.md) ghi lại luồng, mốc thời gian và tính năng đã triển khai.
+
+**Trùng sinh** là cơ chế bổ sung theo yêu cầu cho game. Sau cú tóm chí mạng, nhân vật ngã xuống, cố gỡ tay quỷ, bị cắn xé rồi lịm đi. Tiếng hít vào và hình ảnh sân trước xuất hiện cùng câu “Sao mình lại ở đây… Mình đã chết rồi mà?”. Một ký ức ngắn gợi lại nguyên nhân. Lần được Thừa Phong cứu ở cảnh 14 vẫn diễn ra đúng mạch truyện.
+
 **Truyện** theo [ấn bản của Dạ Lai Phong Vũ Thanh](https://fanqienovel.com/page/7256784068786785336), từ lúc bước qua cửa đến khi trở về. **Chơi** mô tả cách chuyển sự kiện sang góc nhìn thứ nhất. Tên cảnh, câu nhắc, thời lượng, thao tác, khoảng cách dựng hình và phản hồi khi làm sai là đề xuất sản xuất. Lời thoại mẫu được viết cho game. Bản thiết kế giữ một kết thúc theo truyện.
 
-Người chơi giữ tên đã ghi danh trong menu, nhập vai **Ninh Thu Thủy** trong màn truyện. Sáu hành khách còn lại do game điều khiển. Người chơi được chọn thứ tự xem vật chứng, tự kiểm tra giả thuyết, tìm hướng đi trong bóng tối và chọn thời điểm bước ra. Các sai lầm có thể sửa tại chỗ hoặc chơi lại một đoạn ngắn. Không đưa ra lựa chọn cứu ai nếu kịch bản đã định sẵn số phận họ.
+Người chơi giữ tên đã ghi danh trong menu, nhập vai **Ninh Thu Thủy** trong màn truyện. Sáu hành khách còn lại do game điều khiển. Người chơi được chọn thứ tự xem vật chứng, tự kiểm tra giả thuyết, tìm hướng đi trong bóng tối và chọn thời điểm bước ra. Có thể sửa một phán đoán sai khi còn sống. Nếu bị giết, người chơi bắt đầu lại ngày một ở sân trước. Không đưa ra lựa chọn cứu ai nếu kịch bản đã định sẵn số phận họ.
 
 | Phần | Chương | Thời lượng dự kiến | Câu hỏi dẫn đường | Thao tác quyết định |
 |---|---|---:|---|---|
@@ -63,8 +67,8 @@ TẦNG MỘT   Chân thang ─── phòng khách ── tiền sảnh, tủ gi
                          bếp, hai tủ lạnh bên trái lối vào, giá dao nĩa
 ```
 
-- **A** là phòng Thu Thủy và Thừa Phong. **B** ở sát A, dành cho Bắc Đảo và Quy Trạch, đêm hai thêm Ấu Bình. **G** dành cho ba cô gái đêm đầu. C–F giúp người chơi hiểu quy mô tiếp khách bất thường. Các chữ cái chỉ dùng trong thiết kế.
-- Từ công tắc đến G ít nhất 20 m theo [chương 4](https://www.88xiaoshuo.net/Partlist/119092/161532678.shtml). Lúc dựng thử đặt A cách công tắc 6 m và G cách 22 m. Người chơi đêm hai chỉ cần về **A**. Chặng xa hơn giải thích vì sao Vũ Ngưng sợ tắt đèn.
+- **A** là phòng Thu Thủy và Thừa Phong. **B** ở sát A, dành cho Bắc Đảo và Quy Trạch, đêm hai thêm Ấu Bình. **G** dành cho ba cô gái đêm đầu. C–F giúp người chơi hiểu quy mô tiếp khách bất thường. Chữ A–G là quy ước đánh dấu phòng của game.
+- Từ công tắc đến G ít nhất 20 m theo [chương 4](https://www.88xiaoshuo.net/Partlist/119092/161532678.shtml). Trong bản 3D, khoảng cách dọc hành lang từ công tắc đến A là 3,8 m và đến G là 27,8 m. Hành lang tầng ba vòng thành chữ U để cửa sổ thư phòng trông ra xe ngoài sân. Người chơi đêm hai chỉ cần về **A**. Chặng xa hơn giải thích vì sao Vũ Ngưng sợ tắt đèn.
 - Tại sảnh tầng một, chừa đường nhìn lên cửa phòng bà để xác lập ngoại phạm. Đứng bên cửa phòng A nghe được hướng căn B. Từ cửa sổ thư phòng nhìn thấy cửa sổ bên dưới và khoảng sân xe sẽ đỗ.
 - Dạy đường về ngay lúc theo nữ chủ nhà đi tham quan. Đường cuối cùng chạy ngược qua những chỗ từng dừng rất lâu. Không xuất hiện lối ngầm mới vào phút chót.
 
@@ -212,7 +216,7 @@ Gài chốt lần thứ hai. So cái chốt với vị trí của cả nhóm, r�
 | Từ công tắc đến A | Gió tới từ trước. Tiếng kim loại áp sát sau lưng. Bóng không bước thành nhịp. | Tự đi, dò theo tường hoặc theo khung cửa. Nhìn lại chỉ thấy tối. Tốc độ chạy không quyết định mạng sống. |
 | Chạm tay nắm A | Tiếng miết dứt giữa chừng. Gió lắng. Nhìn về cuối hành lang thấy cửa chớp đã đóng. | Mở cửa, Thừa Phong kiểm tra bàn tay Thu Thủy còn ấm. Người chơi tự khép cửa. |
 
-**Nếu bật lại.** Chỉ khi người chơi chủ động bật đèn lúc có gió sau khi đã đọc gợi ý, cho một hình bóng đổ lên tường ngay sát vai, cắt tối và thử lại trước công tắc. Đây là cách trò chơi phản hồi một giả định nguy hiểm. Trong nguyên tác, Thu Thủy đã kịp dừng tay. Không thêm luật cấm ngoái đầu.
+**Nếu bật lại.** Lần bấm tiếp theo trong gió gọi nữ quỷ đến. Sau cảnh bị bắt, nhân vật tỉnh ở sân ngày một. Trong nguyên tác, Thu Thủy đã kịp dừng tay. Không thêm luật cấm ngoái đầu.
 
 ### 11 · Tiếng dao đi đâu? — 2 phút
 
@@ -365,7 +369,7 @@ Sau xác nhận, để hai người cùng đưa bà ra theo lời bà. Giữ má
 | Ra ngoài sân | Tiếng gào từ tầng ba, tiếng đập dồn rồi tiếng bò sát đất | Bám đèn vàng. Thừa Phong lên trước. Bước qua bậc xe là đủ, không bắt tìm ghế |
 | Qua bậc cuối | Còn cách người chơi vài bước, quỷ dừng, gào rồi lui vào mưa | Cho người chơi nhìn lại qua kính. Khi xe lăn bánh mới hạ nhịp |
 
-Nếu bị bắt, chơi lại từ lúc tay đặt lên ngọc khi quỷ đã cúi xuống. Không dựng lại cảnh bà hiến thân theo mỗi lần thử. Khoảng cách, tốc độ và trợ giúp cần đo trong bản 3D, xem [bảng thông số](huyet-mon-01-dung-man.md).
+Nếu bị bắt hoặc trễ xe, người chơi trùng sinh ở sân ngày một. Vật chứng và ngọc trở về vị trí ban đầu. Xem [bảng thông số](huyet-mon-01-dung-man.md).
 
 ## Trở về · Một câu hỏi bị bỏ lửng
 
@@ -393,4 +397,3 @@ Khi chơi xong, người chơi có thể kể lại bằng những gì chính m�
 - Tôi đã đợi năm ngày và xe đến đúng hẹn. Tại sao vẫn phải chờ thêm vài giây mới có thể tháo ngọc?
 
 Ai gửi tấm ảnh vẫn là bí ẩn. Với câu hỏi về cửa chớp, chỉ cần suy ra có kẻ khác trong nhà, chưa cần gọi đích danh. Những câu còn lại đều có đủ chứng cứ trong phần chơi.
-

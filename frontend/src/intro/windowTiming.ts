@@ -10,7 +10,6 @@ export function roomTime(phase:string,age:number,escapedAt=0){
     case 'exit':return runAt+age
     case 'outside':return runAt+Math.min(escapeSeconds,escapedAt+age)
     case 'caught':return runAt+escapeSeconds+age
-    case 'retry':return runAt+escapeSeconds+1.54
     default:return -1
   }
 }

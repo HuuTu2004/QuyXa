@@ -7,7 +7,7 @@ import {furnishApartment,plaster} from './apartment.ts'
 import { canvasMap,radial,distress,paintedWood,glass } from '../graphics/textures.ts'
 import { createFurniture } from '../graphics/furniture.ts'
 import {windowIntruder} from './intrusion.ts'
-import {windowHits} from './windowTiming.ts'
+import {runAt,escapeSeconds,windowHits} from './windowTiming.ts'
 
 const { PI,sin }=Math
 function envelopeMap(name:string){
@@ -179,7 +179,7 @@ export function createLetter(name:string,camera:T.PerspectiveCamera):Stage{
     const dark=step(intrusion,.38,.87)*(1-step(intrusion,.99,1.07))
     const broken=step(intrusion,windowHits[2],windowHits[2]+.18)
     const hit=reduced?0:windowHits.reduce((v,at)=>intrusion<at?v:Math.max(v,Math.exp(-10*(intrusion-at))),0)
-    attack(intrusion,camera.position,reduced)
+    attack(intrusion,camera,reduced)
     furnish(t,sit,Math.max(passing,broken,dark))
     exit.rotation.y=step(exitTime,0,.79)*1.56
     glimmer.intensity=beam>0?1.93+sin(t)*.17+broken*1.41:0
@@ -191,6 +191,11 @@ export function createLetter(name:string,camera:T.PerspectiveCamera):Stage{
     }else{
       headlights.position.set(-1.46+step(beam,0,2.7)*3.26,1.28,-.774)
       headlights.intensity=passing*(reduced?2:10)*(1-dark)
+    }
+    if(intrusion>=runAt+escapeSeconds){
+      headlights.position.copy(camera.position)
+      headlights.color.setHex(0xff7547)
+      headlights.intensity=1.1
     }
     cold.intensity=((intrusion<0?3.42:1.44)+hit*2.67)*(1-dark*.92)
     windowMat.color.setHex(dark>.58?0x0d242d:hit>.49?0xbdf4ff:passing>.46?0xf6d7b6:0x4fadb6)

@@ -3,7 +3,7 @@ import type {Scene} from 'three'
 import type {Point} from '../audio/spatial.ts'
 
 export type Place = 'letter' | 'street' | 'bus' | 'villa'
-export type Phase = 'wake' | 'rise' | 'desk' | 'reading' | 'intrusion' | 'exit' | 'caught' | 'retry'
+export type Phase = 'wake' | 'rise' | 'desk' | 'reading' | 'intrusion' | 'exit' | 'caught'
   | 'outside' | 'street' | 'board' | 'aisle' | 'assault' | 'stop' | 'villa'
 export interface Frame {
   sit:number; read:number; lower:number; exitTime:number

@@ -5,7 +5,7 @@ import {kit,lit,rand,batch,step,lerp,vec} from './craft.ts'
 
 const {sin,cos,max,abs}=Math
 
-function corpse(){
+export function corpse(){
   const rng=rand(401)
   const map=canvasMap(384,384,(c,w,h)=>{
     c.fillStyle='#c5bca7';c.fillRect(0,0,w,h)

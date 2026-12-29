@@ -30,6 +30,9 @@ function ground(open:boolean){
     [-10,-1.28,21.46,24],[1.28,10,21.46,24]
   ]
   if(!open)sides.push([-1.01,1.01,9.61,10.47])
+  // The leaf opens inside. Keep the route around its free end on the
+  // kitchen side, leaving the porch clear for the party to gather.
+  else sides.push([-1.5,-.86,7.32,10.32])
   return createFloorPlan([-8.03,8.03,-3.02,23.35],{
     ...Object.fromEntries(pathLights.map((z,i)=>['lamp'+i,{x:1.61,z,width:.452,depth:.452,mirrorX:true}])),
     ...Object.fromEntries(planters.map((fixture,i)=>['flowers'+i,fixture])),

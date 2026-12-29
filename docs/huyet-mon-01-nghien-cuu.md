@@ -61,9 +61,8 @@ Có ba vai rất dễ nhập nhầm. **Bà ngoại** đã mất trước sự c�
 | [Chương 9](https://fanqienovel.com/reader/7258479060219920907) cho thấy Thu Thủy thoát khi không bật đèn trong gió. [Chương 12](https://www.82zg.com/book/105383/49830585.html) cho thấy họ ngủ được khi đã ở trong thư phòng. | Bốn lời nhắc trong thư chưa giải thích hết các điều kiện giết người. Không khẳng định một nguyên nhân duy nhất cho từng cái chết. |
 | [Chương 13](https://www.82zg.com/book/105383/49830587.html) ghi nhận Ấu Bình chạy ra mưa sau khi Quy Trạch chết. Chỉ Thu Thủy và Thừa Phong lên xe. | Không dựng thêm cảnh tìm thấy xác Ấu Bình. Nguồn gốc sâu xa của nữ quỷ còn để ngỏ ở thời điểm xe đến. |
 
-## Những điểm cần nối với bản game hiện có
+## Từ sảnh Quỷ Xá sang nhiệm vụ
 
-- [Lời cảnh báo ở sảnh](../frontend/src/lobby/lines.json) và [chữ trên cửa](../frontend/src/lobby/blooddoor.ts) đã phù hợp với nhiệm vụ. [Sảnh](../frontend/src/lobby/hall.ts) dừng ở tên màn. Biệt thự sau cửa ở một thế giới riêng.
+- [Lời cảnh báo ở sảnh](../frontend/src/lobby/lines.json) và [chữ trên cửa](../frontend/src/lobby/blooddoor.ts) đã phù hợp với nhiệm vụ. Từ [sảnh](../frontend/src/lobby/hall.ts), người chơi lên tầng ba, bước qua cửa và đi theo hành lang đèn đỏ. [Thử thách năm ngày](../frontend/src/estate/scene.ts) dùng một cảnh 3D riêng.
 - [Thư mở đầu](../frontend/src/intro/lettering.ts) có lời nhắc ghế thứ bảy. [Cảnh xe](../frontend/src/intro/direction.ts) để mỗi người đều cầm thư. Đây là chi tiết của dự án. Truyện cho biết Thu Thủy có lời nhắc và ảnh riêng. Phần lời nhắc xuất hiện rõ khi anh đối diện công tắc ở [chương 9](https://fanqienovel.com/reader/7258479060219920907), tấm ảnh được cho xem ở [chương 12](https://simengontinh.com/quy-xa/chuong-23). Khi dựng màn, chỉ cần khôi phục thông tin riêng ấy đúng hai thời điểm.
 - [Chuyến xe mở đầu của game](../frontend/src/intro/direction.ts) mang số 07. Trong thiết kế, dùng số này để nhận ra chiếc xe cũ. Không dùng số ghế, số xe hay số người sống làm mật mã mở cửa.
-

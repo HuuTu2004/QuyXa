@@ -69,15 +69,15 @@ function line(t:number,lines:[number,string][]){
   for(const [delay,text] of lines)if(t>=delay)result=text
   return result
 }
-export function caption(phase:Phase,t:number,name:string,ducked:boolean,near:boolean){
+export function caption(phase:Phase,t:number,name:string,ducked:boolean,near:boolean,reborn=false){
   switch(phase){
-    case 'wake':return t>1.82?'Mình ngủ quên trên sofa từ lúc nào vậy…':''
+    case 'wake':return reborn?(t>.89?'Sao mình lại ở đây… Mình đã chết rồi mà?':''):t>1.82?'Mình ngủ quên trên sofa từ lúc nào vậy…':''
     case 'rise':return 'Ai vừa gõ cửa?'
     case 'reading':return t<1.77?'':t<4.23?'Khi cậu mở lá thư này, lời nguyền đã ứng nghiệm.':t<7.8?'Xe đang chờ dưới cửa sổ. Đừng để trống ghế thứ bảy.':''
-    case 'desk':return near?'Gửi '+name+'… Sao lại là nét chữ của mình?':'Trên bàn có một phong thư. Mình đâu có để nó ở đó.'
+    case 'desk':return near?'Gửi '+name+'… Sao lại là nét chữ của mình?':
+      t>1.24?'Trên bàn có một phong thư. Mình đâu có để nó ở đó.':''
     case 'intrusion':return t<windowHits[0]?'':t<windowHits[2]?'Nó đang đập cửa sổ!':'Chạy mau!'
     case 'exit':return near?'Mở cửa ngay!':'Ra cửa trước khi nó bắt được mình!'
-    case 'retry':return 'Nó đã tóm được cậu. Lần này, hãy chạy thẳng ra cửa.'
     case 'street':return near?'Không thấy tài xế. Cửa vẫn mở.':'Xe số 07. Tại sao nó lại đợi đúng trước cửa nhà mình?'
     case 'aisle':return line(t,[[0,'Bốn nam, ba nữ. Vừa đủ bảy người.'],[2.94,'Ai cũng cầm một lá thư giống hệt mình.'],[5.81,'Vô lăng tự xoay… Ai đang lái xe?'],[9.2,'Cột mốc số 7. Mình đã đi qua đây bao nhiêu lần rồi?']])
     case 'assault':return t>=13.48&&t<15.41?(ducked?'Nó vừa lướt qua gáy mình.':'Buông ra!'):line(t,rideLines)

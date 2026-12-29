@@ -13,7 +13,7 @@
     "build:offline": "npm run typecheck && vite build --mode standalone",
     "preview": "npm run dev:be",
     "test": "npm run typecheck && npm run test:movement && npm run test:go",
-    "test:movement": "node --experimental-strip-types --test test/collision.test.mjs test/estate.test.mjs",
+    "test:movement": "node --experimental-strip-types --test test/collision.test.mjs test/estate.test.mjs test/crew.test.mjs",
     "test:go": "go -C ../backend test -buildvcs=false -race ./...",
     "test:load": "go -C ../backend run -buildvcs=false ./cmd/loadtest"
   },

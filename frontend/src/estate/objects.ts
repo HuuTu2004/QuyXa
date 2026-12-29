@@ -111,8 +111,11 @@ export function objects(scene:T.Scene,m:Palette,props:Props){
   const rice=put(props.plain,-3.792,.952,2.891)
   rod(m.iron,[-5.3,.956,2.79],[-5.3,1.223,2.79],.211,.232,ground)
   box(m.ink,-5.3,1.129,2.79,.684,.061,.089,0,ground)
-  ball(nickel,-5.3,1.22,2.79,.235,.069,.234,ground)
-  ball(m.ink,-5.3,1.309,2.79,.055,.049,.055,ground)
+  const lid=group(-5.3,1.22,2.79)
+  ball(nickel,0,0,0,.235,.069,.234,lid)
+  ball(m.ink,0,.089,0,.055,.049,.055,lid)
+  ball(m.linen,-5.3,1.226,2.79,.223,.012,.219,ground)
+  const washing=put(props.plain.clone(),-4.11,.96,3.158)
   for(const y of [1.016,1.186,1.222]){
     mesh(new T.TorusGeometry(.235,.009,6,32),nickel,-5.3,y,2.79,ground).rotation.x=pi/2
   }
@@ -262,5 +265,5 @@ export function objects(scene:T.Scene,m:Palette,props:Props){
   box(m.red,-.08,-.93,.179,.32,.24,.039,0,cord)
   dressRooms(ground,rooms,study,m)
   for(const g of [ground,rooms,attic,study,cloth,supplies])batch(g)
-  return {ground,rooms,attic,study:office,suites,freezer,tools,cutlery,insideLatch,victim,earring,ribbon,jade,cord,supplies,food,rice,cloth}
+  return {ground,rooms,attic,study:office,suites,lid,washing,freezer,tools,cutlery,insideLatch,victim,earring,ribbon,jade,cord,supplies,food,rice,cloth}
 }

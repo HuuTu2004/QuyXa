@@ -43,6 +43,12 @@ function spray(flower=false){
       }
     }
     for(const a of [-.86,-.13,.69])twig(251,481,a,142,4)
+    // Taper the outermost leaves to break up straight cutout edges.
+    const border=c.createRadialGradient(256,253,172,256,253,251)
+    border.addColorStop(0,'#fff');border.addColorStop(1,'#fff0')
+    c.globalCompositeOperation='destination-in'
+    c.fillStyle=border;c.fillRect(0,0,512,512)
+    c.globalCompositeOperation='source-over'
   })
 }
 

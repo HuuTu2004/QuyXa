@@ -1,17 +1,17 @@
-import type {Noise} from './sound.ts'
+import type {AttackSound} from '../audio/attack.ts'
 
 export const impact=1.49
 export const bites=[2.39,3.56,4.88]
 export const rebirth=8.36
-const cues:[number,Noise][]=[
+const cues:[number,AttackSound][]=[
   [.29,'snare'],[.52,'gasp'],[.85,'pulse'],[impact,'fall'],[1.86,'pulse'],
   [2.97,'pulse'],[3.92,'gasp'],[4.25,'pulse'],[5.59,'exhale'],[6.13,'pulse'],
-  ...bites.flatMap<[number,Noise]>(t=>[[t,'bite'],[t+.22,'tear']])
+  ...bites.flatMap<[number,AttackSound]>(t=>[[t,'bite'],[t+.22,'tear']])
 ]
 cues.sort((a,b)=>a[0]-b[0])
 
 // Crossings instead of frame numbers keep every sound in sync, even at low FPS.
-export function deathSounds(from:number,to:number,play:(noise:Noise)=>void){
+export function deathSounds(from:number,to:number,play:(noise:AttackSound)=>void){
   for(const [t,noise] of cues)if(from<t&&to>=t)play(noise)
 }
 function ease(x:number,a:number,b:number){
@@ -44,4 +44,3 @@ export function deathFrame(t:number){
   return {reach,grip,jerk,down,floor,rebound,bite,tear,side,jaw,wound,lids,fade,weak}
 }
 export type DeathFrame=ReturnType<typeof deathFrame>
-

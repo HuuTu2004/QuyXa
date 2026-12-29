@@ -1,6 +1,8 @@
 import * as T from 'three'
+import {corpse} from '../graphics/crawler.ts'
 import {actor} from '../graphics/cast.ts'
-import {animateGuest} from '../graphics/companions.ts'
+import {performanceFor,reachFor} from './acting.ts'
+import {names,type Crew} from './crew.ts'
 import {createVisage} from '../graphics/ghost.ts'
 import {createParty} from '../graphics/party.ts'
 import {batch,clamp,kit,lit,step} from '../graphics/craft.ts'
@@ -9,25 +11,57 @@ import type {Props} from './objects.ts'
 import type {Palette} from './materials.ts'
 import type {Story} from './story.ts'
 import {struggle} from './struggle.ts'
-import {person,type Body} from './physics.ts'
 
 const {sin,cos,atan2,hypot,PI}=Math
-const names=['Nghiêm Ấu Bình','Lưu Thừa Phong','Bắc Đảo','Vương Vũ Ngưng','Tiết Quy Trạch','Nha Mạt']
-const patio=[[-1.52,14.62],[-1.06,17.1],[2.382,13.94],[1.28,13.79],[1.13,16.31],[-1.64,15.61]]
-const kitchen=[[-4.27,-1.821],[-3.22,-.45],[5.39,4.67],[3.42,4.74],[6.28,1.15],[3.04,.99]]
-
-export function people(scene:T.Scene,camera:T.PerspectiveCamera,m:Palette,props:Props){
-  const {put,group,mesh,box,rod,ball,floor}=kit(scene)
-  const party=createParty(scene,.02)
-  const groupShadows=[...patio,[.84,11.73],[1.39,11.53]].map(([x,z])=>{
-    const o=floor(m.contact,x-.221,.027,z-.315,.91,1.47)
-    o.rotation.z=-.69
-    return o
-  })
+export function people(scene:T.Scene,camera:T.PerspectiveCamera,m:Palette,props:Props,crew:Crew){
+  const {put,group,mesh,box,rod,ball,floor,pipe}=kit(scene)
+  const party:{rig:ReturnType<typeof actor>;body:T.Object3D}[]=createParty(scene,.02)
   const host=actor(9),girl=actor(6),old=actor(7)
   scene.add(host.model,girl.model,old.model)
+  party.push({rig:host,body:host.model},{rig:girl,body:girl.model})
+  const perform=party.map(({rig})=>performanceFor(rig))
+  const groupShadows=party.map(()=>floor(m.contact,0,.027,0,.92,1.375))
+  const right=party[1].rig.arms[1].hand
+  const amulet=put(props.jewel.clone(),0,-.14,-.032,right)
+  amulet.scale.setScalar(.49)
+  const ladle=group(0,0,0)
+  rod(m.edge,[0,-.094,0],[0,.483,0],.016,.019,ladle)
+  ball(m.iron,0,.49,0,.061,.031,.069,ladle)
+  batch(ladle)
+  const bags=party[1].rig.arms.map(({hand,s})=>{
+    const pack=group(0,0,0,hand)
+    for(let j=0;j<(s===1?2:1);j++){
+      const bag=group((.047+.047*j)*s,-.41,j*.216-.093,pack)
+      box(j?m.green:m.linen,0,0,0,.241,.295,.179,.065,bag)
+      box(j?m.linen:m.red,0,.007,0,.247,.039,.184,.012,bag)
+      pipe(m.edge,[[-.086,.13,0],[-.029,.33,.041-.079*j],[.089,.137,0]],.016,bag)
+    }
+    return batch(pack)
+  })
+  const serving=put(props.beef.clone(),-.113,-.15,-.053,party[3].rig.arms[1].hand)
+  serving.rotation.x=-.96
   girl.model.scale.multiplyScalar(.71)
-  host.model.position.set(.84,.013,11.73);girl.model.position.set(1.39,.023,11.53)
+  const braids=group(0,0,0,girl.neck)
+  const hair=lit(0x231918)
+  for(const side of [-1,1]){
+    ball(hair,side*.087,.057,.069,.048,.055,.058,braids)
+    for(let j=0;j<6;j++)ball(hair,side*(.096+.015*sin(j*2)),.029-.023*j,.086,.025,.029,.027,braids)
+    ball(m.red,.122*side,.042,.062,.025,.022,.044,braids)
+    ball(m.red,.112*side,.079,.062,.024,.029,.038,braids)
+  }
+  batch(braids)
+  const luggage=group(1.842,.036,11.339)
+  const leather=lit(0x633121,m.boards.map)
+  box(leather,0,.323,0,.434,.578,.267,.048,luggage)
+  for(const s of [-1,1]){
+    box(m.ink,.141*s,.324,0,.041,.59,.28,.012,luggage)
+    box(m.gilt,.141*s,.433,.143,.054,.07,.016,.005,luggage)
+    box(leather,0,.225,s*.141,.213,.164,.018,.008,luggage)
+    rod(m.iron,[s*.092,.62,-.089],[s*.092,.813,-.089],.011,.011,luggage)
+    for(const j of [-1,1])ball(m.ink,s*.165,.024,.09*j,.037,.041,.038,luggage)
+  }
+  pipe(m.ink,[[-.091,.78,-.09],[-.074,.837,-.09],[.074,.837,-.09],[.091,.78,-.09]],.018,luggage)
+  batch(luggage)
   const hat=group(0,.155,0,host.neck)
   ball(m.linen,0,.015,0,.253,.024,.23,hat)
   ball(m.linen,0,.049,0,.134,.107,.145,hat)
@@ -57,8 +91,8 @@ export function people(scene:T.Scene,camera:T.PerspectiveCamera,m:Palette,props:
   const bedside=study(1.61,-14.05)
   const shade=group(0,0,0)
   floor(m.contact,0,.026,0,1.2,1.46,shade)
-  const scarlet=lit(0x7b0e0c,null,{emissive:0x190201,side:T.DoubleSide})
-  const skin=lit(0xa19483)
+  const scarlet=lit(0x7b0e0c,m.linen.map,{emissive:0x190201,side:T.DoubleSide})
+  const skin=corpse()
   const gown=group(0,0,0,shade)
   const dress=new T.CylinderGeometry(.168,.443,1.18,48,13,true)
   const v=dress.getAttribute('position')
@@ -114,29 +148,66 @@ export function people(scene:T.Scene,camera:T.PerspectiveCamera,m:Palette,props:
     for(let j=-2;j<3;j++)rod(ash,[.021*j,0,.03],[.023*j,-.025,-.092+.006*j*j],.014,.012,arm)
   }
   batch(grip)
-  return (s:Story,t:number,dt:number,stride:number,solids:Body[])=>{
+  // The grab at the study is from behind. Keep the view of the rescuing
+  // hand and the red stone clear, unlike the head-on fatal attack.
+  const claw=group(0,0,0,camera)
+  rod(scarlet,[-.66,-.34,.28],[-.432,-.18,-.072],.142,.105,claw)
+  rod(skin,[-.452,-.188,-.048],[-.214,-.134,-.306],.064,.047,claw)
+  ball(skin,-.19,-.14,-.34,.077,.049,.086,claw)
+  for(let i=0;i<4;i++){
+    const z=-.393+.032*i,x=-.053-.005*i*i
+    rod(skin,[-.17,-.14,z],[x,-.15,z-.023],.018,.013,claw)
+    rod(skin,[x,-.15,z-.023],[x+.023,-.207,z-.009],.014,.009,claw)
+    rod(m.ink,[x+.023,-.207,z-.009],[x+.023,-.232,z],.009,.001,claw)
+  }
+  batch(claw)
+  const help=group(0,0,0,camera)
+  rod(m.green,[.151,-.266,.408],[.031,-.065,.128],.088,.057,help)
+  rod(m.ink,[.031,-.066,.127],[.024,-.049,.084],.059,.053,help)
+  rod(palm,[.024,-.051,.104],[0,0,-.043],.043,.046,help)
+  for(let i=0;i<4;i++){
+    const x=(i-1.5)*.021
+    rod(palm,[x,-.026,-.041],[x-.011,.002,-.102],.014,.012,help)
+    rod(palm,[x-.011,.002,-.102],[x-.023,.037,-.088],.013,.009,help)
+  }
+  rod(palm,[-.023,.015,.014],[-.051,.024,-.046],.021,.014,help)
+  batch(help)
+  const haze=group(0,0,0,camera)
+  const vapour=m.haze.clone()
+  vapour.color.set(0xfff8de)
+  for(let i=0;i<9;i++){
+    const w=.089+.071*cos(i)
+    kit(haze).panel(vapour,.071*cos(i*7),.049*i,.044*sin(i*2),w,w*2.67)
+  }
+  batch(haze)
+  return (s:Story,t:number,dt:number,stride:number)=>{
     const {p,act,age}=s
     const talk=s.voice?.speaker
     const mouth=s.mouth
-    const departing=act==='bed'&&age<3.54
-    groupShadows.forEach(shadow=>{shadow.visible=act==='welcome'})
-    for(const a of [host,girl]){
-      a.model.visible=p.level===0&&(act==='welcome'||departing)
-      if(!a.model.visible)continue
-      const away=departing?step(age,0,3.56):0
-      a.model.position.z=(a===host?11.73:11.53)+away*7
-      if(!departing)solids.push(person(0,a.model.position.x,a.model.position.z))
-      a.model.rotation.y=departing?PI:atan2(a.model.position.x-p.x,a.model.position.z-p.z)
-      animateGuest(a,t,t*7,away>0?1:0)
-      a.face.animate(t,a===host&&talk==='Chủ nhà'?mouth:0)
+    const hostess=crew.actors[6]
+    luggage.visible=p.level===0&&crew.luggage
+    if(luggage.visible){
+      const wheeling=crew.walkingOut&&hostess.z>11.58
+      luggage.position.set(wheeling?hostess.x+.43:1.842,.036,wheeling?hostess.z-.34:11.339)
+      luggage.rotation.x=wheeling?.26:0
     }
+    amulet.visible=crew.jade
+    ladle.visible=crew.stirring&&p.level===0
+    for(const bag of bags)bag.visible=crew.returning
+    serving.visible=crew.actors[3].gesture==='bowl'
     const upstairs=s.since('safe')
     old.model.visible=blanket.visible=!s.carrying&&(!upstairs||!s.since('escape')&&!(act==='wait'&&age>5))&&p.level===(upstairs?2:1)
     if(old.model.visible){
       old.model.position.set(upstairs?bedside.x:-5.64,upstairs?rise*2+.327:rise+.764,upstairs?bedside.z:-5.191)
+      const assist=act==='wait'?step(age,2.26,4.88):0
+      old.model.position.x+=assist*1.18
+      old.model.position.z-=assist*1.25
       old.model.rotation.set(PI/2.14,upstairs?-PI/2:PI,0,'YXZ')
       old.chest.rotation.x=-.142
-      old.neck.rotation.set(-.496+.036*sin(t*2.17),-.18+.05*sin(t),0)
+      const accepting=act==='evidence'&&age<2.44||act==='watch'&&age<1.98
+      const refusal=act==='plain'&&age<2.91
+      old.neck.rotation.set(-.496+.036*sin(t*2.17)+(accepting?.13*sin(age*5):0),
+        -.18+.05*sin(t)+(refusal?.31*sin(age*6):0),0)
       old.face.animate(t,talk==='Bà lão'||talk==='Bà Vương'?mouth:0)
       blanket.position.copy(old.model.position)
       blanket.position.y+=.061+.011*sin(t*2.13)
@@ -145,66 +216,70 @@ export function people(scene:T.Scene,camera:T.PerspectiveCamera,m:Palette,props:
       blanket.rotation.y=upstairs?PI/2:0
       blanket.scale.z=upstairs?studyScale:1
     }
-    for(const [i,{body,rig}] of party.entries()){
-      let [x,z]=act==='welcome'||act==='bed'?patio[i]:kitchen[i]
-      let y=0,stride=0,face=atan2(x-p.x,z-p.z)
-      body.visible=!s.since('switch')&&!((i===3&&s.day>=2)||(i===5&&s.since('second')))
-      if(i===3&&s.day===1&&s.since('dinner')){x=-4.216;y=rise;z=-5.17;face=1.16}
-      if(i===5&&act==='fork'){x=-3.48;y=rise;z=-5.71;face=.77}
-      if(i===5&&act==='cook'&&age<2.5){
-        x=-3.48+age*1.74;z=-5.71+step(age,0,1.18)*1.69;y=rise;stride=1;face=-2.02
-      }
-      if(i===1){
-        body.visible=true
-        if(s.night||act==='shutter'||act==='ascent'||act==='study'){x=3.67;y=rise;z=-2.84}
-        if(s.since('study')){x=6.071;y=rise*2;z=3.64}
-        if(act==='rescue'){x=-3.16;y=0;z=1.13}
-        if(act==='grab'){z=3.48-step(age,.15,1.34)*2.85;x=studyX+.42;stride=age<1.34?.91:0}
-        if(s.chasing&&s.companion){
-          const pos=s.companion
-          x=pos.x+.23;y=pos.y;z=pos.z;stride=.91;face=pos.yaw
-        }else face=atan2(x-p.x,z-p.z)
-        if(s.escaped||s.fatal)body.visible=false
-      }
-      if(act==='welcome'||act==='bed'&&p.z>=10){
-        const looks=[2.96,-2.62,1.74,-2.12,.536,-.37]
-        face=looks[i]
-        if(i===1)face=atan2(x-p.x,z-p.z)
-      }else if(y===0&&act!=='escape'){
-        face=[3.01,2.176,-1.29,2.54,-2.4,-.75][i]
-      }
-      const d=hypot(x-p.x,z-p.z)
-      body.visible=body.visible&&Math.abs(y-elevation(p))<2.25&&d>.37&&d<14.5
+    for(const [i,{body}] of party.entries()){
+      const a=crew.actors[i],y=elevation(a),d=hypot(a.x-p.x,a.z-p.z)
+      const visible=a.alive&&Math.abs(y-elevation(p))<2.37&&d>.29&&d<16.6
+      body.visible=visible&&(!s.fatal||i!==1)
+      const shadow=groupShadows[i]
+      shadow.visible=body.visible&&a.level===0&&a.z>10
       if(!body.visible)continue
-      if(!stride)solids.push(person(y===0?0:y===rise?1:2,x,z))
-      body.position.set(x,y+.017,z);body.rotation.y=face
-      animateGuest(rig,t+.9*i,t*7,stride)
-      if(stride===0){
-        const turn=atan2(x-p.x,z-p.z)-face
-        const attention=talk===names[i]||d<1.7?.68:.17
-        rig.neck.rotation.y+=clamp(atan2(sin(turn),cos(turn))*attention,-.69,.69)
-        rig.chest.rotation.z=.045*sin(i*2.33)+.018*sin(t*.79)
-        rig.arms[i%2].elbow.rotation.x+=.38+.54*(i%3)
-        rig.arms[i%2].elbow.rotation.z=(i%2?1:-1)*.35
-        if(i===0||i===3)rig.arms[0].shoulder.rotation.x+=.48
-      }
-      rig.face.animate(t,talk===names[i]?mouth:0)
-      rig.neck.rotation.x=-.05+.042*cos(t+i)
-      if(i===1&&act==='grab'){
-        rig.arms[0].shoulder.rotation.x=1.67;rig.arms[1].shoulder.rotation.x=1.38
-      }
+      body.position.set(a.x,y+.017,a.z)
+      body.rotation.y=a.yaw
+      shadow.position.set(a.x-.19,y+.027,a.z-.31)
+      shadow.rotation.z=-.69
+      perform[i](a,t,dt,talk===names[i]?mouth:0,talk===names[i])
+    }
+    if(ladle.visible){
+      const handle=right.localToWorld(new T.Vector3(0,-.092,0))
+      const scoop=new T.Vector3(-5.3+.104*sin(t*4.32),1.229,2.79+.092*cos(t*4.32))
+      ladle.position.copy(handle)
+      ladle.scale.y=handle.distanceTo(scoop)/.49
+      ladle.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),scoop.sub(handle).normalize())
+    }
+    if(s.act==='dinner'&&crew.actors[0].stride<.11){
+      const cook=party[0].rig
+      reachFor(cook,1,new T.Vector3(-4.02+.069*sin(t*4),1.058,3.24+.038*cos(t*4)),.95)
+      reachFor(cook,0,new T.Vector3(-4.25,1.056,3.24),.9)
     }
     const cut=s.closed||act==='wind'
     shade.visible=s.fatal||cut||act==='grab'||act==='arrival'||act==='offer'||act==='wait'||s.chasing
+    claw.visible=act==='grab'&&age<2.15
+    const rescuing=act==='grab'
+    const reach=rescuing?step(age,.57,1.08)*(1-step(age,2.28,2.78)):0
+    help.visible=reach>.01
+    haze.visible=rescuing&&age>1.33&&age<2.32
+    if(haze.visible){
+      const clear=step(age,1.33,2.32)
+      haze.position.set(-.186+.041*sin(age*8),-.19+clear*.37,-.41)
+      vapour.opacity=.78*sin(PI*clear)
+    }
+    if(help.visible){
+      help.position.set(.163+.16*(1-reach),-.113-.3*(1-reach),-.374)
+      reachFor(party[1].rig,0,help.localToWorld(new T.Vector3(0,.022,-.068)),reach)
+    }
+    if(claw.visible){
+      const grip=step(age,0,.44)*(1-step(age,1.58,2.15))
+      claw.position.set(-.61*(1-grip),-.19*(1-grip)+.01*sin(t*29),.021*sin(t*6))
+    }
+    if(rescuing){
+      const press=step(age,.61,1.35)*(1-step(age,1.61,2.14))
+      reachFor(party[1].rig,1,camera.localToWorld(new T.Vector3(-.175,.092-.169*press,-.376)),reach)
+    }
+    if(amulet.visible){
+      amulet.position.set(0,-.111,-.027)
+      amulet.quaternion.copy(right.getWorldQuaternion(new T.Quaternion()).invert())
+      amulet.rotateY(rescuing?camera.rotation.y:crew.friend.yaw)
+      amulet.rotateZ(.12*sin(t*5))
+    }
     const f=s.death
     for(const arm of arms)arm.visible=!f
     if(f){
       const {reach,jerk,down,side,bite,tear,weak}=f
       // Solve the root transform from the head, so the dress stays down as
       // she first grabs the wrists, then leans her full weight over the player.
-      const distance=1.37-.84*reach+.108*down-.092*jerk-.273*bite+.08*tear+.146*weak
-      const target=camera.localToWorld(new T.Vector3(-.119*side+.031*Math.sin(s.deadTime*4),
-        .077*reach-.052*down-.087*bite+.029*tear,-distance))
+      const distance=1.37-.84*reach+.108*down-.092*jerk-.224*bite+.08*tear+.146*weak
+      const target=camera.localToWorld(new T.Vector3(-.124*side+.031*Math.sin(s.deadTime*4),
+        .075*reach-.024*down+.086*bite-.027*tear,-distance))
       const bend=Math.acos(clamp((target.y-elevation(p))/1.701,.09,.999))
       shade.rotation.set(bend,camera.rotation.y,0,'YXZ')
       shade.position.copy(target).sub(new T.Vector3(0,1.701,0).applyQuaternion(shade.quaternion))
@@ -215,10 +290,7 @@ export function people(scene:T.Scene,camera:T.PerspectiveCamera,m:Palette,props:
       const low=s.feeding||s.chasing&&age<6.7
       shade.rotation.set(0,0,0)
       if(scare){
-        const distance=.42+1.06*(1-step(age,0,.55))+3*step(age,1.76,3.3)
-        const dir=camera.getWorldDirection(new T.Vector3())
-        shade.position.copy(camera.position).addScaledVector(dir,distance)
-        shade.position.y-=1.74
+        shade.position.set(studyX-.22,2*rise,p.z-.77-step(age,1.65,3.12)*2.12)
       }else if(cut)shade.position.set(.84,rise,s.bladeZ)
       else if(s.chasing&&s.pursuer){
         const following=s.pursuer
@@ -235,7 +307,7 @@ export function people(scene:T.Scene,camera:T.PerspectiveCamera,m:Palette,props:
     beef.visible=act==='taste';rice.visible=!beef.visible
     towel.visible=act==='care';glass.visible=act==='drink'
     lucky.visible=!f&&(s.chasing||s.escaped)
-    grip.visible=s.carrying
+    grip.visible=s.carrying&&(!rescuing||age<.52)
     hand.visible=carried.visible||towel.visible||glass.visible||lucky.visible
     const h=.008*stride*sin(t*9)
     hand.position.y=h-.083

@@ -19,6 +19,19 @@ export function garden(scene:T.Scene,m:Palette){
   for(const s of [-1,1]){
     box(m.iron,-5+s*2.53,.086,15.5,.32,.29,5,0,yard)
     box(m.iron,-5,.095,15.5+2.4*s,5.4,.31,.35,0,yard)
+    // The side boundary continues around the garden, past the last lamp.
+    for(let i=0;i<6;i++){
+      const z=11+i*2.02
+      box(stucco,s*8.49,.62,z, .34,1.31,2.05,0,yard)
+      box(slate,s*8.49,1.31,z,.44,.09,2.06,0,yard)
+      box(stucco,s*8.49,1.13,z+.99,.52,2.29,.47,0,yard)
+      box(slate,s*8.49,2.3,z+.99,.63,.12,.59,0,yard)
+      for(let j=0;j<8;j++){
+        const zz=z-1+j*.25
+        rod(m.iron,[s*8.49,1.31,zz],[s*8.49,2.03,zz],.017,.012,yard)
+      }
+      box(m.iron,s*8.49,1.94,z,.04,.04,2.05,0,yard)
+    }
     box(slate,5.26*s,.16,22,6.81,.42,.38,0,yard)
     for(let i=0;i<23;i++){
       const x=(2+i*.3)*s
@@ -75,7 +88,14 @@ export function garden(scene:T.Scene,m:Palette){
         box(stucco,(a+b)/2,8.369,-.18,b-a,3.043,.33,0,g)
       }
       for(const s of [-1,1])box(stucco,studyX+s*1.035,8.43,.226,.188,2.76,.47,0,g)
+      for(const y of [7.18,9.77])box(stucco,studyX,y,-.18,2.05,.68,.33,0,g)
       box(stucco,studyX,7.44,.214,2.34,.159,.53,0,g)
+      box(stucco,studyX,9.85,.214,2.34,.131,.53,0,g)
+      // A single outward-facing pane keeps the sightline to the bus clear
+      // from the inside, even when the upper rooms are culled from the yard.
+      panel(glass,studyX,8.572,.006,1.966,2.3,g)
+      for(const h of [7.51,8.54,9.65])panel(m.walnut,studyX,h,.067,2,.071,g)
+      for(let j=-4;j<=4;j++)panel(m.iron,studyX+j*.213,8.61,.115,.038,2.22,g)
     }else box(stucco,0,6.5,-.18,15.26,6.76,.33,0,g)
     for(const s of [-1,1]){
       box(stucco,4.44*s,1.63,.029,6.41,3.27,.2,0,g)
@@ -145,6 +165,7 @@ export function garden(scene:T.Scene,m:Palette){
   villa(0,10,0)
   for(const x of [-16,0,16])villa(x,39,pi)
   villa(-18,16,pi/2);villa(18,16,-pi/2)
+  for(const side of [-1,1])villa(16*side,-6,side*.21)
   greenery(yard,m)
   batch(yard)
   const coach=group(0,0,25.35)
@@ -171,6 +192,7 @@ export function garden(scene:T.Scene,m:Palette){
   const rain=rainfall(drizzle,1850,21,12,15,.38)
   return {yard,coach,drizzle,update(t:number,dt:number){
     if(drizzle.visible)rain(dt)
+    for(const f of fish)f.visible=yard.visible
     if(yard.visible)for(const [i,f] of fish.entries()){
       const a=t*.6+i*1.256
       f.position.x=-5+1.68*Math.cos(a)

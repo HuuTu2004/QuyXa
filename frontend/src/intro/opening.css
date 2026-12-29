@@ -71,7 +71,7 @@
 #prologue.cinema #nextScene{margin-left:0}
 #prologue.cinema .passage{bottom:6%}
 .mobile #prologue.cinema #sceneLines{margin-bottom:0}
-#prologue:is([data-phase=intrusion],[data-phase=exit],[data-phase=caught],[data-phase=retry]) #storyLocation{visibility:hidden}
+#prologue:is([data-phase=intrusion],[data-phase=exit],[data-phase=caught]) #storyLocation{visibility:hidden}
 #escapeClock{
   position:absolute;top:6%;left:50%;translate:-50% 0;
   width:clamp(214px,23vw,350px);text-transform:uppercase;
@@ -80,11 +80,11 @@
 #escapeSeconds{float:right;color:#ffb0a2;font-variant-numeric:tabular-nums}
 #escapeClock div{height:4px;margin-top:9px;background:#341618;box-shadow:0 1px 5px black}
 #escapeClock i{display:block;height:100%;background:#e94537;transform-origin:left;transform:scaleX(var(--left));box-shadow:0 0 10px #c20c03}
-#prologue:is([data-phase=exit],[data-phase=retry]) #nextScene{
+#prologue:is([data-phase=exit]) #nextScene{
   background:linear-gradient(110deg,#440a08ed,#821c11f0,#480d07ed);border-color:#f1816e;font-weight:600
 }
-#prologue[data-phase=retry] .passage{z-index:1;bottom:39%}
-#prologue[data-phase=retry] #sceneLines{background:none}
+#prologue[data-phase=caught]:before{content:'';position:absolute;inset:0;opacity:var(--wound,0);background:radial-gradient(ellipse at center,transparent 32%,#5e0203a6 79%,#1c0203 99%)}
+#prologue[data-phase=caught] :is(.prologue-top,.collision-view){display:none}
 @media(max-width:600px){#escapeClock{top:16%}}
 @media(max-aspect-ratio:4/5){
   #prologue[data-phase=reading] #storyLocation{opacity:1}
