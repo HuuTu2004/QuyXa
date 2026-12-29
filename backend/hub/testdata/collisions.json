@@ -1,0 +1,19 @@
+[
+  {"name":"foyer incense table", "from":[3.12,26.44], "cmd":[0,-127], "to":[3.12,26.331]},
+  {"name":"upstairs north table", "from":[-3.12,17.75], "cmd":[0,-127], "to":[-3.12,17.681]},
+  {"name":"upstairs south table", "from":[3.12,19.35], "cmd":[0,127], "to":[3.12,19.469]},
+  {"name":"side of table", "from":[-1.9,17.49], "cmd":[-127,0], "to":[-1.965,17.49]},
+  {"name":"clip corner between two clear endpoints", "from":[1.9,17.59], "cmd":[127,127], "to":[1.965,17.749099026]},
+  {"name":"fire bowl", "from":[-2.94,29.42], "cmd":[0,-127], "to":[-2.94,29.36]},
+  {"name":"sofa end", "from":[-1.31,30.14], "cmd":[0,-127], "to":[-1.31,29.99]},
+  {"name":"sofa back", "from":[-0.48,28], "cmd":[-127,0], "to":[-0.553,28]},
+  {"name":"bookshelves", "from":[-4.95,31.22], "cmd":[-127,0], "to":[-5.09,31.22]},
+  {"name":"post by stairs", "from":[5.25,25.85], "cmd":[127,-127], "to":[5.385,25.85]},
+  {"name":"diagonal rail slide", "from":[1.13,13], "cmd":[90,-90], "to":[1.22,12.840900974]},
+  {"name":"free passage past fire", "from":[-2.94,29.44], "cmd":[0,127], "to":[-2.94,29.665]},
+  {"name":"double contact", "from":[-1.36,26.84], "cmd":[-127,127], "to":[-1.46,26.93]},
+  {"name":"entry crossbar", "from":[0,31.71], "cmd":[0,127], "to":[0,31.79]},
+  {"name":"table beside gate", "from":[2.55,1.41], "cmd":[0,-127], "to":[2.55,1.305]},
+  {"name":"free side of landing", "from":[4.1,1.21], "cmd":[0,-127], "to":[4.1,1.1]},
+  {"name":"blood gate swing", "from":[0,2.06], "cmd":[0,-127], "to":[0,1.96]}
+]

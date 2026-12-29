@@ -1,0 +1,122 @@
+[
+  {
+    "role": "guide",
+    "speaker": "Thiếu niên mở cửa",
+    "voice": "giahuy",
+    "text": "Vào nhà đi. Đừng đứng ngoài đó. Sương sắp tràn vào rồi.",
+    "rate": 1.12,
+    "gap": 0.95
+  },
+  {
+    "role": "guest",
+    "speaker": "Bạn",
+    "voice": "quangminh",
+    "text": "Xin hỏi, đây là đâu? Ai đã đưa chúng tôi lên chiếc xe buýt ấy?",
+    "rate": 0.98,
+    "gap": 2.15
+  },
+  {
+    "role": "friend",
+    "speaker": "Người đàn ông râu quai nón",
+    "voice": "tiendat",
+    "text": "Sao không ai trả lời thế? Các người không nghe thấy à?",
+    "rate": 0.91,
+    "gap": 1.6
+  },
+  {
+    "role": "host",
+    "speaker": "Người đàn ông mặc vest",
+    "voice": "huuduc",
+    "text": "Nếu các vị còn sống mà trở về, tôi sẽ trả lời.",
+    "rate": 0.89,
+    "gap": 1.15
+  },
+  {
+    "role": "host",
+    "speaker": "Người đàn ông mặc vest",
+    "voice": "huuduc",
+    "text": "Nhìn lên tầng ba đi. Trên đó có một cánh cửa gỗ, đỏ như máu.",
+    "rate": 0.91,
+    "gap": 0.45
+  },
+  {
+    "role": "host",
+    "speaker": "Người đàn ông mặc vest",
+    "voice": "huuduc",
+    "text": "Chúng tôi gọi nó là Huyết Môn.",
+    "rate": 0.86,
+    "gap": 1.16
+  },
+  {
+    "role": "host",
+    "speaker": "Người đàn ông mặc vest",
+    "voice": "huuduc",
+    "text": "Chưa đầy năm phút nữa, cửa sẽ mở.",
+    "rate": 0.92,
+    "gap": 0.5
+  },
+  {
+    "role": "host",
+    "speaker": "Người đàn ông mặc vest",
+    "voice": "huuduc",
+    "text": "Sau mỗi lần bước qua cánh cửa ấy, các vị sẽ đến một thế giới khác.",
+    "rate": 0.93,
+    "gap": 0.37
+  },
+  {
+    "role": "host",
+    "speaker": "Người đàn ông mặc vest",
+    "voice": "huuduc",
+    "text": "Hãy đọc kỹ nhiệm vụ viết trên cửa. Làm xong, xe buýt sẽ đến đón các vị về.",
+    "rate": 0.92,
+    "gap": 0.91
+  },
+  {
+    "role": "woman",
+    "speaker": "Cô gái tóc đuôi ngựa",
+    "voice": "maichi",
+    "text": "Thế nếu chúng tôi không vào thì sao?",
+    "rate": 0.98,
+    "gap": 0.98
+  },
+  {
+    "role": "host",
+    "speaker": "Người đàn ông mặc vest",
+    "voice": "huuduc",
+    "text": "Không vào ư? Vậy thì, thứ ở bên kia sẽ ra đây tìm các vị.",
+    "rate": 0.87,
+    "gap": 1.3
+  },
+  {
+    "role": "host",
+    "speaker": "Người đàn ông mặc vest",
+    "voice": "huuduc",
+    "text": "Nhớ lấy điều này. Dù ở đâu, cũng có nhiều hơn một con đường sống.",
+    "rate": 0.9,
+    "gap": 1.43
+  },
+  {
+    "role": "friend",
+    "speaker": "Người đàn ông râu quai nón",
+    "voice": "tiendat",
+    "text": "Cậu lên thật đấy à? Khoan đã, để tôi đi cùng.",
+    "rate": 0.94,
+    "gap": 1.6
+  },
+  {
+    "role": "guest",
+    "speaker": "Bạn",
+    "voice": "quangminh",
+    "text": "Chăm sóc một người già nằm liệt giường, trong năm ngày.",
+    "rate": 0.96,
+    "gap": 0.82
+  },
+  {
+    "role": "lady",
+    "speaker": "Người phụ nữ đeo khuyên vàng",
+    "voice": "baotrang",
+    "text": "Chỉ có vậy thôi sao?",
+    "rate": 1.01,
+    "gap": 1.22
+  }
+]

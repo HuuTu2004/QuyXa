@@ -1,0 +1,57 @@
+#estate{position:absolute;inset:0;pointer-events:none;overflow:hidden;background:linear-gradient(#01070792,transparent 19%,transparent 65%,#040303b5),radial-gradient(ellipse at center,transparent 43%,#0006);text-shadow:0 2px 4px #000,0 1px 9px #000}
+#estate button{pointer-events:auto;text-shadow:inherit;min-height:42px}
+.estate-top{position:absolute;top:4.4%;left:3.7%;right:3.7%;display:flex;justify-content:space-between;align-items:start}
+#estateTime,#estateName{color:#efbd87;font:600 15px/1.25 var(--title);text-transform:uppercase;letter-spacing:.15em}
+#estateTime:before{display:inline-block;content:'';width:8px;height:8px;background:#cc4832;margin:0 .83em 1px 2px;transform:rotate(45deg);box-shadow:0 0 10px #9d0404}
+#estatePlace{font:600 clamp(23px,2.1vw,39px)/1.15 var(--title);letter-spacing:.079em;text-transform:uppercase;margin-top:5px}
+.estate-keys{display:flex;gap:19px;align-items:center;color:#ece4d8;font-size:13px}
+.estate-keys b{font-size:19px}
+.estate-keys button:last-child{min-width:40px}
+#estateHint[aria-pressed=true]{color:#ffbf79}
+#estateLook{color:#ffd5a4}
+#estate[data-examining=true] :is(#estatePlace,#estateTouch,#estateHint,#estateAct,.storyDot,#estateMark,#estateGuide,#estateCue,#estateFade){display:none}
+#estate[data-examining=true] .estate-bottom{width:100%;bottom:3%;left:50%;translate:-50% 0}
+#estateGuide,#estateCue,#estateClock{position:absolute;top:16%;left:50%;transform:translateX(-50%);font-size:14px;width:max-content;max-width:min(85%,640px);text-align:center}
+#estateGuide{padding:6px 14px;background:linear-gradient(90deg,transparent,#0a0706b0 15% 85%,transparent);color:#ffe9ce}
+#estateGuide i{display:block;margin:0 auto 10px;width:12px;height:12px;border-top:3px solid #ffbc70;border-right:3px solid #ffbc70;filter:drop-shadow(0 2px 2px #110900)}
+#estateCue{top:26%;font-size:13px;color:#cce5eb;font-style:italic}
+#estateClock{top:5%;font:600 27px var(--title);color:#ffd7ba;letter-spacing:.08em}
+#estateMark{position:absolute;width:9px;height:9px;border:1.4px solid #ffdeacb8;transform:translate(-50%,-50%) rotate(45deg);box-shadow:0 0 5px #100806,0 0 5px #100806 inset}
+#estateMark.near{width:12px;height:12px;background:#fff1c08f;border-color:#fff5d9;box-shadow:0 0 13px #ffc268}
+.estate-bottom{position:absolute;left:50%;bottom:6.6%;translate:-50% 0;width:min(78%,766px);text-align:center;display:flex;flex-direction:column;align-items:center;gap:7px}
+#estateWords{font-size:clamp(15px,1.15vw,22px);line-height:1.58;text-wrap:balance;background:linear-gradient(90deg,transparent,#0707079e 10% 90%,transparent);padding:6px 24px}
+#estateWords:empty,#estateName:empty,#estateHelp:empty{display:none}
+#estateAct{border:1px solid #c7a26d8f;color:#ffe7be;padding:8px 18px;font-size:14px;background:#160f0caa;margin-top:7px}
+#estateAct:hover{border-color:#fbc071;background:#390f08e0}
+#estateHelp{position:absolute;bottom:2%;left:50%;translate:-50% 0;text-align:center;font-size:11px;letter-spacing:.065em;color:#dfd8ca;width:90%}
+#estateFade{position:absolute;inset:0;background:#030304}
+#estate[data-over=true] .estate-top,#estate[data-over=true] .storyDot,#estate[data-over=true] #estateTouch,#estate[data-over=true] #estateCue{display:none}
+#estate[data-over=true] .estate-bottom{bottom:33%;gap:18px}
+#estate[data-over=true] #estateName{font-size:clamp(27px,4.5vw,67px);color:#c96048}
+#estateTouch{position:absolute;inset:0}
+#estateSprint{position:absolute;right:4%;bottom:26%;border:1px solid #fff5;width:62px;height:62px;border-radius:50%;background:#0005;font-size:13px}
+#estateSprint[aria-pressed=true]{border-color:#ffb969;color:#ffb969}
+body:not(.mobile) #estateSprint,body:not(.mobile) #estateAct b,.mobile #estate kbd{display:none}
+@media(max-width:760px),(max-height:530px){
+ #estatePlace{font-size:20px}#estateTime,#estateName{font-size:13px}
+ .estate-top{top:3%}.estate-keys{gap:6px}
+ #estateHint{font-size:12px}
+ #estateGuide{top:18%;font-size:12px;max-width:80%}#estateCue{top:35%;font-size:12px}
+ #estateWords{padding:4px 8px;font-size:13px}#estateAct{font-size:13px;margin-top:1px;padding:6px 10px}
+ .estate-bottom{bottom:4%;gap:4px}
+ #estateHelp{display:none}
+ .mobile #estate[data-over=false] .estate-bottom{left:auto;translate:none;right:12%;width:63%}
+}
+@media(max-width:520px){
+ .mobile #estate[data-over=false] .estate-bottom{right:2.5%;width:66%;bottom:4%}
+ #estatePlace{max-width:190px}
+ #estateClock{top:12%}
+}
+
+#estate[data-falling=true] :is(.collision-view,.estate-bottom,#estateHelp){display:none}
+#estate .injury,#estate .dying-eyes{position:absolute;inset:0;width:100%;height:100%}
+#estate .dying-eyes{
+  background:radial-gradient(ellipse 81% max(1px,calc(86% - 86% * var(--lid))) at 50% 51%,transparent 55%,#16060760 71%,#050101f5 89%,#000 99%);
+  opacity:clamp(0,calc(var(--lid)*4.3),1)
+}
+

@@ -1,0 +1,181 @@
+import * as T from 'three'
+import {flat,lit,kit,rand,batch,rainfall} from '../graphics/craft.ts'
+import {lettering,type Palette} from './materials.ts'
+import {studyX,pathLights,planters} from './layout.ts'
+import {landscape,greenery} from './foliage.ts'
+const pi=Math.PI
+export function garden(scene:T.Scene,m:Palette){
+  const {box,mesh,panel,group,rod,floor,ball,pipe}=kit(scene)
+  const yard=group(0,0,0),r=rand(143)
+  const {stone,lawn}=landscape()
+  const stucco=lit(0xbead8b,m.plaster.map)
+  const slate=lit(0x30383e),pool=lit(0x305d62,null,{shininess:88,specular:0xbad9de})
+  const glass=lit(0x253b3b,m.pane.map,{specular:0x90abba,shininess:65})
+  floor(lawn,0,-.021,14,102,88,yard)
+  floor(stone,0,.005,17.93,2.79,12.17,yard)
+  floor(slate,0,-.034,27,58,7,yard)
+  floor(m.tile,0,.001,11,9,2,yard)
+  box(pool,-5,-.04,15.5,5.4,.11,4.83,0,yard)
+  for(const s of [-1,1]){
+    box(m.iron,-5+s*2.53,.086,15.5,.32,.29,5,0,yard)
+    box(m.iron,-5,.095,15.5+2.4*s,5.4,.31,.35,0,yard)
+    box(slate,5.26*s,.16,22,6.81,.42,.38,0,yard)
+    for(let i=0;i<23;i++){
+      const x=(2+i*.3)*s
+      rod(m.iron,[x,.3,22],[x,1.6,22],.026,.026,yard)
+      rod(m.iron,[x,1.59,22],[x,1.74,22],.064,.001,yard)
+    }
+    for(const h of [.69,1.39])box(m.iron,s*5.3,h,22,6.65,.049,.06,0,yard)
+    box(stucco,1.84*s,1,22,.48,2,.54,0,yard)
+    ball(m.bulb,1.84*s,2.11,22,.207,.24,.207,yard)
+    for(const z of pathLights){
+      const x=s*1.61
+      const g=group(x,0,z,yard)
+      floor(m.contact,0,.021,0,1.28,.92,g)
+      for(const [h,a,b] of [[.06,.16,.117],[.171,.116,.061],[.491,.044,.031],[.78,.113,.179],[1.195,.253,.081],[1.3,.08,.009]]){
+        rod(m.iron,[0,h-(h===.491?.306:.07),0],[0,h+(h===.491?.31:.07),0],a,b,g)
+      }
+      box(m.bulb,0,.99,0,.226,.271,.226,0,g)
+      for(const i of [-1,1])for(const j of [-1,1])box(m.iron,i*.128,.99,j*.128,.022,.353,.022,0,g)
+      panel(m.haze,0,.982,.19,1.46,1.46,g)
+      floor(m.pool,0,.013,0,1.63,1.78,g)
+    }
+    for(let i=0;i<5;i++){
+      const x=s*(2.71+i*1.021)
+      for(const z of [21.91,22.05])pipe(m.iron,[[x-.491,1.27,z],[x-.33,1.724,z],[x,1.859,z],[x+.33,1.72,z],[x+.49,1.27,z]],.018,yard,12)
+    }
+    for(let i=0;i<11;i++){
+      const a=r()*2*pi
+      const x=-5+s*(1.22+r()*.765),z=14.02+r()*2.9
+      mesh(new T.CircleGeometry(.115+r()*.116,18,a,5.82),m.green,x,.022,z,yard).rotation.x=-pi/2
+      if(i%4===0)for(let j=0;j<7;j++)ball(m.white,x+Math.sin(j)*.048,.062,z+Math.cos(j)*.048,.03,.041,.032,yard)
+    }
+  }
+  for(const {x,z,width,depth} of planters){
+    box(m.walnut,x,.046,z,width,.106,depth,0,yard)
+    for(const s of [-1,1]){
+      for(let i=0;i<10;i++){
+        box(i%3?slate:m.iron,x+width*((i+.5)/10-.5),.122,z+s*depth*.5,width/10-.013,.264,.153,.013,yard)
+      }
+      box(slate,x+s*width*.5,.122,z,.165,.264,depth,0,yard)
+    }
+  }
+  const fish=[0,1,2,3,4].map(i=>{
+    const g=group(-5,.035,16)
+    ball(i%2?m.red:m.gilt,0,0,0,.061,.034,.19,g)
+    ball(m.white,0,.004,.199,.068,.022,.077,g)
+    return g
+  })
+  function villa(x:number,z:number,rotation:number){
+    const g=group(x,0,z,yard)
+    g.rotation.y=rotation
+    if(z===10){
+      box(stucco,0,4.98,-.18,15.26,3.73,.33,0,g)
+      for(const [a,b] of [[-7.63,studyX-.948],[studyX+.948,7.63]]){
+        box(stucco,(a+b)/2,8.369,-.18,b-a,3.043,.33,0,g)
+      }
+      for(const s of [-1,1])box(stucco,studyX+s*1.035,8.43,.226,.188,2.76,.47,0,g)
+      box(stucco,studyX,7.44,.214,2.34,.159,.53,0,g)
+    }else box(stucco,0,6.5,-.18,15.26,6.76,.33,0,g)
+    for(const s of [-1,1]){
+      box(stucco,4.44*s,1.63,.029,6.41,3.27,.2,0,g)
+      for(const a of [2.94,5.91])for(const b of [1.9,5.25,8.44]){
+        if(z===10&&b>7&&s===1)continue
+        box(m.walnut,a*s,b,.19,1.8,2.35,.15,0,g)
+        box(glass,a*s,b,.31,1.57,2.14,.13,0,g)
+        box(m.walnut,a*s,b,.4,.067,2.15,.063,0,g)
+        box(m.walnut,a*s,b+.37,.405,1.6,.062,.075,0,g)
+        box(stucco,a*s,b-1.19,.36,2.06,.16,.44,0,g)
+        if(z===10){
+          box(m.plaster,a*s,b+1.19,.31,2.13,.14,.47,0,g)
+          for(const t of [-1,1]){
+            box(m.plaster,a*s+t*.88,b,.28,.115,2.37,.27,0,g)
+            box(m.walnut,a*s+t*.37,b,.409,.034,2.143,.053,0,g)
+          }
+          box(m.walnut,a*s,b-.391,.41,1.59,.041,.066,0,g)
+          if(b>2){
+            for(const h of [b-1.117,b-.462,b-.384])box(m.iron,s*a,h,.779,1.956,.047,.061,0,g)
+            for(let j=0;j<11;j++){
+              const x=s*a+(j-5)*.191
+              rod(m.iron,[x,b-1.16,.76],[x,b-.37,.78],.013,.018,g)
+              ball(m.gilt,x,b-.368,.77,.032,.046,.033,g)
+            }
+          }
+        }
+      }
+      for(const a of [7.45,1.72]){
+        box(m.plaster,a*s,4.88,.25,.37,9.76,.43,0,g)
+        box(slate,a*s,.44,.25,.53,.88,.59,0,g)
+      }
+      rod(stucco,[s*2.56,0,1.61],[s*2.56,3.18,1.61],.176,.127,g)
+      for(const h of [.15,.36,2.94,3.14])box(m.plaster,s*2.56,h,1.61,.43,.154,.44,0,g)
+      if(z===10){
+        for(let i=0;i<12;i++){
+          const a=i*pi/6
+          rod(stucco,[s*2.56+.178*Math.sin(a),.32,1.61+.178*Math.cos(a)],[s*2.56+.123*Math.sin(a),2.9,1.61+.123*Math.cos(a)],.024,.02,g)
+        }
+        floor(m.contact,s*2.56,.014,1.61,1.58,1.28,g)
+        pipe(m.iron,[[s*2.56,2.15,1.62],[s*2.23,2.65,1.62],[s*1.83,3.01,1.62],[s*1.084,3.11,1.61]],.039,g,22)
+        for(const [x,y,a] of [[2.28,2.89,.185],[1.93,3.039,.095],[2.401,2.606,.098]])mesh(new T.TorusGeometry(a,.028,5,24),m.iron,s*x,y,1.62,g)
+        for(let j=0;j<5;j++)box(stucco,s*(1.31+j*.062),1.37,.29-j*.015,.045,2.74,.223,0,g)
+        box(m.plaster,s*1.46,2.734,.28,.68,.15,.6,0,g)
+      }
+      box(slate,s*3.98,10.98,-.4,8.69,.21,3.73,0,g).rotation.z=-s*.26
+      const pediment=new T.Shape()
+      pediment.moveTo(-7.64,9.79);pediment.lineTo(0,12.01);pediment.lineTo(7.64,9.79)
+      if(s===1)mesh(new T.ShapeGeometry(pediment),stucco,0,0,0,g)
+    }
+    for(const h of [3.22,6.61,9.91]){
+      box(slate,0,h,.26,15.84,.19,.77,0,g)
+      box(m.plaster,0,h+.17,.26,15.67,.13,.63,0,g)
+    }
+    box(m.walnut,0,3.24,1.23,6.27,.19,2.49,0,g)
+    box(slate,0,3.42,1.29,6.55,.25,2.69,0,g)
+    for(const h of [5.04,8.41]){
+      box(m.walnut,0,h,.18,2.06,2.39,.15,0,g)
+      box(glass,0,h,.28,1.87,2.17,.117,0,g)
+      for(const a of [-.5,0,.5])box(m.walnut,a,h,.35,.05,2.21,.046,0,g)
+    }
+    for(const s of [-1,1]){
+      ball(m.bulb,1.48*s,2,.52,.101,.21,.108,g)
+      panel(m.haze,1.48*s,2,.685,1.47,1.47,g)
+    }
+    if(x!==0||rotation!==0)box(m.walnut,0,1.35,.35,2.4,2.7,.25,0,g)
+  }
+  villa(0,10,0)
+  for(const x of [-16,0,16])villa(x,39,pi)
+  villa(-18,16,pi/2);villa(18,16,-pi/2)
+  greenery(yard,m)
+  batch(yard)
+  const coach=group(0,0,25.35)
+  const jade=lit(0x215555),cream=lit(0xd7c2a3),beam=flat(0xffe69a)
+  box(cream,0,1.89,0,2.67,2.86,2.91,.18,coach)
+  box(jade,0,.94,-.12,2.74,1,2.94,.112,coach)
+  box(m.red,0,1.37,-1.59,2.62,.113,.05,0,coach)
+  const headlights=flat(0xffd291,m.glow,{transparent:true,opacity:.91,side:T.DoubleSide,blending:T.AdditiveBlending,depthWrite:false,fog:false})
+  for(const s of [-1,1]){
+    box(glass,.607*s,2.159,-1.488,1.145,1.19,.103,.04,coach)
+    box(m.iron,1.54*s,2.04,-1.53,.22,.51,.24,0,coach)
+    box(m.iron,1.37*s,2.39,-1.5,.35,.048,.054,0,coach)
+    rod(m.ink,[s*.1,1.61,-1.57],[s*.89,2.07,-1.57],.018,.018,coach)
+    ball(beam,.98*s,.95,-1.58,.166,.166,.089,coach)
+    panel(headlights,.98*s,.95,-1.73,3.86,3.86,coach)
+    floor(headlights,.98*s,.032,-5.1,2.47,11,coach)
+    box(m.ink,s*1.03,.44,0,.36,.88,.92,0,coach)
+  }
+  for(let i=0;i<6;i++)box(m.iron,0,.72+i*.08,-1.614,1.38,.046,.051,0,coach)
+  box(m.iron,0,.5,-1.6,2.87,.19,.19,0,coach)
+  panel(flat(0xfff4a2,lettering('07','#141e20','#ffd298')),0,3.017,-1.47,.9,.391,coach).rotation.y=pi
+  batch(coach)
+  const drizzle=group(0,0,18)
+  const rain=rainfall(drizzle,1850,21,12,15,.38)
+  return {yard,coach,drizzle,update(t:number,dt:number){
+    if(drizzle.visible)rain(dt)
+    if(yard.visible)for(const [i,f] of fish.entries()){
+      const a=t*.6+i*1.256
+      f.position.x=-5+1.68*Math.cos(a)
+      f.position.z=15.5+1.29*Math.sin(a)
+      f.rotation.y=-a+Math.sin(9*a)*.19
+    }
+  }}
+}

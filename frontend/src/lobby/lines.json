@@ -1,0 +1,110 @@
+{
+  "cues": [
+    {
+      "start": 0.7,
+      "end": 3.629,
+      "role": "guide",
+      "speaker": "Thiếu niên mở cửa",
+      "text": "Vào nhà đi. Đừng đứng ngoài đó. Sương sắp tràn vào rồi."
+    },
+    {
+      "start": 4.579,
+      "end": 7.844,
+      "role": "guest",
+      "speaker": "Bạn",
+      "text": "Xin hỏi, đây là đâu? Ai đã đưa chúng tôi lên chiếc xe buýt ấy?"
+    },
+    {
+      "start": 9.994,
+      "end": 12.895,
+      "role": "friend",
+      "speaker": "Người đàn ông râu quai nón",
+      "text": "Sao không ai trả lời thế? Các người không nghe thấy à?"
+    },
+    {
+      "start": 14.495,
+      "end": 18.45,
+      "role": "host",
+      "speaker": "Người đàn ông mặc vest",
+      "text": "Nếu các vị còn sống mà trở về, tôi sẽ trả lời."
+    },
+    {
+      "start": 19.6,
+      "end": 23.996,
+      "role": "host",
+      "speaker": "Người đàn ông mặc vest",
+      "text": "Nhìn lên tầng ba đi. Trên đó có một cánh cửa gỗ, đỏ như máu."
+    },
+    {
+      "start": 24.446,
+      "end": 26.678,
+      "role": "host",
+      "speaker": "Người đàn ông mặc vest",
+      "text": "Chúng tôi gọi nó là Huyết Môn."
+    },
+    {
+      "start": 27.838,
+      "end": 30.273,
+      "role": "host",
+      "speaker": "Người đàn ông mặc vest",
+      "text": "Chưa đầy năm phút nữa, cửa sẽ mở."
+    },
+    {
+      "start": 30.773,
+      "end": 35.085,
+      "role": "host",
+      "speaker": "Người đàn ông mặc vest",
+      "text": "Sau mỗi lần bước qua cánh cửa ấy, các vị sẽ đến một thế giới khác."
+    },
+    {
+      "start": 35.455,
+      "end": 40.596,
+      "role": "host",
+      "speaker": "Người đàn ông mặc vest",
+      "text": "Hãy đọc kỹ nhiệm vụ viết trên cửa. Làm xong, xe buýt sẽ đến đón các vị về."
+    },
+    {
+      "start": 41.506,
+      "end": 43.384,
+      "role": "woman",
+      "speaker": "Cô gái tóc đuôi ngựa",
+      "text": "Thế nếu chúng tôi không vào thì sao?"
+    },
+    {
+      "start": 44.364,
+      "end": 48.87,
+      "role": "host",
+      "speaker": "Người đàn ông mặc vest",
+      "text": "Không vào ư? Vậy thì, thứ ở bên kia sẽ ra đây tìm các vị."
+    },
+    {
+      "start": 50.169,
+      "end": 54.614,
+      "role": "host",
+      "speaker": "Người đàn ông mặc vest",
+      "text": "Nhớ lấy điều này. Dù ở đâu, cũng có nhiều hơn một con đường sống."
+    },
+    {
+      "start": 56.044,
+      "end": 58.512,
+      "role": "friend",
+      "speaker": "Người đàn ông râu quai nón",
+      "text": "Cậu lên thật đấy à? Khoan đã, để tôi đi cùng."
+    },
+    {
+      "start": 60.112,
+      "end": 62.529,
+      "role": "guest",
+      "speaker": "Bạn",
+      "text": "Chăm sóc một người già nằm liệt giường, trong năm ngày."
+    },
+    {
+      "start": 63.349,
+      "end": 64.537,
+      "role": "lady",
+      "speaker": "Người phụ nữ đeo khuyên vàng",
+      "text": "Chỉ có vậy thôi sao?"
+    }
+  ],
+  "duration": 65.757
+}

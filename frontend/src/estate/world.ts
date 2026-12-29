@@ -1,0 +1,131 @@
+import * as T from 'three'
+import {kit,step,clamp,lerp,batch,rand} from '../graphics/craft.ts'
+import {heirlooms} from './heirlooms.ts'
+import {tableware} from './tableware.ts'
+import {examination} from './examine.ts'
+import {house} from './house.ts'
+import {garden} from './garden.ts'
+import {objects} from './objects.ts'
+import {people} from './people.ts'
+import {palette} from './materials.ts'
+import {rise,elevation,inStudy,rooms,shutterZ,lastDoor} from './layout.ts'
+import type {Story} from './story.ts'
+import {swing,person,type Body} from './physics.ts'
+
+export function buildWorld(scene:T.Scene,camera:T.PerspectiveCamera){
+  const m=palette(),props={...tableware(m),...heirlooms(m)}
+  const h=house(scene,m),gardenView=garden(scene,m),things=objects(scene,m,props)
+  const cast=people(scene,camera,m,props)
+  const solids:Body[]=[]
+  const {group,rod,floor}=kit(scene)
+  const slit=floor(m.pool,2.12,rise+.028,-4,2.44,1.681)
+  const shadow=floor(m.contact,2.28,rise+.034,-4,2.64,1.039)
+  const bolt=group(0,rise+1.51,shutterZ+.104)
+  rod(m.gilt,[-.23,0,0],[.23,0,0],.027,.027,bolt)
+  rod(m.gilt,[.166,0,0],[.166,-.094,.03],.016,.017,bolt)
+  rod(m.iron,[.151,-.099,.034],[.188,-.099,.034],.026,.023,bolt)
+  batch(bolt)
+  const trail=group(0,rise+.022,0),pool=group(0,rise+.024,lastDoor)
+  const random=rand(281)
+  for(let i=0;i<132;i++){
+    const z=lastDoor*(i/132)
+    const x=.175*Math.sin(z*1.4)+.4*random()-.176
+    floor(m.stain,x,random()*.003,z,.23+random()*.42,.96+random()*.63,trail).rotation.z=random()*.34
+  }
+  for(let i=0;i<14;i++)floor(m.stain,random()*2.36,.005,random()*.48-.23,1.31,.81,pool).rotation.z=random()*3.4
+  batch(trail);batch(pool)
+  const daySky=new T.Color(0xfff3d9),nightSky=new T.Color(0x748caa)
+  const dayFog=new T.Color(0xd3d3bf),nightFog=new T.Color(0x0b161c)
+  const dayWindow=new T.Color(0xf9f3e7),nightWindow=new T.Color(0x3d6074)
+  let night=0,light=1,first=true
+  function update(s:Story,dt:number,reduced:boolean,stride:number){
+    const {p,act,age,time:t}=s,y=elevation(p)
+    const slow=first?1:1-Math.exp(-dt*2.84),snap=first?1:1-Math.exp(-dt*9.68)
+    const nightTarget=s.night?1:act==='towel'||act==='care'||act==='second'?.57:s.day>1?.41:0
+    night=lerp(night,nightTarget,slow)
+    const off=(s.dark&&!(p.level===2&&inStudy(p.x,p.z)))||s.closed||p.level===2&&!inStudy(p.x,p.z)
+    light=lerp(light,off?0:1,snap)
+    const flash=reduced?0:s.flash
+    const scare=s.fatal||act==='grab'
+    const shudder=reduced?0:s.shake
+    const visible=y<rise-.05||p.level===0||p.level===2&&inStudy(p.x,p.z)
+    gardenView.yard.visible=visible&&p.z>2.63&&(s.access.front||act==='welcome'||p.level===2||act==='evidence')
+    gardenView.coach.visible=visible&&s.day===5
+    gardenView.drizzle.visible=gardenView.yard.visible&&s.storm
+    gardenView.update(t,dt)
+    h.shell.visible=p.level===0||p.z> -2.41&&p.level===1
+    things.ground.visible=p.level===0&&act!=='welcome'
+    h.middle.visible=p.level===1||p.level===0&&act!=='welcome'||p.level===2
+    things.rooms.visible=p.level===1||p.level===0&&y>1.7
+    h.upper.visible=p.level===2||p.level===1&&p.z> -2.4&&s.access.gate
+    things.attic.visible=things.study.visible=p.level===2
+    for(const [i,room] of things.suites.entries()){
+      room.visible=p.level===1&&Math.abs(p.z-rooms[i])<6||p.level===0&&y>1.49&&i===0
+    }
+    solids.length=0
+    swing(p,solids,h.entry,0,2.36,s.access.front?-Math.PI/2:act==='evidence'?-.86:0,snap)
+    for(const [i,d] of h.doors.entries()){
+      const open=i===0&&!s.closed||i===6&&s.access.lastRoom||i>0&&i<6&&p.level===1&&Math.abs(p.z-rooms[i])<(p.x>1.4?2.12:1.39)&&p.x>.18
+      swing(p,solids,d,1,1.45,open?0:Math.PI/2,snap)
+    }
+    swing(p,solids,h.gate,1,2.32,s.access.gate?-1.574:0,snap)
+    ;(h.pilot.material as T.MeshBasicMaterial).color.set(s.dark?0x331208:0xe54021)
+    h.knob.rotation.x=s.dark?.33:-.28
+    bolt.visible=!s.shutterOpen
+    bolt.position.x=s.shutterOpen?.12:lerp(bolt.position.x,0,snap)
+    trail.visible=s.day===2&&!s.since('second')&&p.level===1
+    pool.visible=s.day===2&&p.level===1
+    pool.scale.x=act==='second'?.28+.72*step(age,0,5):1
+    for(const [i,leaf] of h.leaves.entries()){
+      const angle=s.shutterOpen?1.5+.116*Math.sin(t*4)+shudder*.39:0
+      leaf.rotation.y=lerp(leaf.rotation.y,(i?-1:1)*-angle,snap)
+    }
+    h.leak.visible=h.drip.visible=p.level===1&&s.day<=2
+    h.drip.position.y=rise+3.16-3.06*(t*.66%1)**2
+    slit.visible=shadow.visible=s.closed
+    shadow.position.z=s.bladeZ
+    things.insideLatch.rotation.x=lerp(things.insideLatch.rotation.x,s.since('visit')?0:1.5,snap)
+    swing(p,solids,things.freezer,0,1.31,s.found.has('tray')||s.found.has('bag')?1.6:0,snap,-Math.PI/2)
+    things.cloth.visible=act!=='care'
+    things.tools.visible=s.day===1;things.cutlery.visible=s.day===2
+    things.victim.visible=s.day===2&&p.level===1
+    things.victim.position.set(s.since('second')?4.65:5.41,rise+(s.since('second')?1.29:.763),lastDoor+(s.since('second')?0:1.04))
+    things.victim.rotation.z=s.since('second')?1.56:0
+    if(things.victim.visible&&s.since('second'))solids.push(person(1,4.65,lastDoor))
+    things.earring.visible=!s.since('second');things.ribbon.visible=!things.earring.visible
+    things.food.visible=s.day===2&&s.since('cook')&&!s.since('taste')
+    things.rice.visible=s.day===2&&s.since('cook')&&!s.since('feed')
+    things.jade.visible=!s.since('escape')&&act!=='grab'
+    things.jade.rotation.z=.08*Math.sin(t*1.37)
+    things.jade.rotation.y=.25*Math.sin(t*1.6)
+    things.supplies.visible=s.since('safe')&&!s.since('drink')
+    things.cord.visible=act==='signal'||act==='loss'&&age<2.47
+    things.cord.position.y=1.96-(act==='loss'?step(age,0,2.16)*.65+step(age,2.07,2.47)*1.49:0)
+    h.sky.color.lerpColors(daySky,nightSky,night)
+    h.sky.intensity=lerp(p.z>10?2.43:1.88,off?.62:.85,night)+flash*1.69
+    h.sky.groundColor.set(scare?0x9c1510:0x85858f)
+    h.sun.color.set(night>.76?0x97b5db:0xffdeb0)
+    h.sun.intensity=lerp(p.z>10?2.24:1.47,.36,night)+flash*1.37
+    h.bg.lerpColors(dayFog,nightFog,night).multiplyScalar(1+flash*2.5)
+    h.fog.color.copy(h.bg)
+    h.fog.density=lerp(.026,p.z>7?.041:.063,night)+(s.dark&&p.z<7?.015:0)
+    m.pane.color.lerpColors(dayWindow,nightWindow,night).multiplyScalar(1+flash*2)
+    m.bulb.color.setHex(0xffd090).multiplyScalar(.048+light)
+    m.haze.opacity=.024+light*.43+flash*.14
+    m.pool.opacity=(.028+.39*light)+(s.closed?.23:0)
+    let best=Infinity,near=h.lamps[0]
+    for(const a of h.lamps){
+      const d=(a.x-p.x)**2+(a.z-p.z)**2+7*(a.y-y-2.47)**2
+      if(d<best){best=d;near=a}
+    }
+    h.lamp.position.lerp(near,first?1:1-Math.exp(-dt*6.17))
+    h.lamp.intensity=light*clamp(10-best*.27,1.4,8.7)+flash*.52
+    h.fill.position.copy(camera.position)
+    h.fill.position.y-=.247
+    h.fill.color.set(scare?0xff673d:off?0x9ebbdf:0xffdfbc)
+    h.fill.intensity=scare?1.76:off?1.09:1.07
+    cast(s,reduced?0:t,dt,stride,solids)
+    first=false
+  }
+  return {update,solids,inspect:examination(props)}
+}

@@ -1,0 +1,67 @@
+import {cabinPlan} from '../layout.ts'
+import * as T from 'three'
+import type {Stage,Frame} from '../stage.ts'
+import type {XYZ} from './geometry.ts'
+import {step} from '../../graphics/craft.ts'
+import {invader} from './invader.ts'
+import {createFractures} from '../glass.ts'
+import {endRide,breaksAt} from '../direction.ts'
+import {busMaterials} from './materials.ts'
+import {highway, destination} from './road.ts'
+import {cabin} from './cabin.ts'
+import {cockpit} from './cockpit.ts'
+
+export function createBus():Stage{
+  const scene=new T.Scene()
+  scene.background=new T.Color(0x214849)
+  const fog=new T.Fog(0x366666,4.8,21)
+  scene.fog=fog
+  const m=busMaterials()
+  const travel=highway(scene,m)
+  cabin(scene,m)
+  const {wheel,charm,windshield}=cockpit(scene,m)
+  const haunt=invader(scene)
+  const shatter=createFractures(scene,windshield)
+  const gate=destination(scene)
+  const ambient=new T.HemisphereLight(0x91d1cd,0x373537,.382)
+  scene.add(ambient)
+  function point(p:XYZ,color:T.ColorRepresentation,power:number,range:number){
+    const light=new T.PointLight(color,power,range,1.7)
+    light.position.set(...p);scene.add(light)
+    return light
+  }
+  const dash=point([-.427,1.015,-1.535],0xff190b,2.26,2.15)
+  const front=point([0,1.914,-1.405],0x96fff5,2.11,4.51)
+  const lamp=point([0,2.004,2.74],0x93d9d7,1.77,3.67)
+  point([.079,1.966,5.554],0xe72815,1.87,3.48)
+  const glint=point([1.841,1.5,0],0xfa3118,.87,3.5)
+  point([0,1.698,.515],0xb3e6db,.66,3.29)
+  const fogColor=new T.Color(0x366666),nightColor=new T.Color(0x112329)
+  function update(t:number,_dt:number,reduced:boolean,{danger:q}:Frame){
+    // Integral of acceleration, constant cruise and a three-second braking ramp.
+    const start=Math.min(t,2.3),braking=Math.max(0,Math.min(3,q-(endRide-3)))
+    const travelTime=start*start/4.6+Math.max(0,t-2.3)-braking*braking/6
+    if(q<endRide)travel(travelTime)
+    const escaped=step(q,15.28,18.91)
+    fog.color.copy(fogColor).lerp(nightColor,escaped)
+    fog.near=4.8+escaped*1.7
+    gate(-10.5-15.5*(3-braking)**2/6)
+    wheel.rotation.z=(.46*Math.sin(t*1.62)+.29*Math.sin(t*.63))*(1-braking/3)
+      +1.54*step(q,14.52,14.95)*(1-step(q,15.03,16.06))
+    charm.rotation.z=reduced?0:.117*Math.sin(t*2.5)+.72*Math.sin((q-14.69)*6)*step(q,14.69,14.88)*(1-step(q,15.33,16.86))
+    const flash=!reduced&&(Math.cos(t*2.4)>.906&&Math.cos(t*63)>.18||Math.abs(q-breaksAt)<.085)
+    const blackout=step(q,9.911,10.15)*(1-step(q,11.51,11.78))
+    const emergency=step(q,5.63,7.2)*(1-escaped)
+    const brightness=(flash?.32:1)*(1-blackout*.91)
+    ambient.intensity=.382*brightness
+    front.intensity=(2.11-1.03*emergency)*brightness
+    lamp.intensity=1.77*brightness
+    dash.intensity=2.26+emergency*1.1
+    m.lamp.color.setScalar(.038+.962*brightness)
+    if(q<endRide)glint.position.z=(travelTime*15.5%16)-5
+    glint.intensity=reduced?0:.91
+    shatter(q)
+    return haunt(q)
+  }
+  return {scene,update,spawn:[0,1.5,4.71,0,-.115],target:[0,-1.27],plan:cabinPlan}
+}

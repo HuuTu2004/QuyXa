@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#050606">
+  <title>Quỷ Xá — Biệt thự đen</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cpath fill='%23b51f1e' d='M15 1L28 15 15 29 2 15Z'/%3E%3Cpath d='M11 23V8H19V23' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
+</head>
+<body>
+  <canvas id="world"></canvas>
+  <section id="home">
+    <div id="backdrop"></div>
+    <div id="mist"></div>
+    <canvas id="cinders"></canvas>
+    <main id="landing">
+      <h1>Quỷ Xá</h1>
+      <div class="chapter"><i></i><span>BIỆT THỰ ĐEN</span><i></i></div>
+      <form id="registration" autocomplete="off" novalidate>
+        <label for="nameInput">Tên Quỷ Khách</label>
+        <div class="signature">
+          <b data-i="feather"></b>
+          <input id="nameInput" type="text" maxlength="32" enterkeyhint="go" spellcheck="false" required placeholder="Nhập tên của bạn" aria-describedby="nameError">
+        </div>
+        <span role="alert" id="nameError"></span>
+        <button id="register" type="submit" class="btn"><span>Ghi danh</span><b data-i="arrow"></b></button>
+        <button type="button" id="cancelName" class="plain" hidden>Hủy</button>
+      </form>
+      <nav id="menuNav" aria-label="Trình đơn" hidden>
+        <button id="start" class="menuBtn" data-do="start"><b data-i="play"></b><span>Vào Quỷ Xá</span></button>
+        <button id="replayIntro" class="menuBtn" data-do="intro"><b data-i="letter"></b>Mở đầu</button>
+        <button class="menuBtn" data-do="guide"><b data-i="book"></b>Hướng dẫn</button>
+        <button class="menuBtn" data-do="settings"><b data-i="gear"></b>Cài đặt</button>
+      </nav>
+    </main>
+    <button id="editName" aria-label="Đổi tên Quỷ Khách" title="Đổi tên Quỷ Khách" hidden>
+      <b data-i="jade"></b><span id="playerName" dir="auto"></span><b data-i="pen"></b>
+    </button>
+    <footer>
+      <span class="headphones"><b data-i="phones"></b>Khuyến nghị sử dụng tai nghe</span>
+      <div class="toolbar">
+        <button data-do="audio" aria-label="Bật hoặc tắt âm thanh"></button>
+        <em></em><button data-do="fullscreen" title="Toàn màn hình" aria-label="Toàn màn hình"><b data-i="expand"></b></button>
+      </div>
+    </footer>
+  </section>
+  <section id="hall" aria-label="Đại sảnh Quỷ Xá" hidden>
+    <div id="guestNames"></div>
+    <div class="hall-top">
+      <div class="hall-title">
+        <b data-i="villa"></b>
+        <div>
+          <h2>Quỷ Xá</h2>
+          <div class="presence" role="status">
+            <span id="hallNumber"></span>
+            <i></i><b data-i="people"></b><span id="hallCount"></span>
+          </div>
+        </div>
+      </div>
+      <div class="hall-profile">
+        <b data-i="jade"></b><span id="guestName" dir="auto"></span>
+        <button aria-label="Menu đại sảnh" data-do="hallMenu" title="Menu đại sảnh (Esc)"><b data-i="pause"></b></button>
+      </div>
+    </div>
+    <div class="storyDot"></div>
+    <div id="hallShade"></div>
+    <div id="chapterLine"><span id="floorName"></span></div>
+    <div id="hallStory">
+      <div id="speaker"></div>
+      <p id="hallLine" aria-live="polite"></p>
+      <div id="hallActions">
+        <button id="hallUse" data-do="hallUse"><kbd>E</kbd><b data-i="hand"></b><span id="hallVerb"></span></button>
+        <button id="replay" data-do="replay"><kbd>R</kbd><span id="hallAlternate">Nghe lại</span></button>
+      </div>
+    </div>
+    <div id="hallHelp"><kbd>WASD</kbd> Di chuyển <kbd>Shift</kbd> Chạy <kbd>Esc</kbd> Menu</div>
+    <div id="hallTouch"></div>
+  </section>
+  <section id="estate" aria-label="Huyết Môn I" hidden>
+    <div id="estateFade"></div>
+    <div class="estate-top">
+      <div><div id="estateTime"></div><h2 id="estatePlace"></h2></div>
+      <div class="estate-keys">
+        <button data-do="KeyF" id="estateLook" hidden><kbd>F</kbd><span>Xem gần</span></button>
+        <button data-do="KeyR" id="estateHint"><kbd>R</kbd> Định hướng</button>
+        <button data-do="hallMenu" aria-label="Tạm dừng"><b data-i="pause"></b></button>
+      </div>
+    </div>
+    <div id="estateGuide" hidden><i></i><span></span></div>
+    <div id="estateClock"></div>
+    <div id="estateCue"></div>
+    <div class="storyDot"></div>
+    <div id="estateMark"></div>
+    <div id="estateTouch"><button id="estateSprint" data-do="run">Chạy</button></div>
+    <div class="estate-bottom" aria-live="polite">
+      <div id="estateName"></div>
+      <p id="estateWords"></p>
+      <button id="estateAct" data-do="nextScene"><kbd>E</kbd><b data-i="hand"></b><span></span></button>
+    </div>
+    <div id="estateHelp"></div>
+  </section>
+  <section id="prologue" aria-labelledby="sceneTitle" hidden>
+    <div class="prologue-top">
+      <div id="storyLocation">
+        <div class="part">Mở đầu　/　<span id="sceneIndex"></span></div>
+        <h2 id="sceneTitle"></h2>
+      </div>
+      <div>
+        <button id="skipStory" data-do="skipStory">Bỏ qua <kbd>Q</kbd><b data-i="skip"></b></button>
+        <button id="leaveStory" data-do="menu" aria-label="Về menu" title="Về menu"><b data-i="close"></b></button>
+      </div>
+    </div>
+    <div id="storageWarning" role="status" hidden>Trình duyệt chặn lưu tên. Bạn vẫn chơi được trong lần mở này.</div>
+    <div id="escapeClock" hidden>
+      <span>Thoát khỏi phòng</span><strong id="escapeSeconds"></strong>
+      <div><i></i></div>
+    </div>
+    <div class="storyDot"></div>
+    <div class="passage">
+      <p id="sceneLines" aria-live="polite"></p>
+      <button id="nextScene" data-do="nextScene"><kbd>E</kbd><b data-i="hand"></b><span></span></button>
+    </div>
+    <div id="storyTouch"></div>
+    <div id="storyHelp"><kbd>WASD</kbd> Di chuyển <span id="mouseHint">Chuột để nhìn quanh</span></div>
+    <div id="fadeStory"></div>
+  </section>
+  <div id="stick" hidden><i></i></div>
+  <div id="veil" hidden></div>
+  <div id="overlay" hidden><div id="panel"></div></div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

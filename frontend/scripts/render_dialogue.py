@@ -1,0 +1,89 @@
+"""Build branching dialogue with the same local ZeroTTS 0.3.0 model as the hall.
+
+python3 frontend/scripts/render_dialogue.py /path/to/ZeroTTS-ONNX [cache-directory]
+"""
+from pathlib import Path
+import hashlib
+import json
+import subprocess
+import sys
+import tempfile
+
+import numpy as np
+from scipy.signal import resample_poly
+import soundfile as sf
+from zerotts import ZeroTTS
+
+ROOT = Path(__file__).resolve().parents[1]
+RATE = 48000
+CAST = {
+    '': ('quangminh', .99), 'Lưu Thừa Phong': ('tiendat', .94),
+    'Nghiêm Ấu Bình': ('maichi', .98), 'Vương Vũ Ngưng': ('baotrang', 1.01),
+    'Bắc Đảo': ('huuduc', 1.04), 'Nha Mạt': ('hamy', .91),
+    'Chủ nhà': ('kimoanh', 1.02), 'Bà Vương': ('kimoanh', .85), 'Bà lão': ('kimoanh', .81),
+    'Nhật ký': ('maichi', 1.08), 'Trang cuối': ('maichi', 1.08), 'Lá thư': ('quangminh', .94)
+}
+# Keep these inside their fixed camera cuts. Interactive scenes have no such limit.
+CUTS = {'Có ai': 1.55, 'Nó đang trèo': 1.82, 'Im rồi': 1.09, 'Nó vừa lướt': 1.87,
+        'Người kia': 2, 'Trên cột': 2.72, 'Khi cậu mở': 2.39, 'Xe đang chờ': 3.45,
+        'Vô lăng': 3.22, 'Nó đang đập': 1.71, 'Chạy mau': 1.2, 'Mình ngủ': 2.28}
+
+
+def take(tts, folder, line, speaker):
+    voice, rate = CAST[speaker.split(' · ')[0]]
+    if line.startswith('Sao mình lại'):
+        rate = .89
+    text = (line.replace(' 07', ' không bảy').replace('số 7', 'số bảy')
+            .replace('phòng A', 'phòng a').replace('phòng G', 'phòng gờ')
+            .replace('“', '').replace('”', ''))
+    key = hashlib.sha256((voice + text).encode()).hexdigest()[:12]
+    path = folder / (key + '.wav')
+    if not path.exists():
+        np.random.seed(int(key[:8], 16))
+        clip = tts.synthesize(text, voice=voice, audio_temperature=.74, max_frames=210).squeeze()
+        sf.write(path, clip / max(.07, abs(clip).max()) * .84, RATE)
+    clip, sample_rate = sf.read(path)
+    assert sample_rate == RATE and np.isfinite(clip).all() and abs(clip).max() > .025, line
+    active = np.flatnonzero(abs(clip) > .009)
+    clip = clip[max(0, active[0]-2400):active[-1]+4800]
+    for prefix, limit in CUTS.items():
+        if line.startswith(prefix):
+            rate = max(rate, len(clip) / RATE / limit)
+    if line.startswith('Sao mình lại'):
+        # Separate shock from recognition at the quietest point between clauses.
+        energy = np.convolve(abs(clip[round(.4*len(clip)):round(.6*len(clip))]), np.ones(480), mode='same')
+        split = round(.4*len(clip)) + int(np.argmin(energy))
+        clip = np.concatenate((clip[:split], np.zeros(round(.57*RATE)), clip[split:]))
+    clip = resample_poly(clip, 100, round(100 * rate))
+    clip *= min(.123 / max(.001, np.sqrt(np.mean(clip**2))), .88 / abs(clip).max())
+    clip[:384] *= np.linspace(0, 1, 384)
+    clip[-960:] *= np.linspace(1, 0, 960)
+    print(key, voice, round(len(clip)/RATE, 2), round(rate, 2), line, flush=True)
+    return clip
+
+
+def render(model, folder):
+    folder.mkdir(parents=True, exist_ok=True)
+    script = json.loads(subprocess.check_output(['node', ROOT / 'scripts/voice-lines.mjs']))
+    tts = ZeroTTS(model, intra_op_num_threads=3)
+    assert tts.sample_rate == RATE
+    for scene in ['estate', 'intro']:
+        cues = {}
+        samples = [np.zeros(4800)]
+        for line, speaker in script[scene].items():
+            clip = take(tts, folder, line, speaker)
+            offset = sum(map(len, samples)) / RATE
+            cues[line] = [round(offset, 4), round(len(clip) / RATE, 4)]
+            samples.extend((clip, np.zeros(7200)))
+        wav = folder / (scene + '.wav')
+        sf.write(wav, np.concatenate(samples), RATE)
+        out = ROOT / 'src/audio' / (scene + '-vi')
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', wav, '-af', 'highpass=f=66',
+                        '-ac', '1', '-ar', '32000', '-codec:a', 'libmp3lame', '-q:a', '3',
+                        out.with_suffix('.mp3')], check=True)
+        out.with_suffix('.json').write_text(json.dumps(cues, ensure_ascii=False, indent=2) + '\n')
+
+
+if __name__ == '__main__':
+    with tempfile.TemporaryDirectory() as temp:
+        render(sys.argv[1], Path(sys.argv[2] if len(sys.argv) > 2 else temp))

@@ -1,0 +1,38 @@
+{
+  "id": "quy-xa",
+  "stepMs": 50,
+  "walk": 2.4,
+  "run": 4.5,
+  "radius": 0.28,
+  "maxX": 5.46,
+  "minZ": 1.1,
+  "maxZ": 31.79,
+  "stairWidth": 1.22,
+  "rise": 3.1,
+  "flights": [
+    {"from": 10.65, "start": 12, "end": 16.5, "to": 17.2},
+    {"from": 19.95, "start": 20.65, "end": 25.15, "to": 25.85}
+  ],
+  "fixtures": {
+    "gateSwing": {"x":0, "z":0.84, "width":3.24, "depth":1.68},
+    "altarGate": {"x":2.55, "z":0.63, "width":0.99, "depth":0.79, "mirrorX":true},
+    "altarNorth": {"x":3.12, "z":17.056, "width":1.75, "depth":0.69, "mirrorX":true},
+    "altarSouth": {"x":3.12, "z":20.094, "width":1.75, "depth":0.69, "mirrorX":true},
+    "altarFoyer": {"x":3.12, "z":25.706, "width":1.75, "depth":0.69, "mirrorX":true},
+    "postNorth": {"x":5.87, "z":17.12, "width":0.41, "depth":0.43, "mirrorX":true},
+    "postSouth": {"x":5.87, "z":20.03, "width":0.41, "depth":0.43, "mirrorX":true},
+    "postFoyer": {"x":5.87, "z":25.77, "width":0.41, "depth":0.43, "mirrorX":true},
+    "postEntry": {"x":5.87, "z":32.01, "width":0.41, "depth":0.43, "mirrorX":true},
+    "bookshelf": {"x":-5.68, "z":28.655, "width":0.62, "depth":5.88},
+    "sofa": {"x":-2.94, "z":27.02, "width":2.4, "depth":0.96},
+    "sofaLeft": {"x":-4.567, "z":28.46, "width":0.96, "depth":2.5},
+    "sofaRight": {"x":-1.313, "z":28.46, "width":0.96, "depth":2.5},
+    "brazier": {"x":-2.94, "z":28.46, "width":1.24, "depth":1.24}
+  },
+  "spawns": [
+    [-2.94, 31.72], [-1.86, 31.72], [-3.93, 31.72], [-0.8, 31.72],
+    [0.35, 31.72], [-4.96, 31.72], [1.32, 31.72], [2.34, 31.72],
+    [3.38, 31.72], [4.38, 31.72], [5.3, 31.72], [-2.43, 30.91],
+    [-3.46, 30.91], [-1.33, 30.91], [-4.71, 30.91], [0.41, 30.91]
+  ]
+}

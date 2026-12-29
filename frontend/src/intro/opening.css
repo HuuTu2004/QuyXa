@@ -1,0 +1,92 @@
+#prologue{
+  position:absolute;inset:0;pointer-events:none;overflow:hidden;
+  background:linear-gradient(180deg,#010203a8,transparent 23% 65%,#01030398),
+    radial-gradient(ellipse at center,transparent 41%,#0009 100%);
+  text-shadow:0 2px 7px black,0 1px 2px black
+}
+#prologue button{pointer-events:auto}
+.prologue-top{position:absolute;top:4.5%;left:3.3%;right:3.3%;display:flex;align-items:start;justify-content:space-between}
+.prologue-top>div:last-child{display:flex;align-items:center;gap:20px}
+#storyLocation{border-left:2px solid #c6342d;padding-left:15px;max-width:55%}
+.part{
+  text-transform:uppercase;font:600 1em/1.3 var(--title);
+  letter-spacing:.19em;text-shadow:0 1px 4px #000;
+  color:#e4bc9e;font-size:clamp(13px,1.14vw,20px)}
+#sceneTitle{font:600 clamp(22px,2.05vw,37px) var(--title);letter-spacing:.04em;margin-top:4px}
+#leaveStory{font-size:22px;width:36px;height:36px}
+#skipStory{font-size:14px;gap:10px;min-height:36px;text-shadow:inherit}
+#skipStory b,#nextScene b,.mobile #prologue kbd{display:none}
+.mobile #skipStory b,.mobile #nextScene b{display:flex;font-size:1.3em}
+#prologue.grabbed #leaveStory{display:none}
+#prologue.grabbed #skipStory{pointer-events:none}
+#storageWarning{position:absolute;top:17%;left:3.3%;background:#180300bc;padding:6px 12px;color:#f6b198;max-width:86%;font-size:13px}
+.passage{position:absolute;bottom:7.2%;width:100%;display:flex;align-items:center;flex-direction:column;gap:clamp(12px,2.6vh,39px);text-align:center}
+#sceneLines{
+  text-wrap:balance;font:400 clamp(15px,1.25vw,23px)/1.65 "Be Vietnam Pro",sans-serif;max-width:min(78%,45em);
+  overflow-wrap:anywhere;padding:.25em 1.5em;background:linear-gradient(90deg,transparent,#010403b5 12% 88%,transparent)
+}
+#sceneLines:empty{display:none}
+#nextScene{
+  background:linear-gradient(95deg,#0e0d0c9c,#0e0d0cde 50%,#0e0d0c9c);
+  border:1px solid #f0e6d661;font-size:clamp(14px,1.1vw,21px);padding:.65em 1.35em;min-height:44px;gap:12px
+}
+#nextScene:hover{border-color:#edcab8}
+#nextScene kbd{background:#e9e4d8;color:#191613;text-shadow:none}
+#nextScene:disabled{border-color:transparent;pointer-events:none;background:none}
+#nextScene:disabled :is(kbd,b){display:none}
+#storyHelp{position:absolute;bottom:4.5%;left:3.3%;color:#eee8dc;display:flex;gap:10px;align-items:center;font-size:12px}
+#mouseHint{margin-left:10px}
+.mobile #storyHelp{display:none}
+#fadeStory{position:absolute;inset:0;background:#010102;opacity:0}
+#prologue.reading :is(.storyDot,#storyHelp,#storyTouch){display:none}
+#prologue.reading .passage{bottom:5%}
+@media(max-width:980px){#storyHelp{display:none}}
+@media(max-aspect-ratio:4/5){
+ .mobile .passage{bottom:7%;gap:9px;align-items:center}
+ .mobile #nextScene{margin-left:28%}
+ .mobile #sceneLines{margin-bottom:20vh;max-width:97%;padding:8px 14px;font-size:14px}
+ .mobile #storyTouch #stick{bottom:6%;width:88px;height:88px}
+ .mobile #prologue.reading #nextScene{margin-left:0}
+ #storyLocation{padding-left:9px}
+ .prologue-top>div:last-child{gap:8px}
+ #sceneTitle{font-size:19px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .passage{bottom:5%;gap:6px}
+ #sceneTitle{font-size:19px;margin-top:0}
+ #sceneLines{font-size:13px;line-height:1.55;max-width:64%;padding:4px 14px}
+ #nextScene{min-height:37px;font-size:13px;padding:7px 14px}
+ #storyTouch #stick{bottom:9%}
+}
+/* Opening the eyes leaves the skip control accessible, even in total darkness. */
+.eyelids{
+  position:absolute;inset:0;background:radial-gradient(ellipse 87% max(1px,calc(var(--open,0)*92%)) at center,transparent 64%,#080405ba 83%,#000 100%);
+  opacity:clamp(0,calc((1 - var(--open,0))*6),1)
+}
+#prologue:is(.cinema,.reading) :is(.storyDot,#storyTouch,#storyHelp),
+#prologue.waking #storyLocation,#prologue[data-phase=assault] #storyLocation{display:none}
+#prologue[data-phase=reading] #storyLocation{opacity:.48}
+#prologue.duck #nextScene{border-color:#f8644a;background:linear-gradient(115deg,#480300ed,#941008e8,#471208f0);font-weight:600;letter-spacing:.05em}
+#prologue.hit{box-shadow:inset 0 0 18vmin 6vmin #7a0909}
+#prologue.cinema #nextScene{margin-left:0}
+#prologue.cinema .passage{bottom:6%}
+.mobile #prologue.cinema #sceneLines{margin-bottom:0}
+#prologue:is([data-phase=intrusion],[data-phase=exit],[data-phase=caught],[data-phase=retry]) #storyLocation{visibility:hidden}
+#escapeClock{
+  position:absolute;top:6%;left:50%;translate:-50% 0;
+  width:clamp(214px,23vw,350px);text-transform:uppercase;
+  font:600 clamp(16px,1.55vw,24px)/1 var(--title);letter-spacing:.085em
+}
+#escapeSeconds{float:right;color:#ffb0a2;font-variant-numeric:tabular-nums}
+#escapeClock div{height:4px;margin-top:9px;background:#341618;box-shadow:0 1px 5px black}
+#escapeClock i{display:block;height:100%;background:#e94537;transform-origin:left;transform:scaleX(var(--left));box-shadow:0 0 10px #c20c03}
+#prologue:is([data-phase=exit],[data-phase=retry]) #nextScene{
+  background:linear-gradient(110deg,#440a08ed,#821c11f0,#480d07ed);border-color:#f1816e;font-weight:600
+}
+#prologue[data-phase=retry] .passage{z-index:1;bottom:39%}
+#prologue[data-phase=retry] #sceneLines{background:none}
+@media(max-width:600px){#escapeClock{top:16%}}
+@media(max-aspect-ratio:4/5){
+  #prologue[data-phase=reading] #storyLocation{opacity:1}
+  .mobile #prologue.cinema #sceneLines{font-size:14px;max-width:91%}
+}

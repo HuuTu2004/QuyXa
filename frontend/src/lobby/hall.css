@@ -1,0 +1,84 @@
+#hall{
+  position:absolute;inset:0;overflow:hidden;pointer-events:none;
+  background:linear-gradient(#010508bc,transparent 22%,transparent 68%,#030508cf),
+    radial-gradient(ellipse at center,transparent 38%,#01030677);
+  text-shadow:0 2px 6px #000,0 1px 2px #000
+}
+#hall button,#hall #stick{pointer-events:auto}
+.hall-top,.hall-title,.presence,.hall-profile,#hallHelp{display:flex;align-items:center}
+.hall-top{position:absolute;left:3.5%;right:3.5%;top:4%;justify-content:space-between;align-items:start}
+.hall-title{gap:15px}
+.hall-title>b{font-size:44px;color:#d4b28c}
+.hall-title h2{font:600 clamp(26px,2.25vw,42px)/1 var(--title);text-transform:uppercase;letter-spacing:.16em}
+.presence{gap:6px;margin-top:7px;font-size:12px;color:#d8d1c4;font-variant-numeric:tabular-nums}
+.presence i{width:5px;height:5px;margin:0 4px;background:#ecad56;rotate:45deg}
+[data-state=online] .presence i{background:#90e5c5;box-shadow:0 0 8px #7de6b8}
+.presence b{font-size:15px}
+#hall:not([data-state=online]) .presence b{display:none}
+.hall-profile{gap:9px;font-size:14px;color:#eee6d7}
+.hall-profile>b{color:#ed5347;font-size:22px}
+#guestName{max-width:23vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hall-profile button{border-left:1px solid #dfd7c35e;margin-left:9px;height:32px;width:50px;padding-left:13px;font-size:22px}
+.hall-profile button:hover{color:#f06554}
+#guestNames span{
+  position:absolute;left:0;top:0;display:flex;align-items:center;gap:7px;white-space:nowrap;
+  font:400 13px/1.6 "Be Vietnam Pro",sans-serif;color:#faf3de;padding:2px 12px;
+  background:linear-gradient(90deg,transparent,#060706ad 16% 84%,transparent);
+  max-width:158px;overflow:hidden;text-overflow:ellipsis
+}
+#guestNames bdi{overflow:hidden;text-overflow:ellipsis}
+#guestNames span:before{content:"";width:5px;height:5px;rotate:45deg;background:#d9b887;flex-shrink:0}
+.mobile #hallHelp{display:none}
+[data-state=offline] .presence i{background:#c2afa0}
+#hallHelp{position:absolute;left:3.5%;bottom:5.5%;font-size:12px;gap:7px;color:#ded7cc}
+#hallHelp kbd:not(:first-child){margin-left:9px}
+#hallTouch #stick{bottom:9%}
+@media(max-width:1080px){#hallHelp{display:none}}
+@media(max-width:600px),(max-height:520px){
+ .hall-title{gap:9px}.hall-title>b{font-size:30px}.hall-title h2{font-size:22px}
+ .presence{font-size:11px;gap:4px;margin-top:4px}
+ .hall-profile{font-size:12px;gap:4px}.hall-profile button{width:37px;padding-left:7px;margin-left:5px}
+}
+@media(max-width:600px){
+ #hallTouch #stick{width:88px;height:88px}
+ .hall-profile>b,#hall:not([data-state=online]) #guestName{display:none}
+}
+
+#hallShade{position:absolute;inset:0;background:#030505;opacity:0}
+#chapterLine{position:absolute;left:50%;top:4.3%;transform:translateX(-50%);display:grid;text-align:center;gap:4px}
+#floorName,#speaker{font:600 clamp(15px,1.18vw,24px)/1.3 var(--title);text-transform:uppercase;letter-spacing:.18em;color:#edc5a4}
+#floorName{white-space:nowrap}
+#hallStory{position:absolute;bottom:5.25%;left:50%;transform:translateX(-50%);width:90%;text-align:center;display:grid;justify-items:center;gap:10px}
+#hallStory :empty:not(b){display:none}
+#hallLine{max-width:min(95%,44em);font-size:clamp(16px,1.3vw,24px);text-wrap:balance;line-height:1.62;padding:5px 1.9em;background:linear-gradient(90deg,transparent,#010203c9 10% 90%,transparent)}
+#hallActions{display:flex;align-items:center;justify-content:center;gap:15px}
+#hallActions button{font:500 14px/1.3 "Be Vietnam Pro",sans-serif;min-height:43px;text-shadow:0 1px 3px #000}
+#hallUse{padding:9px 19px;background:linear-gradient(100deg,#170f0ddd,#22191ad9);border:1px solid #aa8764a1}
+#hallUse:hover{border-color:#f2b57b;color:#ffe2b4;background:#60150fec}
+#hallUse b,.mobile #hallStory kbd{display:none}
+#hallActions button#replay{color:#d8cfc1;font-size:13px}
+#hallStory #speaker{color:#f9b280}
+#hallHelp{bottom:3%;font-size:11px}
+#hall[data-dialogue=true] #hallHelp,#hall[data-dialogue=true] .storyDot,#hall[data-dialogue=true] #hallTouch{display:none}
+#hall[data-dialogue=true]{background:linear-gradient(180deg,#020405bc,transparent 24% 58%,#040201f0),radial-gradient(ellipse at center,transparent 34%,#01030588)}
+#hall[data-dialogue=true] #hallUse{border-color:transparent;color:#e3d7c6;background:none;font-size:13px}
+@media(max-width:1140px){#hallHelp{display:none}}
+@media(max-width:740px),(max-height:540px){
+ #chapterLine{top:5%}#floorName,#speaker{font-size:13px;letter-spacing:.13em}
+ #hallStory{bottom:3.8%;gap:6px}
+ #hallLine{font-size:14px;line-height:1.5;padding:3px 12px}
+ #hallActions{gap:6px}
+ #hallActions button,#hallActions button#replay{font-size:12px;min-height:38px;padding:6px 10px}
+ .mobile #hall:not([data-dialogue=true]) #hallStory{width:72%;left:60%}
+}
+@media(max-width:580px){
+ #chapterLine{top:13%}
+ #hallLine{padding:6px 8px}
+ .mobile #hall:not([data-dialogue=true]) #hallStory{bottom:6%;width:68%;left:auto;right:2%;transform:none}
+ #hallActions{flex-wrap:wrap}
+}
+
+#hall[data-end=true] #hallStory{bottom:5.5%;gap:9px}
+#hall[data-end=true] #hallLine{font:600 clamp(20px,2.4vw,42px)/1.3 var(--title);text-transform:uppercase;letter-spacing:.095em;background:none;padding:0}
+#hall[data-end=true] #hallUse{border:1px solid #b68159b3;background:#1f0809bf;padding:8px 15px}
+#hall[data-end=true] .hall-top,#hall[data-end=true] #chapterLine{visibility:hidden}
