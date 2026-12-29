@@ -6,6 +6,9 @@ import {clamp,step} from '../graphics/craft.ts'
 import {element as el} from '../ui/dom.ts'
 import type {SceneContext,GameScene} from '../scenes.ts'
 import {elevation,move,rise,studyX,nextCorner,rooms,inStudy,plan,type Place} from './layout.ts'
+import {journal} from './journal.ts'
+import {ride} from './ride.ts'
+import {outcomes} from './branches.ts'
 import {Story,type Target} from './story.ts'
 import {collapse} from './collapse.ts'
 import {buildWorld} from './world.ts'
@@ -43,7 +46,9 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
   const viewport=createViewport(screen,camera,68,84)
   let sounds:ReturnType<typeof estateAudio>
   const dub=dubbing(audio,'estateVi')
-  const story=new Story(name,p=>(sounds=estateAudio(audio,p)).effect,()=>go('returned'),dub.duration)
+  const story=new Story(name,p=>(sounds=estateAudio(audio,p)).effect,rescued=>go(rescued?'reunited':'returned'),dub.duration)
+  const book=journal(story)
+  let coach:ReturnType<typeof ride>|undefined
   const p=story.p
   const {update:world,solids,inspect,voicePan}=buildWorld(scene,camera,sounds!.step)
   if(screen.software)softwareLighting(scene)
@@ -52,34 +57,44 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
   const look=el('estateLook'),lookText=look.querySelector('span')!
   const arrow=guide.querySelector('i')!,hint=guide.querySelector('span')!,verb=button.querySelector('span')!
   let guideOn=false,run=false,bob=0,pace=0,foot=0,low=0,still=0,idle=0,previous=story.act
-  let focus:Target|undefined
+  let priorCycle=story.cycle
+  let focus:Target|undefined,selected:Target['id']|undefined
+  let options:Target[]=[]
+  const other=el('estateOther')
   const direction=new T.Vector3(),pos=new T.Vector3(),aim=new T.Vector3()
   root.hidden=false
   function locate(targets:Target[]){
     camera.updateMatrixWorld()
     camera.getWorldDirection(direction)
     let best=-Infinity,point:Target|undefined
-    focus=undefined
+    focus=undefined;options=[]
     for(const target of targets){
       const {x,z,level,h,range,id}=target
       if(p.level!==level)continue
       const distance=hypot(p.x-x,p.z-z)
       if(distance>5.91)continue
+      if(id==='bolt'&&(p.x<2.06||Math.abs(p.z+4)>1.89))continue
+      if(id==='basin'&&(p.z> -4.66||p.x>3.92))continue
       if(level===1&&id!=='door'){
         if((z< -2&&x< -1.66)!==(p.z< -2&&p.x< -1.6))continue
         if((z< -2&&x>1.68)!==(p.z< -2&&p.x>1.6))continue
       }
       if(level===1&&x>1.67&&p.x>1.67&&Math.round(z/4)!==Math.round(p.z/4))continue
-      if(level===2&&id!=='sill'&&inStudy(p.x,p.z)!==inStudy(x,z))continue
+      if(level===2&&id!=='sill'&&id!=='spill'&&inStudy(p.x,p.z)!==inStudy(x,z))continue
       if(level===0&&z<5&&p.x> -1.28&&p.z<6&&x< -1.41)continue
       pos.set(x,rise*level+h,z)
       aim.copy(pos).sub(camera.position).normalize()
       const aligned=direction.dot(aim)
       const near=distance<range&&abs(elevation(p)-level*rise)<1.02
-      const score=aligned-.117*distance+(near?1:0)+(target.optional?0:.31)
+      if(near&&aligned>.5)options.push(target)
+      const score=aligned-.046*distance+(near?1:0)+(target.optional?0:.078)
       if(score<best||aligned<(near?.21:.69))continue
       best=score;point=target;focus=near?target:undefined
     }
+    const choice=options.find(t=>t.id===selected)
+    if(choice)focus=point=choice
+    else selected=undefined
+    other.hidden=options.length<2||story.listening
     mark.hidden=!point||story.fatal||story.escaped||story.listening||story.act==='grab'
     if(!point||mark.hidden)return
     pos.set(point.x,point.level*rise+point.h,point.z).project(camera)
@@ -88,7 +103,17 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
     mark.classList.toggle('near',!!focus)
   }
   function hud(targets:Target[]){
-    const s=story,dead=s.fatal,end=s.escaped,over=dead||end
+    const s=story,dead=s.fatal,end=s.ending,over=dead||!!end
+    const epilogue=end&&outcomes[end],cut=!!end&&s.age<(s.won?5.62:6)
+    if(end&&!cut)root.dataset.end=end
+    else delete root.dataset.end
+    root.dataset.cut=String(cut)
+    root.dataset.sending=String(s.branch.sending)
+    el('estateTaps').hidden=!s.branch.sending
+    root.dataset.danger=String(s.danger)
+    el('estateEnding').hidden=!epilogue||cut
+    text('estateEnding',epilogue?epilogue.kind+'　 ·　 '+s.endings.length+' / 4':'')
+    text('estateWarning',over?'':s.warning)
     look.hidden=!inspect.opened&&!inspect.available(s,focus)
     const label=inspect.opened?'Đặt xuống':'Xem gần'
     if(lookText.textContent!==label)lookText.textContent=label
@@ -99,7 +124,7 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
       text('estateHelp','')
       return
     }
-    const fade=dead?s.death!.fade:end?step(s.age,.2,1.82)*.84:clamp(s.blackout,0,1)
+    const fade=dead?s.death!.fade:end?step(s.age,4.1,6)*.9:clamp(s.blackout,0,1)
     el('estateFade').style.opacity=String(fade)
     root.dataset.over=String(over)
     root.dataset.falling=String(dead)
@@ -108,20 +133,20 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
     text('estateCue',s.cue)
     text('estateClock',s.chasing&&!dead?Math.ceil(s.seconds)+' s':'')
     const line=s.voice
-    text('estateName',end?'Trở về Quỷ Xá':line?.speaker??'')
-    text('estateWords',line?.words??(end?'Bạn và Thừa Phong đã về đến nơi.':''))
-    const action=dead?'':end?'Về đại sảnh':s.listening?'':focus?.verb??''
+    text('estateName',epilogue&&!cut?epilogue.title:line?.speaker??'')
+    text('estateWords',epilogue&&!cut?epilogue.line:line?.words??'')
+    const action=dead||cut?'':end?s.won?'Về đại sảnh':'Trùng sinh':s.listening?'':focus?.verb??''
     button.hidden=!action
     if(verb.textContent!==action)verb.textContent=action
     el('estateSprint').setAttribute('aria-pressed',String(run))
     el('estateHint').setAttribute('aria-pressed',String(guideOn))
     const help=settings.mobile?'Vuốt để nhìn quanh　·　Cần trái để đi':'WASD   Di chuyển　　 Chuột   Nhìn quanh　　 Shift   Chạy　　 E   Tương tác　　 Esc   Tạm dừng'
     text('estateHelp',over?'':!s.stored?'Trình duyệt đang chặn lưu tiến độ.':s.time<15?help:'')
-    const main=targets.find(t=>!t.optional)
-    guide.hidden=over||!s.intent||!(guideOn||s.chasing||still>24||s.time<6&&!s.voice)
+    const main=targets.find(t=>t.id==='bind')??targets.find(t=>!t.optional)
+    guide.hidden=over||!s.intent||!(guideOn||s.chasing||s.branch.hunt||still>24||s.time<6&&!s.voice)
     if(!guide.hidden){
       if(hint.textContent!==s.intent)hint.textContent=s.intent
-      arrow.hidden=!main||s.act==='wind'||s.closed
+      arrow.hidden=!main||s.act==='wind'||s.closed||s.branch.loop||s.chasing&&p.level===0&&p.z>19.5
       if(main&&!arrow.hidden){
         const goal=nextCorner(p,main,s.access)
         const angle=atan2(goal.x-p.x,p.z-goal.z)+p.yaw
@@ -130,25 +155,40 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
     }
   }
   function use(){
+    if(book.opened)return book.close()
+    if(root.dataset.cut==='true'||story.branch.sending)return
     if(inspect.opened)return inspect.close()
+    selected=undefined
     story.use(focus)
   }
   return {
     turn(dx,dy){
+      if(book.opened)return
       if(inspect.opened)return inspect.turn(dx,dy)
-      if(story.trapped||story.listening)return
+      if(story.trapped||story.listening||story.branch.sending)return
       p.yaw+=dx;p.pitch=clamp(p.pitch+dy,-1.38,1.27)
     },
     use,
     suspend:dub.pause,
     action(key){
-      if(story.fatal)return
+      if(story.fatal||story.ending)return
+      if(!inspect.opened&&book.action(key)){dub.pause();return}
+      if(story.branch.sending){
+        const id=key==='Digit1'?'short':key==='Digit2'?'long':undefined
+        if(id)story.use(story.targets().find(t=>t.id===id))
+        return
+      }
+      if(key==='KeyT'&&options.length>1&&!inspect.opened){
+        selected=options[(options.indexOf(focus!)+1)%options.length].id
+        return
+      }
       if(key==='KeyF')return inspect.toggle(story,focus)
       if(key==='F3')debug.toggle()
       if(key==='KeyR'){guideOn=!guideOn;still=0;if(guideOn)story.prompt()}
       if(key==='run')run=!run
     },
     update(dt,input){
+      if(book.opened)return
       viewport.adapt(dt)
       const s=story,reduced=settings.reduced
       if(inspect.opened){
@@ -158,13 +198,14 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
         return
       }
       const ox=p.x,oz=p.z
-      const fast=input.run||run||s.chasing&&settings.mobile
-      if(!s.trapped&&!s.listening&&s.blackout<.71){
+      const fast=input.run||run||(s.chasing||!!s.branch.hunt)&&settings.mobile
+      if(!s.trapped&&!s.listening&&!s.branch.sending&&s.blackout<.71){
         const {forward,right}=input
         const speed=(s.carrying?1.95:fast?5.16:2.76)*dt/max(1,hypot(forward,right))
         move(p,(cos(p.yaw)*right-sin(p.yaw)*forward)*speed,(-cos(p.yaw)*forward-sin(p.yaw)*right)*speed,s.access,solids)
       }
       const dist=hypot(p.x-ox,p.z-oz)
+      if(fast&&dist>.001)s.branch.sprint(s,dist)
       pace+=dist*4.16
       bob+=(min(1,dist/max(.001,dt*2.52))-bob)*(1-exp(-13*dt))
       foot-=dt
@@ -172,11 +213,12 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
         if(audio.ready)audio.footstep(fast?.71:.36,p.level?'wood':p.z>10?'gravel':'stone')
         foot=s.carrying?.59:fast?.306:.463
       }
-      const dying=s.fatal
       s.update(dt,solids)
-      if(dying&&!s.fatal){
+      if(priorCycle!==s.cycle){
+        priorCycle=s.cycle
         guideOn=run=false
-        bob=pace=foot=low=still=0
+        bob=pace=foot=low=still=idle=0
+        selected=undefined
       }
       if(s.act!==previous){previous=s.act;still=0}
       else still+=dt
@@ -202,7 +244,23 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
       sounds.weather(s.fatal?rain*(1-step(s.deadTime,1.49,5.82)):rain)
       const line=s.voice
       const waking=s.cycle>0&&s.act==='welcome'&&s.age<1.06
-      s.mouth=line&&!waking?dub.speak(line.words,line,line.speaker.includes(' · dưới')||line.speaker.includes(' · tầng'),voicePan(s)):dub.speak('')
+      s.mouth=line&&!waking?dub.speak(line.words,line,line.speaker.includes(' · '),voicePan(s)):dub.speak('')
+      if(s.ending&&s.ending!=='bad'){
+        coach??=ride()
+        hud([])
+        coach.draw(s,screen.renderer,reduced)
+        return
+      }
+      if(s.ending==='bad'){
+        const down=reduced?.4:step(s.age,1.08,3.36)
+        if(s.day===4){
+          camera.position.set(4.62-.37*down,8.32-.73*down,5.62)
+          camera.lookAt(3.35,7.56-.46*down,4.13+.95*down)
+        }else{
+          camera.position.set(-4.38+.49*down,5.12-1.06*down,-4.93)
+          camera.lookAt(-5.12+.81*down,4.54-.91*down,-6.42+.79*down)
+        }
+      }
       world(s,dt,reduced,sway)
       const targets=s.targets()
       locate(targets)
@@ -212,11 +270,11 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
     },
     pause:{
       title:'Huyết Môn I',
-      description:'Tiến độ lưu theo tên trên máy này. Khi bị giết, bạn sẽ tỉnh lại ở ngày đầu tiên. Nhấn R để tìm đường.',
+      description:'Tiến độ lưu theo tên trên máy này. Khi bị giết, bạn sẽ tỉnh lại ở ngày đầu tiên. R để tìm đường, J để đọc sổ và T để đổi mục tiêu.',
       leave:'Về trình đơn'
     },
     dispose(){
-      dub.pause();fall.dispose();debug.dispose();root.hidden=true;inspect.dispose();disposeTree(scene)
+      dub.pause();book.close();coach?.dispose();fall.dispose();debug.dispose();root.hidden=true;inspect.dispose();disposeTree(scene)
     }
   }
 }

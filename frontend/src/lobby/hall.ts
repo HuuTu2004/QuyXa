@@ -1,4 +1,5 @@
 import './hall.css'
+import {echoes} from '../estate/echoes.ts'
 import * as T from 'three'
 import {softwareLighting} from '../graphics/softwareLighting.ts'
 import {createPlanView} from '../core/planView.ts'
@@ -26,11 +27,14 @@ const {sin,cos,hypot,max,min,exp,abs,atan2}=Math
 const wrap=(a:number)=>atan2(sin(a),cos(a))
 type Chapter='fireside'|'stairs'|'inscription'|'opening'|'epilogue'|'crossing'|'explore'
 
+export function returnTogether(context:SceneContext){
+  return createScene(context,true,true)
+}
 export function returnToHall(context:SceneContext){
   return createScene(context,true)
 }
 
-export function createScene({screen,name,audio:sound,settings,online,go}:SceneContext,returned=false):GameScene{
+export function createScene({screen,name,audio:sound,settings,online,go}:SceneContext,returned=false,rescued=false):GameScene{
   createHallAudio(sound)
   const stage=createBloodDoor(screen.software)
   const camera=new T.PerspectiveCamera(66,1,.035,35)
@@ -46,7 +50,7 @@ export function createScene({screen,name,audio:sound,settings,online,go}:SceneCo
   let time=0,yaw=-.495,pitch=-.117,foot=0,phase=0,bob=0,lastLook=-10
   let chapter:Chapter='fireside',age=0,voice=0,auto=true,upstairs=false
   const landing=hall.flights.at(-1)!.to
-  if(returned){chapter='explore';auto=false}
+  if(returned){chapter='explore';auto=false;yaw=0}
   const canReplay=()=>p.z>=landing&&chapter!=='fireside'&&!auto
   function status(state:'online'|'joining'|'retry'|'offline',number=0,count=0,capacity=0){
     section.dataset.state=state
@@ -62,7 +66,7 @@ export function createScene({screen,name,audio:sound,settings,online,go}:SceneCo
     status,
     spawn(angle){
       if(chapter==='fireside')return
-      yaw=angle
+      yaw=returned?atan2(p.x-keeperX,p.z-29.95):angle
       if(chapter==='explore')auto=false
       else enter('stairs')
     }
@@ -171,7 +175,7 @@ export function createScene({screen,name,audio:sound,settings,online,go}:SceneCo
       case 'crossing':return {floor,talking:true,fade:step(age,.95,1.82)}
       case 'stairs':return {floor,verb:auto?'Dừng bước':'Đi tiếp',replay:canReplay()}
       case 'explore':return {floor,verb:p.z<10.8?'Xem lại Huyết Môn':'Lên tầng ba',replay:canReplay(),
-        line:returned&&time<8?'Lại là chậu lửa ấy… Chỉ có Thừa Phong về cùng mình.':''}
+        line:returned&&time<8?rescued?echoes.home[1]:'Lại là chậu lửa ấy… Chỉ có Thừa Phong về cùng mình.':''}
     }
   }
   function update(dt:number,controls:Controls){
@@ -204,7 +208,7 @@ export function createScene({screen,name,audio:sound,settings,online,go}:SceneCo
     fire(time,p.z,reduced)
     host(animation,camera.position,chapter==='fireside'?voice:0,speaker==='host'?speech.mouth:0,dim)
     const progress=speaking?voice:chapter==='stairs'?threshold:duration
-    companions(animation,camera.position,progress,speech.mouth,speaker,upstairs,bob,returned)
+    companions(animation,camera.position,progress,speech.mouth,speaker,upstairs,bob,returned,rescued)
     crowd?.update(camera,time,dt)
     planView.draw(manorPlan,p,yaw)
     const prompt=message()

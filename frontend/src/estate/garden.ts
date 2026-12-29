@@ -168,29 +168,32 @@ export function garden(scene:T.Scene,m:Palette){
   for(const side of [-1,1])villa(16*side,-6,side*.21)
   greenery(yard,m)
   batch(yard)
-  const coach=group(0,0,25.35)
-  const jade=lit(0x215555),cream=lit(0xd7c2a3),beam=flat(0xffe69a)
-  box(cream,0,1.89,0,2.67,2.86,2.91,.18,coach)
-  box(jade,0,.94,-.12,2.74,1,2.94,.112,coach)
-  box(m.red,0,1.37,-1.59,2.62,.113,.05,0,coach)
-  const headlights=flat(0xffd291,m.glow,{transparent:true,opacity:.91,side:T.DoubleSide,blending:T.AdditiveBlending,depthWrite:false,fog:false})
-  for(const s of [-1,1]){
-    box(glass,.607*s,2.159,-1.488,1.145,1.19,.103,.04,coach)
-    box(m.iron,1.54*s,2.04,-1.53,.22,.51,.24,0,coach)
-    box(m.iron,1.37*s,2.39,-1.5,.35,.048,.054,0,coach)
-    rod(m.ink,[s*.1,1.61,-1.57],[s*.89,2.07,-1.57],.018,.018,coach)
-    ball(beam,.98*s,.95,-1.58,.166,.166,.089,coach)
-    panel(headlights,.98*s,.95,-1.73,3.86,3.86,coach)
-    floor(headlights,.98*s,.032,-5.1,2.47,11,coach)
-    box(m.ink,s*1.03,.44,0,.36,.88,.92,0,coach)
+  function bus(fake:boolean){
+    const coach=group(0,0,25.35)
+    const jade=lit(0x215555),cream=lit(0xd7c2a3),beam=flat(fake?0x7ceaff:0xffe69a)
+    box(cream,0,1.89,0,2.67,2.86,2.91,.18,coach)
+    box(jade,0,.94,-.12,2.74,1,2.94,.112,coach)
+    box(m.red,0,1.37,-1.59,2.62,.113,.05,0,coach)
+    const headlights=flat(fake?0x51cfff:0xffd291,m.glow,{transparent:true,opacity:.91,side:T.DoubleSide,blending:T.AdditiveBlending,depthWrite:false,fog:false})
+    for(const s of [-1,1]){
+      box(glass,.607*s,2.159,-1.488,1.145,1.19,.103,.04,coach)
+      box(m.iron,1.54*s,2.04,-1.53,.22,.51,.24,0,coach)
+      box(m.iron,1.37*s,2.39,-1.5,.35,.048,.054,0,coach)
+      rod(m.ink,[s*.1,1.61,-1.57],[s*.89,2.07,-1.57],.018,.018,coach)
+      ball(beam,.98*s,.95,-1.58,.166,.166,.089,coach)
+      panel(headlights,.98*s,.95,-1.73,3.86,3.86,coach)
+      floor(headlights,.98*s,.032,-5.1,2.47,11,coach)
+      box(m.ink,s*1.03,.44,0,.36,.88,.92,0,coach)
+    }
+    for(let i=0;i<6;i++)box(m.iron,0,.72+i*.08,-1.614,1.38,.046,.051,0,coach)
+    box(m.iron,0,.5,-1.6,2.87,.19,.19,0,coach)
+    panel(flat(0xffffff,lettering(fake?'70':'07','#141e20',fake?'#8eeaff':'#ffda84')),0,3.017,-1.47,.9,.391,coach).rotation.y=pi
+    return batch(coach)
   }
-  for(let i=0;i<6;i++)box(m.iron,0,.72+i*.08,-1.614,1.38,.046,.051,0,coach)
-  box(m.iron,0,.5,-1.6,2.87,.19,.19,0,coach)
-  panel(flat(0xfff4a2,lettering('07','#141e20','#ffd298')),0,3.017,-1.47,.9,.391,coach).rotation.y=pi
-  batch(coach)
+  const coach=bus(false),decoy=bus(true)
   const drizzle=group(0,0,18)
   const rain=rainfall(drizzle,1850,21,12,15,.38)
-  return {yard,coach,drizzle,update(t:number,dt:number){
+  return {yard,coach,decoy,drizzle,update(t:number,dt:number){
     if(drizzle.visible)rain(dt)
     for(const f of fish)f.visible=yard.visible
     if(yard.visible)for(const [i,f] of fish.entries()){

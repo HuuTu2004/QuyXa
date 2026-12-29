@@ -2,7 +2,7 @@ import * as T from 'three'
 import {createParty} from '../graphics/party.ts'
 import {actor,sit} from '../graphics/cast.ts'
 import {animateGuest} from '../graphics/companions.ts'
-import {step,lerp,clamp} from '../graphics/craft.ts'
+import {step,lerp,clamp,kit,batch,lit} from '../graphics/craft.ts'
 import {hall,floorHeight} from './movement.ts'
 import {cues,threshold} from './dialogue.ts'
 
@@ -29,8 +29,20 @@ export function conversationView(x:number,z:number,voice:number){
   return {angle,pitch:-.15+.36*point+.03*greeting+.137*friend+.035*woman,
     focus:.19*(greeting+friend+woman)+host*(.39+.79*step(voice,cues[10].start,cues[10].end))}
 }
+function tieThread(wrist:T.Bone){
+  const {group,mesh,ball,pipe}=kit(wrist)
+  const knot=group(0,-.016,0)
+  const silk=lit(0xe7311d,null,{emissive:0x630704})
+  for(const y of [-.006,.006]){
+    mesh(new T.TorusGeometry(.044,.006,6,22),silk,0,y,0,knot).rotation.x=PI/2
+  }
+  ball(silk,0,0,-.044,.015,.012,.011,knot)
+  pipe(silk,[[0,0,-.044],[.043,-.021,-.052],[.034,-.091,-.08],[.063,-.149,-.064]],.005,knot)
+  return batch(knot)
+}
 export function arrivals(scene:T.Scene) {
   const guests=createParty(scene,lobbyY+.009)
+  const knots=guests.slice(0,2).map(({rig},i)=>tieThread(rig.arms[i].hand))
   const residents=[[-1.625,1.07],[-1.625,1.896],[1.625,1.43]].map(([x,z],i)=>{
     const rig=actor(7+i,true)
     sit(rig,.546)
@@ -43,8 +55,9 @@ export function arrivals(scene:T.Scene) {
   const lantern=new T.PointLight(0xffc58e,2.55,3.87)
   lantern.position.set(keeperX,lobbyY+2.16,31.49)
   scene.add(guide.model,lantern)
-  return (t:number,eye:T.Vector3,voice:number,mouth:number,role:string,upstairs:boolean,walking:number,returned=false)=>{
+  return (t:number,eye:T.Vector3,voice:number,mouth:number,role:string,upstairs:boolean,walking:number,returned=false,rescued=false)=>{
     const ground=eye.z>21
+    for(const knot of knots)knot.visible=returned&&rescued
     lantern.visible=ground
     for(const [i,rig] of residents.entries()){
       rig.model.visible=ground
@@ -77,6 +90,12 @@ export function arrivals(scene:T.Scene) {
         body.rotation.y=atan2(body.position.x,zz)
         stride=.84*Math.max(walking*(1-gather),sin(gather*PI))
         if(i===3)turn=focus(voice,14)
+      }else if(returned&&i<2){
+        // Frame both survivors on either side of the brazier, even in portrait.
+        const side=i===0?-1:1
+        body.position.set(keeperX+side*.52,lobbyY+.009,29.95)
+        body.rotation.y=side*1.62
+        turn=.68+.09*sin(t*.8+i)
       }else{
         body.position.set(x,lobbyY+.009,z)
         body.rotation.y=atan2(x-keeperX,z-keeperZ)
@@ -84,11 +103,17 @@ export function arrivals(scene:T.Scene) {
         if(i===0)turn=.78*focus(voice,9)
       }
       const dx=body.position.x-eye.x,dz=body.position.z-eye.z,distance=hypot(dx,dz)
-      body.visible=distance>.56&&distance<10&&(!returned||i===1)
+      body.visible=distance>.56&&distance<10&&(!returned||i===1||rescued&&i===0)
       if(!body.visible)continue
       const speaking=(role==='friend'&&i===1)||(role==='woman'&&i===0)||(role==='lady'&&i===3)
       const slope=(floorHeight(body.position.z-.21)-floorHeight(body.position.z+.21))/.42
       animateGuest(rig,t+i*1.69,-body.position.z*4.23+i,stride,slope)
+      if(returned&&rescued&&i<2){
+        const {shoulder,elbow}=rig.arms[i]
+        shoulder.rotation.x=.36
+        elbow.rotation.x=1.43+.07*sin(t*1.87+i)
+        elbow.rotation.z=(i?-.68:.68)
+      }
       const delta=atan2(dx,dz)-body.rotation.y
       const angle=turn*atan2(sin(delta),cos(delta))
       const neck=clamp(angle*.74,-.54,.54)

@@ -52,7 +52,7 @@ export function collapse(root:HTMLElement,camera:T.PerspectiveCamera,solids:Body
     frame(s:Story,reduced:boolean){
       const {p,death:f,deadTime:t}=s
       const waking=s.cycle>0&&s.act==='welcome'&&s.age<2.18
-      if(!f&&!waking&&angle===undefined&&lids.hidden)return
+      if(!f&&!waking&&angle===undefined&&lids.hidden&&!s.branch.lids)return
       injury.hidden=!f
       if(f){
         if(!drawn){stain(injury);drawn=true}
@@ -79,7 +79,7 @@ export function collapse(root:HTMLElement,camera:T.PerspectiveCamera,solids:Body
         }
       }
       const blink=waking&&!reduced?.46*(step(s.age,.88,1.16)-step(s.age,1.16,1.6)):0
-      const closed=f?(reduced?f.weak:f.lids):waking?1-step(s.age,.25,1.62)+blink:0
+      const closed=f?(reduced?f.weak:f.lids):waking?1-step(s.age,.25,1.62)+blink:reduced?0:s.branch.lids
       lids.hidden=closed<.018
       lids.style.setProperty('--lid',String(Math.min(1,closed)))
       lids.style.backdropFilter=reduced?'none':'blur('+Math.round(closed*6)+'px)'

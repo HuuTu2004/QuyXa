@@ -5,13 +5,13 @@ import {bearing} from '../audio/spatial.ts'
 import type {Walker} from './walking.ts'
 import type {Pose} from './layout.ts'
 
-export type Noise='bell'|'falseBell'|'latch'|'door'|'cut'|'wind'|'bang'|'paper'|'attack'|'cry'|'sigh'|'horn'|'knock'|'drop'|'snap'
+export type Noise='long'|'short'|'engine'|'bell'|'falseBell'|'latch'|'door'|'cut'|'wind'|'bang'|'paper'|'attack'|'cry'|'sigh'|'horn'|'knock'|'drop'|'snap'
   |AttackSound
 export function estateAudio(s:HorrorSound,p:Pose){
   const channel=s.ready?s.begin(.45):undefined
   const rain=channel&&s.samples.bed('rain',channel.bed,{gain:0,rate:.86},channel.sources)
   if(channel){
-    s.samples.preload(['breath','wood','claws','slam','wail','throat','horn','glass'])
+    s.samples.preload(['breath','wood','claws','slam','wail','throat','horn','glass','engine'])
     const vent=s.filter(channel.bed,'bandpass',106,1.8)
     s.loop(s.gain(vent,.105))
     s.modulate(vent.frequency,.091,22)
@@ -22,6 +22,11 @@ export function estateAudio(s:HorrorSound,p:Pose){
     const {pan,dist}=bearing(p,{x,z})
     const out=s.gain(s.at(pan*.94,.59,channel.mix),Math.min(1,4/dist+.28))
     switch(kind){
+      case 'engine':s.samples.play('engine',out,{gain:.63,rate:.82,length:7,tail:1.68});break
+      case 'short':case 'long':
+        s.knock(out,0,.16,.97)
+        for(const hz of [1187,2221])s.layer(out,0,kind==='short'?.21:1.36,.055,hz,hz-9,'sine',.003,.09)
+        break
       case 'bell':case 'falseBell':{
         const real=kind==='bell'
         for(const [start,length] of real?[[0,.23],[.32,.23],[.78,1.39]]:[[0,1.16],[1.32,.22],[1.64,.22]]){

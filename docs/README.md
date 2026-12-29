@@ -16,6 +16,8 @@ Sau cuộc trò chuyện, nhân vật tự đi lên cầu thang. Nhấn **E** đ
 
 Ở sân, đi dọc hồ cá tới người đội mũ hoa đỏ. Nghe lời dặn trước khi nhận việc chăm bà trong năm ngày. Hãy nhớ chỗ công tắc đèn và để ý âm thanh qua khe cửa. Bấm **R** khi cần chỉ đường. Nhìn gần một vật chứng có biểu tượng **F** để xoay nó bằng chuột, phím mũi tên hoặc cảm ứng. Bấm **F** hoặc **E** để đặt xuống.
 
+Bấm **J** để đọc sổ tay. Hãy để ý tiếng chuông và giọng người bên kia cửa. Qua mỗi lượt, manh mối về người sống và chuyến xe có thể đổi chỗ. Sổ lưu riêng bốn kết thúc đã mở. [Xem cách mở từng kết và luật chơi theo ngày](huyet-mon-01-phan-nhanh.md) nếu muốn đọc lời giải.
+
 Phần này chơi đơn. Trò chơi lưu những bước đã hoàn thành theo tên trên máy. Nếu bạn rời giữa lượt, lần sau qua cửa sẽ tiếp tục từ một bước an toàn. Khi bị giết, bạn mất toàn bộ tiến độ của lượt đó và tỉnh dậy ở sân vào ngày đầu. Nhân vật vẫn nhớ giây phút bị bắt. Nếu bị bắt trong căn hộ mở đầu, bạn tỉnh lại trên sofa. Tên và cài đặt được giữ nguyên.
 
 [Ảnh sân trước](san-biet-thu.jpg) · [Phòng khách](phong-khach.jpg) · [Hành lang](hanh-lang.jpg) · [Phòng bà](phong-ba.jpg) · [Từ cửa sổ thư phòng](song-cua.jpg) · [Nhật ký](nhat-ky.jpg) · [Huyết ngọc](huyet-ngoc.jpg) · [Cảnh bị bắt và trùng sinh, có tiếng Việt](trung-sinh.mp4)
@@ -45,6 +47,9 @@ Lần đầu ghi danh sẽ bắt đầu phần truyện. Trình duyệt lưu tê
 | Bỏ qua mở đầu | Q | Bỏ qua |
 | Xem lại cuộc trò chuyện khi có lời nhắc | R | Nghe lại |
 | Định hướng trong Huyết Môn | R | Định hướng |
+| Đổi mục tiêu đang ở gần | T | Đổi mục tiêu |
+| Mở và đóng sổ tay, lật trang | J, A/D, ↑/↓ để cuộn | Biểu tượng quyển sách, chạm để lật, vuốt để cuộn |
+| Gõ tín hiệu khi được nhắc | 1 ngắn, 2 dài | Ngắn, Dài |
 | Xoay vật chứng | F rồi di chuột hoặc dùng phím mũi tên | Xem gần rồi vuốt |
 | Chạy trong Huyết Môn | Giữ Shift | Chạy, tự chạy khi bị truy đuổi |
 | Tạm dừng ở đại sảnh hoặc Huyết Môn | Esc hoặc P | Nút tạm dừng |
@@ -67,7 +72,7 @@ Bản ngoại tuyến nằm ở `frontend/dist/Quy-Xa.html`. Có thể tạo ri�
 | Lệnh | Phạm vi |
 |---|---|
 | `npm --prefix frontend run typecheck` | Kiểm tra kiểu TypeScript trong `src` |
-| `npm --prefix frontend test` | Kiểm tra kiểu, va chạm, năm ngày, trùng sinh, các mốc thoại và kiểm thử Go với bộ phát hiện race |
+| `npm --prefix frontend test` | Kiểm tra kiểu, va chạm, năm ngày, bốn kết thúc, trùng sinh, các mốc thoại và kiểm thử Go với bộ phát hiện race |
 | `npm --prefix frontend run test:load -- -clients 128 -duration 10s` | Đo độ trễ xác nhận lệnh qua WebSocket trên máy cục bộ |
 
 Kiểm thử trình duyệt chạy tạm bên ngoài dự án. Khi sửa luồng chơi, kiểm tra ghi danh, chạy thoát và trùng sinh trên sofa, lên xe, cúi tránh, gõ cửa, vào sảnh, nghe lời thoại, di chuyển trên cầu thang, qua cửa, bị bắt khi bật đèn trong gió và trở lại sân ngày một. Chơi tới xe và kiểm tra lần về sảnh. Dùng hai cửa sổ trình duyệt để kiểm tra chuyển động của người khác. Mở bản HTML qua `file:` để thử chế độ ngoại tuyến.

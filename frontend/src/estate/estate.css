@@ -55,3 +55,62 @@ body:not(.mobile) #estateSprint,body:not(.mobile) #estateAct b,.mobile #estate k
   opacity:clamp(0,calc(var(--lid)*4.3),1)
 }
 
+
+/* A field notebook, legible in portrait and in a short landscape viewport. */
+#casebook{position:absolute;inset:0;display:grid;place-items:center;background:#06090bd9;pointer-events:auto;z-index:4;text-shadow:none}
+#casebook article{display:flex;flex-direction:column;position:relative;width:min(92%,650px);height:min(91%,706px);padding:clamp(10px,3.7vh,32px) clamp(18px,4vw,48px) 9px;color:#2e251f;box-shadow:0 14px 70px #000,inset 0 0 45px #70451d40;border-left:8px solid #5c2019;outline:1px solid #bc965e;outline-offset:-6px;background:repeating-linear-gradient(91deg,#77290504 0 1px,transparent 1px 4px),radial-gradient(ellipse at 73% 24%,#f6eacf,#d7c198 99%)}
+#casebook header,#casebook footer{display:flex;justify-content:space-between;align-items:center;gap:5px;flex-shrink:0}
+#casebook small,#estateEnding{font:600 clamp(13px,1.4vw,17px) var(--title);letter-spacing:.16em;text-transform:uppercase;color:#7e291c}
+#casebook h2{margin:0 0 .4em;font:600 clamp(26px,4.8vh,45px)/1.1 var(--title);text-transform:uppercase;letter-spacing:.035em}
+#casebook button{font-size:13px;color:#57231c}
+#casebook button:hover{color:#c13120}
+#casebook kbd{color:#51281f;background:#fcf5df55;border-color:#713c2b66}
+#casebook #caseCounter{color:#54291f;font:600 15px var(--title)}
+#caseLines{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;border-block:1px solid #74492e70;scrollbar-color:#9b7351 transparent;scrollbar-width:thin}
+#caseLines *{touch-action:pan-y}
+#caseLines div{padding:.86em .62em .86em 0;font-size:clamp(13px,1.77vh,16px);line-height:1.53;border-bottom:1px solid #975e3930;text-wrap:pretty}
+#caseLines div:last-child{border:none}
+#caseLines strong{display:block;font-weight:600;margin-bottom:.14em}
+#caseLines .underlined strong{color:#87281d}
+#caseLines .underlined strong:before{content:'◆';margin-right:.63em;font-size:.77em}
+#estateWarning{position:absolute;bottom:36%;left:50%;transform:translateX(-50%);width:max-content;max-width:min(78%,660px);text-align:center;font-size:14px;font-weight:600;line-height:1.46;color:#ffd7a6;padding:6px 23px;background:linear-gradient(90deg,transparent,#180705e8 10% 90%,transparent)}
+#estateWarning:empty,#estate[data-examining=true] :is(#estateJournal,#estateOther,#estateWarning),#estate[data-over=true] :is(#estateWarning,#estateClock,#estateOther){display:none}
+#estate[data-danger=true] #estateWarning{color:#ffad91}
+#estateOther{color:#ffdbb0;font-size:12px;min-height:30px!important;background:#130b0880;padding:3px 9px}
+#estateEnding{color:#f8d0a3;letter-spacing:.22em}
+#estate[data-end=hidden] #estateName{color:#eaddad}
+#estate[data-end=false] #estateName{color:#84c0cb}
+#estate[data-cut=true] .estate-bottom{bottom:5%;gap:4px}
+#estate[data-cut=true] #estateName{font-size:17px;letter-spacing:.11em}
+#estate[data-end] .estate-bottom{width:min(88%,684px);bottom:50%;translate:-50% 50%}
+#estate[data-end] #estateWords{background:none}
+#estate[data-end] #estateAct{min-width:180px;border-color:#c39966;background:#120d09bb}
+@media(max-width:760px),(max-height:530px){
+ #estateJournal span{display:none}
+ #estateWarning{font-size:12px;bottom:auto;top:36%;max-width:74%;padding:3px 12px}
+ #estateWarning:not(:empty)~#estateCue{display:none}
+ .estate-keys{gap:10px}
+ #estate[data-over=true] .estate-bottom{gap:8px}
+ #casebook article{height:95%}
+ #casebook footer button,#casebook header button{font-size:12px}
+}
+@media(max-width:500px){
+ #estateLook span{font-size:11px}#estatePlace{font-size:17px;max-width:144px}
+ #estateWarning{top:29%;max-width:86%}
+ #estateOther{font-size:11px}
+}
+
+#estate[data-over=true] #estateMark{display:none}
+
+#estate[data-sending=true] :is(#estateAct,#estateOther,#estateMark,#estateTouch,#estateGuide,.storyDot){display:none}
+#estateTaps{display:flex;gap:12px;margin:15px auto}
+#estateTaps button{min-width:102px;background:#160f0cde;border:1px solid #cda977;padding:7px 14px;color:#fed3a1}
+#estateTaps button:active{background:#58221b}
+#estate[data-sending=true] #estateWarning{font:600 clamp(19px,2vw,30px) var(--title)}
+.mobile #estate[data-over=false][data-sending=true] .estate-bottom{left:50%;right:auto;translate:-50% 0;width:92%}
+@media(max-height:650px){
+ #estateWarning{bottom:auto;top:34%;max-width:76%}
+ #estate[data-sending=true] #estateWarning{top:26%;width:max-content}
+ #estateTaps{margin:4px auto}
+ #estate[data-sending=true] #estateCue,#estateWarning:not(:empty)~#estateCue{display:none}
+}

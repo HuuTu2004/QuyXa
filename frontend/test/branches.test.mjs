@@ -74,7 +74,7 @@ function walk(s,id){
     if(id==='landing'&&s.branch.loop)return
     if(s.act==='grab'&&id==='sill')return
     const d=Math.hypot(target.x-p.x,target.z-p.z)
-    if(p.level===target.level&&d<target.range*.79&&Math.abs(elevation(p)-target.level*rise)<.6){
+    if((id!=='bolt'||p.x>2.06)&&p.level===target.level&&d<target.range*.79&&Math.abs(elevation(p)-target.level*rise)<.6){
       use(s,id)
       assert.ok(!s.fatal,s.failure)
       return
@@ -102,7 +102,7 @@ test('a second survivor can be led upstairs with the bell code, earring thread a
   advance(s,4)
   path('friend','sill','bind')
   s=load('thread',ok=>{broughtHome=ok})
-  path('letter')
+  path('letter','short','short','long')
   advance(s,13)
   assert.ok(s.rescued)
   path('flask','rest','pendant','sill','rest')
@@ -152,7 +152,8 @@ test('the stolen shoe key leads into a repeating upstairs hall and the reversed 
   assert.ok(s.access.gate)
   walk(s,'landing')
   assert.ok(s.branch.loop)
-  const first=s.warning.includes('Trăng trước')?'moon':'sun'
+  assert.match(s.warning,/Dấu sáp/)
+  const first=s.warning.includes('Mặt trời → Trăng')?'moon':'sun'
   const second=first==='moon'?'sun':'moon'
   walk(s,second)
   assert.ok(s.branch.loop)
@@ -179,4 +180,141 @@ test('forcing meat after refusal marks the player for a night hunt that can be b
   const resumed=load('marked')
   advance(resumed,1)
   assert.ok(!resumed.branch.hunt)
+})
+
+test('the kitchen double can be avoided, but approaching the standing elder starts a lethal pursuit',()=>{
+  const s=resume('twin','plain',0,-3.31,.11)
+  const double=s.targets().find(t=>t.id==='double')
+  assert.ok(double)
+  Object.assign(s.p,{x:double.x,z:double.z+.44})
+  advance(s,.4)
+  assert.ok(s.branch.hunt)
+  advance(s,5.2)
+  assert.ok(s.fatal)
+})
+
+test('watching the corridor holds the shade still, turning advances her, backing through the doorway shuts her out',()=>{
+  const s=resume('watcher','window',1,.33,-4)
+  advance(s,3)
+  const far=s.branch.watcher
+  assert.ok(far< -10)
+  advance(s,2)
+  assert.equal(s.branch.watcher,far)
+  s.p.yaw=Math.PI
+  advance(s,.5)
+  assert.ok(s.branch.watcher>far)
+  s.p.x=2.82
+  advance(s,.3)
+  assert.ok(s.access.shut)
+  assert.equal(s.branch.watcher,undefined)
+})
+
+test('the dead passenger and a false bell interrupt the second vigil, only the stop at B makes it safe',()=>{
+  const s=resume('lure','switch',1,-1,-.79)
+  use(s,'light')
+  walk(s,'door')
+  advance(s,3.8)
+  assert.equal(s.act,'listen')
+  assert.match(s.voice?.speaker??'',/ngoài cửa/)
+  assert.match(s.warning,/dài.*ngắn/)
+  use(s,'door')
+  assert.ok(s.fatal)
+})
+
+test('attention changes the environment, inherits the same clues on reload and resets on rebirth',()=>{
+  const s=resume('noise','window',1,5,-4)
+  for(let i=0;i<4;i++){
+    use(s,'candle')
+    use(s,'candle')
+    advance(s,.15)
+    if(i===0)assert.match(s.branch.sign,/đèn/i)
+    if(i===1)assert.match(s.branch.sign,/bước/i)
+    if(i===2)assert.match(s.branch.sign,/tìm/i)
+  }
+  assert.ok(s.branch.hunt)
+  advance(s,6)
+  assert.ok(s.fatal)
+  advance(s,9)
+  assert.equal(s.branch.attention,0)
+  assert.equal(s.cycle,1)
+})
+
+test('one incorrect reply can be corrected, repeating it snaps the thread and keeps the ordinary way out',()=>{
+  const name='reply'
+  const ready=()=>{
+    storage.set('qx-estate-v1:'+name,JSON.stringify({act:'signal',p:{level:2,x:4.9,z:8.51,yaw:0,pitch:0},found:['bell','thread','cookReal','bind']}))
+    const s=load(name)
+    use(s,'letter')
+    assert.ok(s.branch.sending)
+    for(const id of ['long','short','short'])use(s,id)
+    assert.match(s.warning,/lần cuối/)
+    return s
+  }
+  const saved=ready()
+  for(const id of ['short','short','long'])use(saved,id)
+  advance(saved,13)
+  assert.ok(saved.rescued)
+  const missed=ready()
+  for(const id of ['long','long','long'])use(missed,id)
+  advance(missed,13)
+  assert.equal(missed.act,'water')
+  assert.ok(!missed.rescued)
+})
+test('the voice at the threshold wants the last water, a mistake leaves a short window to actually help',()=>{
+  for(const help of [true,false]){
+    const s=resume('voice','drink',2,4.6,4.98)
+    advance(s,4)
+    assert.match(s.voice?.speaker??'',/ngoài cửa/)
+    use(s,'spill')
+    assert.match(s.warning,/bà/i)
+    if(help)use(s,'rest')
+    advance(s,24)
+    if(help)assert.equal(s.act,'watch')
+    else assert.equal(s.ending,'bad')
+  }
+})
+test('the same wax trail survives a reload, three failed readings of it are fatal',()=>{
+  const s=resume('badSeal','dinner',0,2.95,8.23)
+  use(s,'key')
+  const other=load('badSeal')
+  for(const game of [s,other]){
+    use(game,'iron')
+    walk(game,'landing')
+  }
+  assert.equal(s.warning,other.warning)
+  const wrong=s.warning.includes('Mặt trời → Trăng')?'sun':'moon'
+  for(let i=0;i<3;i++)use(s,wrong)
+  assert.match(s.failure,/ba vòng/)
+  assert.equal(load('badSeal').act,'welcome')
+})
+test('once spotted the watcher still catches a player who walks into her at the end of the hall',()=>{
+  const s=resume('cross','window',1,0,-4)
+  const z=s.branch.watcher
+  assert.ok(z< -20)
+  s.p.z=z+.4
+  advance(s,.2)
+  assert.ok(s.fatal)
+})
+test('neglect while away cuts back to the sickbed and debt follows the player to the next task',()=>{
+  for(const [name,act,x,z,total,next] of [
+    ['missed-towel','towel',-5.48,.46,150,'cloth'],
+    ['missed-rice','cook',-4.95,1.34,180,'beef']
+  ]){
+    const s=resume(name,act,0,x,z)
+    advance(s,total-12)
+    use(s,next)
+    advance(s,14)
+    assert.equal(s.ending,'bad')
+    assert.equal(s.p.level,1)
+    assert.equal(load(name).cycle,1)
+  }
+})
+test('voices in the dark come from the correct side of the room',()=>{
+  const s=resume('spatial','drink',2,4.68,5.12)
+  advance(s,4)
+  assert.equal(s.voiceSource?.z,s.targets().find(t=>t.id==='spill').z)
+  const k=resume('spatial-twin','plain',0,-3,.11)
+  assert.equal(k.voiceSource?.x,-3.09)
+  const m=resume('spatial-mirror','evidence',0,4.43,.64)
+  assert.equal(m.voiceSource?.x,m.targets().find(t=>t.id==='cookFalse').x)
 })

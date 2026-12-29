@@ -138,8 +138,22 @@ test('the food trip and rescue use both flights, the same jade and a physical pu
   }
 })
 
-test('the partner can leave the study and wait for the player at the coach',()=>{
+test('the living cook walks from the kitchen to her side of the mirror during the search',()=>{
+  for(const seed of [0,2]){
+    const {s,cast,run,use}=rehearsal('feed',1,-4.3,-5.55)
+    s.branch.seed=seed
+    run(1.6)
+    use('elder')
+    run(7)
+    const real=s.targets().find(t=>t.id==='cookReal')
+    assert.ok(near(cast.actors[0],real,.31))
+  }
+})
+
+for(const rescued of [false,true])test('survivors reach the amber coach '+(rescued?'with Ấu Bình':'without Ấu Bình'),()=>{
   const {s,cast,run,use}=rehearsal('offer',2,4.53,4.15)
+  s.branch.seed=rescued?1:0
+  if(rescued)s.found.add('bind')
   run(1)
   use('rest')
   const go=(id,speed,bodies)=>{
@@ -153,10 +167,12 @@ test('the partner can leave the study and wait for the player at the coach',()=>
   use('pendant')
   run(16,(c,b)=>{
     assert.ok(!s.fatal,s.failure)
-    assert.equal(c.actors.filter(a=>a.alive).length,1)
+    assert.equal(c.actors.filter(a=>a.alive).length,rescued?2:1)
     go('bus',3.55,b)
   })
-  assert.ok(near(cast.friend,{level:0,x:.42,z:22.94},.31))
+  const bus=s.targets().find(t=>t.id==='bus')
+  assert.ok(near(cast.friend,{level:0,x:Math.sign(bus.x)*1.11,z:23.28},.31))
+  if(rescued)assert.ok(near(cast.actors[0],bus,1.8))
 })
 
 test('spoken hints yield to story lines and cannot skip a task or repeat on demand',()=>{
@@ -185,3 +201,8 @@ test('a door waits for a passing companion, then opens fully',async()=>{
   assert.equal(hinge.rotation.y,Math.PI/2)
 })
 
+test('resuming near the final night leaves a single amulet hanging at the window',()=>{
+  const {cast,run}=rehearsal('offer',2,4.46,4.85)
+  run(1)
+  assert.equal(cast.jade,false)
+})

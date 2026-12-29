@@ -9,6 +9,7 @@ import {objects} from './objects.ts'
 import {bearing} from '../audio/spatial.ts'
 import {Crew,names} from './crew.ts'
 import type {Walker} from './walking.ts'
+import {apparitions} from './apparitions.ts'
 import {people} from './people.ts'
 import {palette} from './materials.ts'
 import {rise,elevation,inStudy,rooms,shutterZ,lastDoor} from './layout.ts'
@@ -19,6 +20,7 @@ export function buildWorld(scene:T.Scene,camera:T.PerspectiveCamera,footstep:(a:
   const crew=new Crew()
   const m=palette(),props={...tableware(m),...heirlooms(m)}
   const h=house(scene,m),gardenView=garden(scene,m),things=objects(scene,m,props)
+  const haunting=apparitions(scene,m)
   const cast=people(scene,camera,m,props,crew)
   const solids:Body[]=[]
   const {group,rod,floor}=kit(scene)
@@ -47,14 +49,16 @@ export function buildWorld(scene:T.Scene,camera:T.PerspectiveCamera,footstep:(a:
     const slow=first?1:1-Math.exp(-dt*2.84),snap=first?1:1-Math.exp(-dt*9.68)
     const nightTarget=s.night?1:act==='towel'||act==='care'||act==='second'?.57:s.day>1?.41:0
     night=lerp(night,nightTarget,slow)
-    const off=(s.dark&&!(p.level===2&&inStudy(p.x,p.z)))||s.closed||p.level===2&&!inStudy(p.x,p.z)
+    const off=s.branch.loop||s.branch.dim||(s.dark&&!(p.level===2&&inStudy(p.x,p.z)))||s.closed||p.level===2&&!inStudy(p.x,p.z)
     light=lerp(light,off?0:1,snap)
     const flash=reduced?0:s.flash
-    const scare=s.fatal||act==='grab'
+    const scare=s.fatal||!!s.branch.hunt||s.ending==='bad'||act==='grab'
     const shudder=reduced?0:s.shake
     const visible=y<rise-.05||p.level===0||p.level===2&&inStudy(p.x,p.z)
     gardenView.yard.visible=visible&&p.z>2.63&&(s.access.front||act==='welcome'||p.level===2||act==='evidence')
-    gardenView.coach.visible=visible&&s.day===5
+    gardenView.decoy.visible=gardenView.coach.visible=visible&&s.day===5
+    gardenView.coach.position.x=1.62*s.branch.busSide
+    gardenView.decoy.position.x=-gardenView.coach.position.x
     gardenView.drizzle.visible=gardenView.yard.visible&&s.storm
     gardenView.update(t,dt)
     h.shell.visible=p.level===0||p.z> -2.41&&p.level===1
@@ -70,7 +74,7 @@ export function buildWorld(scene:T.Scene,camera:T.PerspectiveCamera,footstep:(a:
     const guests=crew.actors.filter(a=>a.alive)
     swing(p,solids,h.entry,0,2.36,s.access.front?Math.PI/2:act==='evidence'?.86:0,snap,0,guests)
     for(const [i,d] of h.doors.entries()){
-      const open=i===0&&(!s.closed||s.admitting)||i===6&&s.access.lastRoom||i>0&&i<6&&(crew.atDoor(rooms[i])||p.level===1&&Math.abs(p.z-rooms[i])<(p.x>1.4?2.12:1.39)&&p.x>.18)
+      const open=i===0&&(!s.access.shut||s.admitting&&!s.branch.latched)||i===6&&s.access.lastRoom||i>0&&i<6&&(crew.atDoor(rooms[i])||p.level===1&&Math.abs(p.z-rooms[i])<(p.x>1.4?2.12:1.39)&&p.x>.18)
       swing(p,solids,d,1,1.45,open?0:Math.PI/2,snap,0,guests)
     }
     swing(p,solids,h.gate,1,2.32,s.access.gate?-1.574:0,snap,0,guests)
@@ -97,7 +101,7 @@ export function buildWorld(scene:T.Scene,camera:T.PerspectiveCamera,footstep:(a:
     things.victim.position.set(s.since('second')?4.65:5.41,rise+(s.since('second')?1.29:.763),lastDoor+(s.since('second')?0:1.04))
     things.victim.rotation.z=s.since('second')?1.56:0
     if(things.victim.visible&&s.since('second'))solids.push(person(1,4.65,lastDoor))
-    things.earring.visible=!s.since('second');things.ribbon.visible=!things.earring.visible
+    things.earring.visible=!s.since('second')&&!s.found.has('thread');things.ribbon.visible=s.since('second')
     things.food.visible=s.day===2&&s.since('cook')&&!s.since('taste')
     things.rice.visible=s.day===2&&s.since('cook')&&!s.since('feed')
     crew.update(s,dt,solids,footstep)
@@ -108,17 +112,21 @@ export function buildWorld(scene:T.Scene,camera:T.PerspectiveCamera,footstep:(a:
     things.jade.rotation.z=.08*Math.sin(t*1.37)
     things.jade.rotation.y=.25*Math.sin(t*1.6)
     things.supplies.visible=(s.since('safe')||crew.delivered)&&!s.since('drink')
-    things.cord.visible=act==='signal'||act==='loss'&&age<2.47
+    things.cord.visible=act==='signal'||act==='loss'&&!s.found.has('bind')&&age<2.47
     things.cord.position.y=1.96-(act==='loss'?step(age,0,2.16)*.65+step(age,2.07,2.47)*1.49:0)
+    if(act==='loss'&&s.found.has('bind'))things.cord.visible=age<2.17
+    things.cutlery.position.x=-3.951+(s.branch.dim?.17*step(Math.sin(t*4),-1,1):0)
     h.sky.color.lerpColors(daySky,nightSky,night)
     h.sky.intensity=lerp(p.z>10?2.43:1.88,off?.62:.85,night)+flash*1.69
     h.sky.groundColor.set(scare?0x9c1510:0x85858f)
+    if(s.branch.dim||s.branch.loop)h.sky.intensity*=.32
     h.sun.color.set(night>.76?0x97b5db:0xffdeb0)
     h.sun.intensity=lerp(p.z>10?2.24:1.47,.36,night)+flash*1.37
     h.bg.lerpColors(dayFog,nightFog,night).multiplyScalar(1+flash*2.5)
     h.fog.color.copy(h.bg)
     h.fog.density=lerp(.026,p.z>7?.041:.063,night)+(s.dark&&p.z<7?.015:0)
     m.pane.color.lerpColors(dayWindow,nightWindow,night).multiplyScalar(1+flash*2)
+    if(s.branch.dim||s.branch.loop)h.sun.intensity*=.24
     m.bulb.color.setHex(0xffd090).multiplyScalar(.048+light)
     m.haze.opacity=.024+light*.43+flash*.14
     m.pool.opacity=(.028+.39*light)+(s.closed?.23:0)
@@ -133,10 +141,13 @@ export function buildWorld(scene:T.Scene,camera:T.PerspectiveCamera,footstep:(a:
     h.fill.position.y-=.247
     h.fill.color.set(scare?0xff673d:off?0x9ebbdf:0xffdfbc)
     h.fill.intensity=scare?1.76:off?1.09:1.07
+    haunting(s,reduced?0:t)
     cast(s,reduced?0:t,dt,stride)
     first=false
   }
   function voicePan(s:Story){
+    const source=s.voiceSource
+    if(source)return .73*bearing(s.p,source).pan
     const a=crew.actors[names.indexOf(s.voice?.speaker??'')]
     if(!a?.alive||a.level!==s.p.level)return 0
     return .48*bearing(s.p,a).pan

@@ -5,6 +5,7 @@ import {batch, glow, sides} from './geometry.ts'
 
 const {PI}=Math
 export function cabin(scene:T.Scene,m:BusMaterials) {
+  const passengers:ReturnType<typeof actor>[]=[]
   const b=batch(scene), {add,box,ball,rod,plane,pipe,finish}=b
   const steel=m.metal, body=0x68766e
   box([0,-.063,1.836],[2.82,.126,8.15],steel,0x343733)
@@ -75,6 +76,7 @@ export function cabin(scene:T.Scene,m:BusMaterials) {
       if([0,1,2,4,5,7].includes(variant)){
         const id=[0,1,2,4,5,7].indexOf(variant)
         const person=actor(id,true)
+        passengers[id]=person
         person.model.position.set(x+(id%2?.048:-.065),0,z-.129)
         sit(person,.53)
         person.neck.rotation.x=-.15
@@ -107,4 +109,5 @@ export function cabin(scene:T.Scene,m:BusMaterials) {
     glow(scene,m.glow,[0,2.081,z],0x65fff3,1.54,.215)
   }
   finish()
+  return passengers
 }

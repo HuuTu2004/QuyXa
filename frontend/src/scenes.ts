@@ -45,6 +45,10 @@ export const scenes = {
     title: 'Huyết Môn I · Khu biệt thự không người', touch: 'estateTouch', captureMouse: true,
     load: () => import('./estate/scene.ts')
   },
+  reunited: {
+    title: 'Trở về Quỷ Xá', touch: 'hallTouch', captureMouse: false,
+    load: async () => ({createScene: (await import('./lobby/hall.ts')).returnTogether})
+  },
   returned: {
     title: 'Trở về Quỷ Xá', touch: 'hallTouch', captureMouse: false,
     load: async () => ({createScene: (await import('./lobby/hall.ts')).returnToHall})

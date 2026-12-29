@@ -157,7 +157,7 @@ export class Crew {
       case 'wait':
         if(age<4.83)return walk(upper(3.88,4.27),spots.rest,'push',1.57)
         return walk(upper(4.04,3.32),s.feeding?spots.pendant:spots.sill,s.feeding?'wave':'guard',2.68)
-      case 'escape':case 'aboard':return walk(exit,p,'wave',5.78)
+      case 'escape':case 'aboard':return walk(ground(1.11*s.branch.busSide,23.28),p,'wave',5.78)
     }
   }
 
@@ -186,7 +186,13 @@ private guest(s:Story,a:Walker):Direction|undefined{
       if(s.since('window'))return walk(bedroom[i],i===bob?bedroom[cook]:spots.door,'idle',2.69)
       return walk(meal[i],age>2.78?foot:meal[crewcut],age>2.78?'worry':'idle')
     }
+    if(i===cook&&s.rescued){
+      if(s.chasing||s.escaped)return after(.94,age,walk(ground(.26*s.branch.busSide,23.26),p,'call',5.64))
+      if(s.day===5)return walk(upper(5.81,3.73),spots.sill,'guard',2.28)
+      return walk(upper(5.81,5.93),spots.rest,act==='water'?'down':'worry',1.87)
+    }
     if(i===earrings||s.since('ascent'))return
+    if(i===cook&&s.doubles)return walk(ground(s.branch.cookX(true),-.54),p,'worry',3.71)
     if(act==='shutter'||act==='missing'){
       return walk(i===bob&&act==='shutter'?middle(.86,-27.38):aroundG[i],spots.body,i===bob?'worry':i===glasses?'look':'idle',2.53)
     }
@@ -238,7 +244,7 @@ private guest(s:Story,a:Walker):Direction|undefined{
       this.lastAlarm=''
       this.mealServed=s.since('care')
       this.supplies=s.since('safe')?'waiting':act==='carry'?'back':'out'
-      if(act==='safe')this.hanging=1
+      if(s.since('safe'))this.hanging=1
     }
     const changed=this.act!==act
     const cut=fresh||changed&&['towel','shutter','voices','water','arrival'].includes(act)&&s.blackout>.8
@@ -283,7 +289,7 @@ private guest(s:Story,a:Walker):Direction|undefined{
     for(const a of roles){
       if(!a.alive||a.level!==p.level||distance(p,a)>2.1)continue
       // Never pin the player under an ally during forced walking.
-      if(s.trapped||s.escaped)continue
+      if(s.trapped||s.ending||s.chasing||s.branch.hunt)continue
       solids.push(person(a.level,a.x,a.z))
     }
     if(this.luggage&&!this.walkingOut)solids.push(person(0,suitcase.x,suitcase.z))

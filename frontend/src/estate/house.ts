@@ -125,7 +125,7 @@ export function house(scene:T.Scene,m:Palette){
     wall(shell,s*7.59,3,14,pi/2)
     wall(shell,s*4.46,10,6.49)
     windowAt(shell,s*7.44,6.2,-s*pi/2,false)
-    windowAt(shell,s*4.5,-3.84,0,false)
+    if(s<0)windowAt(shell,s*4.5,-3.84,0,false)
     fixture(shell,s*4.5,1.19)
   }
   fixture(shell,0,8.06)

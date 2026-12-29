@@ -14,6 +14,8 @@
 
 ## Cách đọc bản thiết kế
 
+Kịch bản dưới đây giữ tuyến kết thường. Xem [năm ngày và bốn kết thúc trong bản chơi](huyet-mon-01-phan-nhanh.md) để đối chiếu các nhánh riêng của game, gồm việc cứu Ấu Bình, lên nhầm xe và bỏ lỡ tiếng chuông cầu cứu.
+
 **Bản 3D đang chạy** rút gọn các cảnh điều tra, thời gian chờ và đoạn đối thoại sau chuyến về. Các mục dưới đây là kịch bản đích cho từng cảnh, kể cả ý tưởng chưa dựng như sổ suy luận riêng. Các thời lượng là dự kiến. [Hệ thống](system.md) ghi lại luồng, mốc thời gian và tính năng đã triển khai.
 
 **Trùng sinh** là cơ chế bổ sung theo yêu cầu cho game. Sau cú tóm chí mạng, nhân vật ngã xuống, cố gỡ tay quỷ, bị cắn xé rồi lịm đi. Tiếng hít vào và hình ảnh sân trước xuất hiện cùng câu “Sao mình lại ở đây… Mình đã chết rồi mà?”. Một ký ức ngắn gợi lại nguyên nhân. Lần được Thừa Phong cứu ở cảnh 14 vẫn diễn ra đúng mạch truyện.

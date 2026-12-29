@@ -114,7 +114,6 @@ export function dressRooms(ground:T.Group,rooms:T.Group,attic:T.Group,m:Palette)
   vase(ground,3.498,.826,9.52,1.02)
   vase(ground,4.2,.859,2.806,1.127)
   lamp(rooms,-3.82,.857,-7.072)
-  lamp(rooms,4.93,.857,-5.539)
   lamp(attic,-1.994,.837,-18.709)
   for(let j=0;j<4;j++)bottle(rooms,-4.41+.072*j,.863,-6.762+(j%2)*.12,.141+r()*.084,j)
   for(let i=0;i<2;i++){

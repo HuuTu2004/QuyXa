@@ -1,3 +1,4 @@
+import {Pursuit} from './pursuit.ts'
 import type {Story,Act,Spot} from './story.ts'
 
 export const outcomes={
@@ -16,15 +17,95 @@ function careLimit(act:Act){
     default:return 0
   }
 }
-export interface RecordOfCare {elapsed:number;seed:number}
+export interface RecordOfCare {elapsed:number;seed:number;attention:number}
 
 type Add=(id:Spot,verb:string,optional?:boolean)=>void
 
 export class Branches {
+  private called=false
+  kitchen(s:Story){return s.act==='plain'&&!s.found.has('double')&&!this.hunt}
+  watcher?:number
+  private observed=false
+  private seen=false
+  private watched=false
+  private corridor(s:Story,dt:number){
+    const {p}=s
+    if(p.level!==1||p.x< -1.6||p.z>-.1){this.watcher=undefined;return}
+    if(p.x>2.45){
+      if(this.watcher!==undefined&&this.observed){
+        this.watched=true;s.noise('bang','door')
+        if(Math.abs(p.z+4)<1.87)this.latched=1.46
+        if(!s.voice)s.echo('close')
+      }
+      this.watcher=undefined;return
+    }
+    if(this.watched||p.x>1.32)return
+    if(this.watcher===undefined){
+      if(p.z< -15.3)return
+      this.watcher=-28.66+(this.seed%5)
+      this.seen=false
+    }
+    const dx=-p.x,dz=this.watcher-p.z,distance=Math.hypot(dx,dz)
+    const looking=(-Math.sin(p.yaw)*dx-Math.cos(p.yaw)*dz)*Math.cos(p.pitch)>distance*.65
+    if(looking&&!this.seen){
+      this.observed=this.seen=true
+      s.noise('sigh','shutter','Một người đứng giữa hành lang. Váy đỏ kéo lê trên thảm.')
+    }else if(!looking&&this.seen){
+      this.seen=false
+      this.watcher+=Math.min(distance,5.5+this.attention*.028)
+      this.disturb(6);s.noise('cut','door','Tiếng kéo lê đã gần hơn.')
+    }
+    if(!looking&&this.attention>80)this.watcher+=dt*1.19
+    if(Math.abs(this.watcher-p.z)<1.02)s.die('Người đàn bà chỉ bước khi bạn rời mắt.','watcherMemory')
+  }
+  attention=0
+  private alarm=0
+  private nextOmen=12
+  private blackoutSeen=false
+  get sign(){
+    const a=this.attention
+    return a>=100?'Nó đang săn mình.':a>80?'Nó đang tìm từng phòng.':a>60?'Có tiếng bước chân theo sau.':
+      a>40?'Có ai vừa gọi tên mình.':a>20?'Ánh đèn chập chờn.':'Chỉ nghe tiếng gió.'
+  }
+  get dim(){return this.alarm>0&&this.attention>20}
+  get silhouette(){return this.alarm>0&&this.attention>40}
+  private omens(s:Story,dt:number){
+    this.alarm=Math.max(0,this.alarm-dt)
+    if(s.doubles&&!this.blackoutSeen&&s.p.level===0){
+      this.blackoutSeen=true;s.blackout=.92
+      s.noise('bang','mirror','Mất điện. Có hai giọng giống hệt nhau ở phòng ăn.')
+      s.echo('double')
+    }
+    if(s.time<this.nextOmen||s.voice||s.danger||s.closed||s.since('ascent')||!s.storm)return
+    this.nextOmen=s.time+8+(this.seed%9)+Math.random()*5
+    this.alarm=1.85
+    if(this.attention>80){
+      s.noise('door','door',this.sign)
+      this.disturb(7)
+    }else if(this.attention>60)s.noise('knock','iron',this.sign)
+    else if(this.attention>40){
+      s.noise('sigh','door',this.sign)
+      if(s.day===2)s.echo('watched')
+    }else if(this.attention>20)s.noise('latch','light',this.sign)
+    else s.noise('drop','ceiling','Một giọt nước rơi. Rồi thêm một giọt.')
+  }
+  hunt?:Pursuit
+  latched=0
+  disturb(amount:number){this.attention=Math.min(100,Math.max(0,this.attention+amount))}
+  sprint(s:Story,metres:number){
+    if((s.act==='window'||s.act==='switch')&&!this.danger)this.disturb(metres*1.25)
+  }
+  private pursuit(s:Story){
+    if(this.hunt)return
+    this.attention=100;this.hunt=new Pursuit();this.watcher=undefined
+    s.noise('attack','door','Có tiếng chân thứ hai, trùng khít từng bước.')
+    s.echo('running')
+  }
   unlocked=false
   loop=false
   private firstSeal=false
   mistakes=0
+  get pressed(){return this.firstSeal?(this.moonFirst?'moon':'sun'):undefined}
   private get moonFirst(){return !!(this.seed&4)}
   private canUnlock(s:Story){
     return !s.found.has('landing')&&(s.act==='bed'||s.act==='dinner'||s.day===2&&!s.since('second'))
@@ -42,17 +123,45 @@ export class Branches {
   awake=0
   intruder=0
   get lids(){return this.intruder>10?1:Math.min(.71,Math.max(0,(this.awake-29)/31))}
-  get danger(){return this.unlocked||this.flame>0||this.intruder>0}
+  get danger(){return !!this.hunt||this.unlocked||this.flame>0||this.intruder>0}
   private sleep(s:Story){
-    this.intruder=11.5;this.awake=0;s.blackout=1.57;s.noise('door','door')
-    Object.assign(s.p,{level:1,x:4.53,z:-4.01,yaw:-2.21,pitch:-.41})
+    this.disturb(24);this.intruder=11.5;this.awake=0;s.blackout=1.57;s.noise('door','door')
+    Object.assign(s.p,{level:1,x:4.53,z:-4.01,yaw:-2.79,pitch:-.34})
+  }
+  sending=false
+  private taps=''
+  private retry=false
+  tap(s:Story,id:'short'|'long'){
+    s.noise(id,'letter')
+    this.taps+=id==='short'?'•':'━'
+    if(this.taps.length<3)return false
+    if(this.taps!=='••━'){
+      if(!this.retry){
+        this.retry=true;this.taps='';s.echo('miss')
+        return false
+      }
+      s.found.delete('bind')
+    }
+    this.sending=false
+    return true
   }
   targets(s:Story,add:Add){
+    if(this.sending){
+      add('short','Gõ ngắn');add('long','Gõ dài')
+      return true
+    }
+    if(this.hunt){
+      add('bolt',s.p.x>2.06?'Cài chốt phòng A':'Lách hẳn vào phòng A')
+      return true
+    }
     if(this.loop){
       add('sun','Ấn dấu mặt trời');add('moon','Ấn dấu trăng khuyết')
       return true
     }
     if(this.unlocked){add('landing','Bước vào hành lang');return true}
+    if(s.act==='drink'&&s.age>3.65&&!s.found.has('spill'))add('spill','Đưa nước qua khe cửa',true)
+    if(this.kitchen(s))add('double','Gọi bà bên bếp',true)
+    if(s.act==='plain'&&!s.found.has('force'))add('force','Ép bà ăn thêm thịt',true)
     if(this.canUnlock(s)){
       if(!s.found.has('key'))add('key','Nhặt chìa khóa trong gót giày',true)
       else add('iron','Mở khóa · lên lầu ban ngày',true)
@@ -72,13 +181,31 @@ export class Branches {
   }
   use(s:Story,id:Spot){
     switch(id){
+      case 'spill':
+        this.elapsed=Math.max(this.elapsed,102)
+        s.found.add(id);s.noise('bang','sill','Một bàn tay hất văng chiếc cốc.')
+        s.echo('waterTrap');s.save();return true
+      case 'double':
+        s.found.add(id);this.pursuit(s);return true
+      case 'force':
+        s.found.add(id);this.disturb(68)
+        s.noise('cry','elder','Bà khóc. Một mùi tanh bám chặt lấy tay.')
+        s.echo('forced');s.echo('tears',true);s.save();return true
+      case 'bolt':
+        if(s.p.level!==1||s.p.x<=2.06||Math.abs(s.p.z+4)>1.88){
+          s.noise('latch',id,'Phải bước hẳn vào phòng mới gài được chốt.');return true
+        }
+        this.hunt=undefined;this.attention=28;this.latched=2.75
+        if(s.act==='switch')s.found.add('bolt')
+        s.noise('bang','bolt');s.echo('survive');s.save();return true
       case 'key':s.found.add(id);s.noise('latch',id);s.echo('key');s.save();return true
       case 'iron':
         if(!this.canUnlock(s)||!s.found.has('key'))return false
-        this.unlocked=true;s.noise('latch',id);s.echo('unlock');return true
+        this.disturb(28);this.unlocked=true;s.noise('latch',id);s.echo('unlock');return true
       case 'landing':this.resetLoop(s);return true
-      case 'sun':case 'moon':
-        if((id==='moon')===(this.moonFirst===this.firstSeal))this.resetLoop(s)
+      case 'sun':case 'moon':{
+        const expected=this.moonFirst!==this.firstSeal?'moon':'sun'
+        if(id!==expected)this.resetLoop(s)
         else if(!this.firstSeal){this.firstSeal=true;s.noise('latch',id,'Ổ khóa xoay nửa vòng.')}
         else{
           this.unlocked=this.loop=false
@@ -87,6 +214,7 @@ export class Branches {
           s.found.add('landing');s.save()
         }
         return true
+      }
       case 'nap':this.sleep(s);return true
       case 'cup':case 'basin':
         if(this.intruder)s.echo('clear')
@@ -97,7 +225,7 @@ export class Branches {
         if(this.flame){
           this.flame=0;s.noise('wind','candle','Hai cái bóng vừa nhập lại.');s.echo('blow')
         }else{
-          this.flame=5;s.noise('snap','candle','Lửa chuyển xanh.');s.echo('wick')
+          this.flame=5;this.disturb(32);s.noise('snap','candle','Lửa chuyển xanh.');s.echo('wick')
         }
         return true
       default:return false
@@ -107,25 +235,36 @@ export class Branches {
   get busSide(){return this.seed&1?1:-1}
   cookX(real:boolean){return !!(this.seed&2)===real?3:6}
   elapsed=0
-  snapshot():RecordOfCare{return {elapsed:this.elapsed,seed:this.seed}}
+  snapshot():RecordOfCare{return {elapsed:this.elapsed,seed:this.seed,attention:this.attention}}
   restore(data?:RecordOfCare){
     if(data&&Number.isInteger(data.seed))this.seed=data.seed
+    if(data&&Number.isFinite(data.attention))this.disturb(data.attention)
     this.elapsed=Number.isFinite(data?.elapsed)?Math.max(0,data!.elapsed):0
   }
   transition(act:Act){
+    this.observed=this.watched=false;this.watcher=undefined
     if(act!=='visit')this.awake=0
     if(!careLimit(act))this.elapsed=0
   }
   warning(s:Story){
+    if(this.sending)return (this.retry?'Cơ hội lần cuối':'Gõ ba tiếng')+'　'+[...this.taps.padEnd(3,'○')].join('　')
+    if(s.act==='listen'&&!s.quiet&&s.age>=2.61)
+      return 'Một dài, hai ngắn… '+(s.found.has('bell')?'Bà chưa bao giờ gõ như vậy.':'Tiếng chuông ở ngay ngoài cửa A.')
+    if(this.hunt)return s.p.level===1&&s.p.x>2.06&&Math.abs(s.p.z+4)<1.95?'Quay lại cài chốt ngay!':'Nó đang đuổi theo! Vào phòng A, tầng hai.'
+    if(this.latched)return 'Có thứ đang cào bên kia cánh cửa…'
     if(this.loop){
-      const order=this.firstSeal?(this.moonFirst?'Còn dấu mặt trời':'Còn dấu trăng khuyết'):
-        this.moonFirst?'Trăng trước, mặt trời sau':'Mặt trời trước, trăng sau'
+      const order=this.firstSeal?'Ổ khóa đã xoay nửa vòng':
+        'Dấu sáp trên chìa khóa　'+(this.moonFirst?'Mặt trời → Trăng':'Trăng → Mặt trời')
       return order+' · Vòng '+(this.mistakes+1)+' / 3'
     }
     if(this.unlocked)return 'Khóa sắt đã mở. Đi hết bậc thang phía sau cổng.'
     if(this.intruder)return 'Có người trên giường! Uống nước hoặc rửa mặt · '+Math.ceil(Math.min(10,this.intruder))+' s'
     if(!this.flame&&this.awake>=34&&!s.listening)return 'Mí mắt trĩu xuống. Uống nước hoặc vào buồng tắm rửa mặt.'
     if(this.flame)return 'Thổi tắt nến · '+Math.ceil(this.flame)+' s'
+    if(this.seen&&this.watcher!==undefined)return 'Đừng rời mắt. Lùi vào phòng A để cửa sập lại.'
+    if(s.act==='window'&&s.p.level===1&&s.p.x< -2&&s.p.z< -2&&!s.found.has('bell'))
+      return 'Ngón tay bà khẽ chạm chiếc chuông bên bình nước.'
+    if(s.doubles&&!s.found.has('mirror')&&s.p.level===0)return 'Hai Ấu Bình ở phòng ăn. Trong gương có mấy người?'
     if(s.doubles&&s.found.has('mirror'))return 'Trong gương chỉ có cô gái đứng bên '+(this.cookX(true)===3?'trái':'phải')+' khi nhìn về phía gương.'
     const limit=careLimit(s.act)
     if(!limit||this.elapsed<limit*.55)return ''
@@ -134,6 +273,12 @@ export class Branches {
     return (time<=25?'Bà đang lịm đi! ':'Chuông yếu dần · ')+task+' · '+time+' s'
   }
   update(s:Story,dt:number){
+    this.omens(s,dt)
+    this.latched=Math.max(0,this.latched-dt)
+    if(this.hunt){
+      if(this.hunt.caught(s.p,dt))s.die('Quỷ lần theo dấu chân. Cần chạy vào phòng A và cài chốt.','huntMemory')
+      return
+    }
     if(this.unlocked){
       const {p}=s
       if(this.loop){
@@ -152,6 +297,20 @@ export class Branches {
       if(!this.intruder)s.die('Bạn đã ngủ quên cạnh thứ nằm trên giường.','sleepMemory')
       return
     }
+    if(this.kitchen(s)&&s.p.level===0&&s.p.x< -1.46){
+      const distance=Math.hypot(s.p.x+3.09,s.p.z+2.18)
+      if(distance<5.7&&!this.called){this.called=true;s.echo('kitchen');s.noise('drop','double','Có người quay lưng lại bên bếp.')}
+      if(distance<1.04){this.use(s,'double');return}
+    }
+    if((s.act==='switch'&&s.found.has('force')&&!s.found.has('bolt'))||
+       this.attention>=100&&!s.closed&&!s.since('wind')){
+      this.pursuit(s);return
+    }
+    if(s.act==='listen'&&s.age>=2.61&&s.age-dt<2.61){
+      s.noise('falseBell','door')
+      s.echo(this.seed&16?'doorA':s.found.has('thread')?'doorB':'decoyBell')
+    }
+    if(s.act==='window'||s.act==='switch'&&(this.seed&8||this.attention>=41))this.corridor(s,dt)
     if(s.p.level===1&&s.p.x>2&&Math.abs(s.p.z+4)<2&&
       (s.act==='window'||s.act==='visit'&&!s.listening||s.act==='listen'&&s.quiet)){
       this.awake+=dt
@@ -159,6 +318,10 @@ export class Branches {
       if(this.awake>=52)this.sleep(s)
     }
     const limit=careLimit(s.act)
+    if(s.act==='drink'&&!s.found.has('spill')&&s.age>=3.65&&s.age-dt<3.65){
+      s.noise('falseBell','sill','Một dài, hai ngắn. Lần này tiếng gọi phát ra từ ngưỡng cửa.')
+      s.echo('beg')
+    }
     if(limit&&s.blackout<=0){
       this.elapsed+=dt
       const at=(t:number)=>this.elapsed>=t&&this.elapsed-dt<t

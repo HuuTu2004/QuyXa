@@ -82,22 +82,42 @@
       <div><div id="estateTime"></div><h2 id="estatePlace"></h2></div>
       <div class="estate-keys">
         <button data-do="KeyF" id="estateLook" hidden><kbd>F</kbd><span>Xem gần</span></button>
+        <button data-do="KeyJ" id="estateJournal" aria-label="Mở sổ tay"><kbd>J</kbd><b data-i="book"></b><span>Sổ tay</span></button>
         <button data-do="KeyR" id="estateHint"><kbd>R</kbd> Định hướng</button>
         <button data-do="hallMenu" aria-label="Tạm dừng"><b data-i="pause"></b></button>
       </div>
     </div>
     <div id="estateGuide" hidden><i></i><span></span></div>
+    <div id="estateWarning" role="status"></div>
     <div id="estateClock"></div>
     <div id="estateCue"></div>
     <div class="storyDot"></div>
     <div id="estateMark"></div>
     <div id="estateTouch"><button id="estateSprint" data-do="run">Chạy</button></div>
     <div class="estate-bottom" aria-live="polite">
+      <small id="estateEnding" hidden></small>
       <div id="estateName"></div>
       <p id="estateWords"></p>
+      <div id="estateTaps" hidden>
+        <button data-do="Digit1"><kbd>1</kbd> • Ngắn</button>
+        <button data-do="Digit2"><kbd>2</kbd> ━ Dài</button>
+      </div>
+      <button id="estateOther" data-do="KeyT" hidden><kbd>T</kbd>Đổi mục tiêu</button>
       <button id="estateAct" data-do="nextScene"><kbd>E</kbd><b data-i="hand"></b><span></span></button>
     </div>
     <div id="estateHelp"></div>
+    <div id="casebook" role="dialog" aria-label="Sổ tay" hidden>
+      <article>
+        <header><small id="caseNumber"></small><button data-do="KeyJ"><kbd>J</kbd> Đóng <b data-i="close"></b></button></header>
+        <h2 id="casePage"></h2>
+        <section id="caseLines"></section>
+        <footer>
+          <button data-do="KeyA"><kbd>A</kbd> Trang trước</button>
+          <span id="caseCounter"></span>
+          <button data-do="KeyD">Trang sau <kbd>D</kbd></button>
+        </footer>
+      </article>
+    </div>
   </section>
   <section id="prologue" aria-labelledby="sceneTitle" hidden>
     <div class="prologue-top">

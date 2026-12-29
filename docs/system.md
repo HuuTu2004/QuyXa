@@ -20,7 +20,12 @@ flowchart TD
   Estate --> Villa[Chăm bà và điều tra trong năm ngày]
   Villa -->|Bị bắt| Reborn[Ngã xuống và trùng sinh]
   Reborn --> Estate
-  Villa -->|Lên xe số 07| Returned[Trở về cùng Thừa Phong]
+  Villa -->|Xe 07| Returned[Trở về cùng Thừa Phong]
+  Villa -->|Cứu Ấu Bình rồi lên xe 07| Reunited[Ba người trở về]
+  Villa -->|Xe 70| FalseEnd[Ghế số bảy]
+  Villa -->|Bỏ bê bà| BadEnd[Chiếc chuông câm]
+  FalseEnd --> Estate
+  BadEnd --> Estate
 ```
 
 | Phạm vi | Bên giữ trạng thái | Khi rời cảnh |
@@ -29,7 +34,7 @@ flowchart TD
 | Mở đầu | [firstPerson.ts](../frontend/src/intro/firstPerson.ts) giữ địa điểm, diễn biến và đồng hồ. Bị bắt ở căn hộ sẽ tỉnh trên sofa | Dọn cả cảnh khi chuyển vào sảnh |
 | Người trong biệt thự | [Go](../backend/hub/room.go) cấp sảnh, vị trí xuất hiện, xử lý di chuyển và phát trạng thái | Mất kết nối sẽ giải phóng chỗ. Kết nối lại được cấp chỗ mới |
 | Hội thoại và Huyết Môn | [hall.ts](../frontend/src/lobby/hall.ts) giữ trạng thái riêng của người chơi | Chọn **Ở lại Quỷ Xá** để đi lại tự do. Khi đi qua cửa, dỡ sảnh và ngắt kết nối trực tuyến |
-| Thử thách năm ngày | [story.ts](../frontend/src/estate/story.ts) giữ cảnh, bằng chứng, vị trí, lượt sống và ký ức | Lưu cục bộ theo tên ở `qx-estate-v1:<tên>`. Bị bắt ghi lượt mới ngay. Lên được xe xóa lượt đã hoàn thành |
+| Thử thách năm ngày | [story.ts](../frontend/src/estate/story.ts) giữ cảnh, bằng chứng, vị trí, lượt sống và ký ức | Lưu cục bộ theo tên ở `qx-estate-v1:<tên>`. Bị bắt ghi lượt mới ngay. Xe 07 xóa lượt đã hoàn thành. Kết giả và kết xấu mở lượt mới. Bốn kết lưu riêng ở `qx-estate-v1:<tên>:endings` |
 
 Tên là nhãn hiển thị. Hệ thống hiện chưa có tài khoản hay lưu tiến độ trên máy chủ. Chế độ `file:` chơi một mình, không mở WebSocket. Bản chạy qua HTTP hoặc HTTPS kết nối `/ws` cùng host.
 
@@ -127,7 +132,7 @@ Trong [intro/bus](../frontend/src/intro/bus/), `stage.ts` ghép các phần củ
 | `crossing` | Camera tiến qua ngưỡng trong 1,9 giây | `go('estate')` |
 | `explore` | Đi lại trong sảnh, có thể xem lại Huyết Môn | E trở lại lộ trình lên cửa. Menu cho phép rời sảnh |
 
-Lối vào thử thách nằm ở tầng ba của Quỷ Xá. Người chơi đã có tên có thể vào sảnh từ menu. Khi hoàn thành thử thách, cảnh `returned` khởi tạo sảnh ở bước `explore` với Thừa Phong.
+Lối vào thử thách nằm ở tầng ba của Quỷ Xá. Người chơi đã có tên có thể vào sảnh từ menu. Khi hoàn thành thử thách, cảnh `returned` khởi tạo sảnh ở bước `explore` với Thừa Phong. Cảnh `reunited` cho Ấu Bình đi cùng cả hai.
 
 - [manor.ts](../frontend/src/lobby/manor.ts), [salon.ts](../frontend/src/lobby/salon.ts) và [blooddoor.ts](../frontend/src/lobby/blooddoor.ts) dựng kiến trúc, khu ghế và Huyết Môn. [hud.ts](../frontend/src/lobby/hud.ts) cập nhật chỉ dẫn, phụ đề và trạng thái đoạn kết.
 - [cast.ts](../frontend/src/graphics/cast.ts), [arrivals.ts](../frontend/src/lobby/arrivals.ts) và [keeper.ts](../frontend/src/lobby/keeper.ts) giữ diện mạo, chỗ ngồi và hoạt cảnh cho nhóm nhân vật. [crowd.ts](../frontend/src/lobby/crowd.ts) hiển thị người chơi thật từ danh sách Go.
@@ -145,9 +150,11 @@ Khi thêm một map nhiều người chơi có luật riêng, cần mở rộng 
 | Va chạm | [collision.ts](../frontend/src/core/collision.ts) chặn các mặt tĩnh. [physics.ts](../frontend/src/estate/physics.ts) kiểm tra cửa theo cung bản lề và vị trí người đứng yên. Mỗi bước chuyển động dài tối đa 7,2 cm. Trượt song song khi chạm cạnh. F3 vẽ biên tĩnh. Vật trang trí nhỏ, nhân vật đang chạy theo kịch bản và sinh vật siêu nhiên không mô phỏng vật rắn riêng từng chi tiết. |
 | Bối cảnh | [world.ts](../frontend/src/estate/world.ts) chọn vùng cần vẽ, ánh sáng, cửa và nhân vật. [house.ts](../frontend/src/estate/house.ts), [garden.ts](../frontend/src/estate/garden.ts), [foliage.ts](../frontend/src/estate/foliage.ts) và [objects.ts](../frontend/src/estate/objects.ts) dựng nhà, sân vườn và đồ đạc. [heirlooms.ts](../frontend/src/estate/heirlooms.ts) và [tableware.ts](../frontend/src/estate/tableware.ts) tạo vật chứng. |
 | Chạy trốn | Khi đã lấy ngọc, người chơi có 34 giây. Thừa Phong đi theo vệt di chuyển. Từ giây 6,7, nữ quỷ lần theo cùng đường với độ trễ giảm dần. Khoảng cách dưới 0,57 m hoặc trễ xe kích hoạt cái chết. |
+| Phân nhánh | [branches.ts](../frontend/src/estate/branches.ts) quản lý chuông, giới hạn chăm sóc, câu đố và mức chú ý. [pursuit.ts](../frontend/src/estate/pursuit.ts) lần theo bước chân về phòng A. [apparitions.ts](../frontend/src/estate/apparitions.ts) dựng các vật chứng và ảo ảnh. |
+| Sổ và kết thúc | [journal.ts](../frontend/src/estate/journal.ts) hiện lời dặn, vật chứng theo ngày và các kết đã mở. [ride.ts](../frontend/src/estate/ride.ts) dựng lại khoang xe theo người còn sống. |
 | Bị bắt | [death.ts](../frontend/src/core/death.ts) đồng bộ cú ngã, ba lần cắn, mí mắt và [âm thanh](../frontend/src/audio/attack.ts). [collapse.ts](../frontend/src/estate/collapse.ts) kiểm tra hướng trống trước khi kéo camera. [struggle.ts](../frontend/src/estate/struggle.ts) giữ khuỷu và bàn tay bám theo cổ tay. Ở 8,36 giây, nhân vật tự tỉnh lại. Lần được cứu ở ngưỡng thư phòng dùng sự kiện riêng. |
 
-Dùng [kiểm thử tự động](../frontend/test/estate.test.mjs) để chạy hai thứ tự điều tra, tám trường hợp tử vong, các mốc thoại, cầu thang, cửa, phòng tắm và vật cản. Xem [kịch bản](huyet-mon-01.md) và [đối chiếu chương](huyet-mon-01-nghien-cuu.md) để phân biệt dữ kiện trong truyện với lựa chọn khi dựng cảnh.
+Đối chiếu [luật và bốn kết](huyet-mon-01-phan-nhanh.md) với [kiểm thử phân nhánh](../frontend/test/branches.test.mjs) và [di chuyển của đồng đội](../frontend/test/crew.test.mjs). Dùng [kiểm thử tự động](../frontend/test/estate.test.mjs) để chạy hai thứ tự điều tra, tám trường hợp tử vong, các mốc thoại, cầu thang, cửa, phòng tắm và vật cản. Xem [kịch bản](huyet-mon-01.md) và [đối chiếu chương](huyet-mon-01-nghien-cuu.md) để phân biệt dữ kiện trong truyện với lựa chọn khi dựng cảnh.
 
 ## Đồ họa và âm thanh
 
@@ -193,7 +200,7 @@ Cả 28 khoảng đo trong mỗi lượt đều dài hơn 50 ms. Sân chạy ch�
 
 Phần đại sảnh có 15 câu. Bản thoại tiếng Việt dùng [ZeroTTS](https://github.com/zeroweight-ai/ZeroTTS) với sáu giọng có sẵn. Giahuy đọc lời thiếu niên, Quangminh đọc lời người chơi, Tiendat đọc lời người râu quai nón, Huuduc đọc lời người mặc vest, Maichi và Baotrang đọc lời hai nữ hành khách. Trình duyệt phát MP3 đã kết xuất và giữ đồng bộ với phụ đề ngay cả khi người chơi dừng ở cầu thang.
 
-Phần mở đầu có 30 đoạn, thử thách và cảnh trở về có 75 đoạn. [dubbing.ts](../frontend/src/audio/dubbing.ts) chọn khoảng phát tương ứng trong mỗi tệp MP3, giữ vị trí khi dừng và lấy biên độ âm thanh để điều khiển miệng. Tên người chơi tự nhập xuất hiện trên thư và phụ đề. Bản lồng tiếng đọc phần cố định của câu. Hướng dẫn thao tác và mô tả tiếng động được giữ bằng chữ.
+Phần mở đầu có 30 đoạn, thử thách và cảnh trở về có 141 đoạn, gồm 54 đoạn từ [echoes.ts](../frontend/src/estate/echoes.ts). Nhịp chuông thật và giả trong [sound.ts](../frontend/src/estate/sound.ts) dùng Web Audio. Vị trí giọng nói thay đổi theo góc nhìn và nguồn gọi. [dubbing.ts](../frontend/src/audio/dubbing.ts) chọn khoảng phát tương ứng trong mỗi tệp MP3, giữ vị trí khi dừng và lấy biên độ âm thanh để điều khiển miệng. Tên người chơi tự nhập xuất hiện trên thư và phụ đề. Bản lồng tiếng đọc phần cố định của câu. Hướng dẫn thao tác và mô tả tiếng động được giữ bằng chữ.
 
 Các tệp trong [frontend/scripts](../frontend/scripts/) chỉ dùng để tạo hoặc kiểm tra tài nguyên hội thoại. Chơi và build bằng Vite dùng sẵn các tệp đã kết xuất.
 

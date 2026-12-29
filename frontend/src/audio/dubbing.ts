@@ -35,7 +35,7 @@ export function dubbing(sound:HorrorSound,track:Track){
     if(!source&&cursor<length-.008){
       source=sound.ctx.createBufferSource()
       source.buffer=buffer
-      pan=distant?-.34:bearing
+      pan=bearing
       const out=speaker=sound.at(pan,distant?.64:.085,sound.active.mix)
       level=sound.gain(distant?sound.filter(out,'lowpass',1920,.6):out,0)
       level.gain.setTargetAtTime(distant?.89:1.15,now,.004)
@@ -44,7 +44,7 @@ export function dubbing(sound:HorrorSound,track:Track){
       source.start(now,start+cursor,length-cursor)
     }
     if(!source)return 0
-    if(speaker&&!distant&&Math.abs(bearing-pan)>.024){
+    if(speaker&&Math.abs(bearing-pan)>.024){
       pan=bearing
       sound.smooth(speaker.pan,pan,.095)
     }

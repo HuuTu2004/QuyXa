@@ -90,7 +90,8 @@ export function people(scene:T.Scene,camera:T.PerspectiveCamera,m:Palette,props:
   batch(blanket)
   const bedside=study(1.61,-14.05)
   const shade=group(0,0,0)
-  floor(m.contact,0,.026,0,1.2,1.46,shade)
+  const contact=floor(m.contact,0,.026,0,1.2,1.46,shade)
+  const gaze=new T.Object3D()
   const scarlet=lit(0x7b0e0c,m.linen.map,{emissive:0x190201,side:T.DoubleSide})
   const skin=corpse()
   const gown=group(0,0,0,shade)
@@ -204,13 +205,15 @@ export function people(scene:T.Scene,camera:T.PerspectiveCamera,m:Palette,props:
       old.model.position.z-=assist*1.25
       old.model.rotation.set(PI/2.14,upstairs?-PI/2:PI,0,'YXZ')
       old.chest.rotation.x=-.142
+      const still=s.ending==='bad'
       const accepting=act==='evidence'&&age<2.44||act==='watch'&&age<1.98
-      const refusal=act==='plain'&&age<2.91
-      old.neck.rotation.set(-.496+.036*sin(t*2.17)+(accepting?.13*sin(age*5):0),
+      const refusal=act==='plain'&&(age<2.91||s.found.has('force'))
+      if(still)old.neck.rotation.set(-.496+.13*step(age,0,1.6),.32*step(age,0,1.7),0)
+      else old.neck.rotation.set(-.496+.036*sin(t*2.17)+(accepting?.13*sin(age*5):0),
         -.18+.05*sin(t)+(refusal?.31*sin(age*6):0),0)
-      old.face.animate(t,talk==='Bà lão'||talk==='Bà Vương'?mouth:0)
+      old.face.animate(still?0:t,talk==='Bà lão'||talk==='Bà Vương'?mouth:0)
       blanket.position.copy(old.model.position)
-      blanket.position.y+=.061+.011*sin(t*2.13)
+      blanket.position.y+=.061+(s.ending==='bad'?0:.011*sin(t*2.13))
       blanket.position.x-=upstairs?.56:0
       blanket.position.z-=upstairs?0:.56
       blanket.rotation.y=upstairs?PI/2:0
@@ -219,7 +222,7 @@ export function people(scene:T.Scene,camera:T.PerspectiveCamera,m:Palette,props:
     for(const [i,{body}] of party.entries()){
       const a=crew.actors[i],y=elevation(a),d=hypot(a.x-p.x,a.z-p.z)
       const visible=a.alive&&Math.abs(y-elevation(p))<2.37&&d>.29&&d<16.6
-      body.visible=visible&&(!s.fatal||i!==1)
+      body.visible=visible&&(!s.fatal||i!==1)&&s.ending!=='bad'
       const shadow=groupShadows[i]
       shadow.visible=body.visible&&a.level===0&&a.z>10
       if(!body.visible)continue
@@ -241,8 +244,10 @@ export function people(scene:T.Scene,camera:T.PerspectiveCamera,m:Palette,props:
       reachFor(cook,1,new T.Vector3(-4.02+.069*sin(t*4),1.058,3.24+.038*cos(t*4)),.95)
       reachFor(cook,0,new T.Vector3(-4.25,1.056,3.24),.9)
     }
+    const {watcher,intruder,hunt,silhouette}=s.branch
+    const looming=silhouette&&p.level===1&&!s.closed&&p.z> -14
     const cut=s.closed||act==='wind'
-    shade.visible=s.fatal||cut||act==='grab'||act==='arrival'||act==='offer'||act==='wait'||s.chasing
+    shade.visible=s.fatal||!!hunt?.position||!!intruder||watcher!==undefined||looming||cut||act==='grab'||act==='arrival'||act==='offer'||act==='wait'||s.chasing
     claw.visible=act==='grab'&&age<2.15
     const rescuing=act==='grab'
     const reach=rescuing?step(age,.57,1.08)*(1-step(age,2.28,2.78)):0
@@ -272,6 +277,7 @@ export function people(scene:T.Scene,camera:T.PerspectiveCamera,m:Palette,props:
       amulet.rotateZ(.12*sin(t*5))
     }
     const f=s.death
+    contact.visible=!intruder
     for(const arm of arms)arm.visible=!f
     if(f){
       const {reach,jerk,down,side,bite,tear,weak}=f
@@ -289,7 +295,14 @@ export function people(scene:T.Scene,camera:T.PerspectiveCamera,m:Palette,props:
       const scare=act==='grab'
       const low=s.feeding||s.chasing&&age<6.7
       shade.rotation.set(0,0,0)
-      if(scare){
+      if(intruder){
+        shade.position.set(6.46,rise+.88,-2.99)
+      }else if(hunt?.position){
+        const q=hunt.position
+        shade.position.set(q.x,q.y,q.z)
+      }else if(watcher!==undefined||looming){
+        shade.position.set(0,rise,watcher??p.z-5.8)
+      }else if(scare){
         shade.position.set(studyX-.22,2*rise,p.z-.77-step(age,1.65,3.12)*2.12)
       }else if(cut)shade.position.set(.84,rise,s.bladeZ)
       else if(s.chasing&&s.pursuer){
@@ -300,12 +313,22 @@ export function people(scene:T.Scene,camera:T.PerspectiveCamera,m:Palette,props:
       shade.position.y+=low?-.73:.044*sin(t*2)
       head.rotation.set(low?.96:scare?-.13:.275,.1*sin(t),scare?-.17:.26+.092*sin(t*.87))
       for(const [i,a] of arms.entries())a.rotation.x=-(scare?1.56:low?.66:.12)+.126*sin(t*2+i)
-      scream(scare?.91:low?.47+.36*sin(t*6):.11,.36+.31*sin(t*2))
+      if(intruder){
+        const riseUp=step(10-intruder,0,5)
+        shade.rotation.set(1.46-.148*riseUp,-PI/2,0,'YXZ')
+        head.getWorldPosition(gaze.position)
+        gaze.lookAt(camera.position)
+        head.quaternion.copy(shade.quaternion).invert().multiply(gaze.quaternion)
+        head.rotateZ(-.31+.19*riseUp)
+        arms[0].rotation.x=.51
+        arms[1].rotation.x=.49+.34*riseUp
+      }
+      scream(intruder?.18+.68*step(10-intruder,1,8):scare?.91:low?.47+.36*sin(t*6):.11,.36+.31*sin(t*2))
     }
     grapple(f,s.deadTime)
-    carried.visible=act==='taste'||act==='feed'
+    carried.visible=!s.ending&&(act==='taste'||act==='feed')
     beef.visible=act==='taste';rice.visible=!beef.visible
-    towel.visible=act==='care';glass.visible=act==='drink'
+    towel.visible=act==='care'&&!s.ending;glass.visible=act==='drink'&&!s.ending
     lucky.visible=!f&&(s.chasing||s.escaped)
     grip.visible=s.carrying&&(!rescuing||age<.52)
     hand.visible=carried.visible||towel.visible||glass.visible||lucky.visible

@@ -18,12 +18,16 @@ function inOffice(x:number,z:number,h:number,range=1.92){
   return spot(2,pt.x,pt.z,h,range)
 }
 export const spots={
+  double:spot(0,-3.09,-2.18,1.48,1.76),
+  force:spot(1,-5.61,-6.45,1.11,1.84),bolt:spot(1,2.18,-4,1.04,1.31),
   key:spot(0,3.75,9.23,.94,1.61),landing:spot(2,-2.9,6.91,1.5),
   sun:spot(2,1.36,-4.85,1.45,1.9),moon:spot(2,-1.4,-6.96,1.45,1.9),
   nap:spot(1,5.99,-2.91,.89,1.8),cup:spot(1,5.55,-5.41,1.17,1.94),basin:spot(1,2.35,-5.04,1.01,1.36),
   candle:spot(1,4.91,-5.32,1.19,1.94),
   bell:spot(1,-4.4,-6.58,1.06,1.78),thread:spot(1,5.93,lastDoor+1.36,.83,2.16),
   mirror:spot(0,4.5,-3.57,1.48,2.69),cookReal:spot(0,3,-.54,1.41,1.99),cookFalse:spot(0,6,-.54,1.41,1.99),
+  spill:inOffice(0,-12.62,.93,2.32),
+  short:inOffice(.77,-19.37,1.58),long:inOffice(.77,-19.37,1.58),
   bind:inOffice(-2.26,-18.44,.97,2.35),
   hostess:spot(0,.84,11.73,1.45,2.63),pond:spot(0,-4.24,15.45,.09,2.84),
   tray:spot(0,-6.41,.71,1.26),bag:spot(0,-6.39,-.78,1.18),rack:spot(0,2.96,9.23,.63),
@@ -45,7 +49,12 @@ const safe:Act[]=['welcome','bed','dinner','towel','care','window','shutter','mi
 interface Save {act:Act;p:Pose;found:Spot[];cycle?:number;memory?:string;care?:RecordOfCare}
 const start:Pose={x:0,z:20.54,level:0,yaw:0,pitch:.09}
 type Footprint={x:number;y:number;z:number;t:number;yaw:number}
-type Voice={speaker:string;words:string;duration:number}
+type Voice={speaker:string;words:string;duration:number;source?:Spot}
+const sources:Partial<Record<Echo,Spot>>={
+  kitchen:'double',double:'cookFalse',doorA:'door',doorB:'door',decoyBell:'door',
+  watched:'door',beg:'spill',reply:'letter',learn:'bell',forced:'elder',recover:'rest',
+  share:'rest',farewell:'rest'
+}
 
 export class Story {
   readonly p:Pose={...start}
@@ -126,10 +135,14 @@ export class Story {
   get seconds(){return Math.max(0,this.rush-this.age)}
   get danger(){return this.branch.danger||this.act==='wind'||this.act==='listen'||this.act==='grab'||this.act==='wait'||this.chasing}
   get voice(){return this.queue[0]}
+  get voiceSource(){
+    const id=this.voice?.source
+    return id&&this.location(id)
+  }
   get cue(){return this.cueTime>0?this.lastCue:''}
   get access():Access{
     return {front:this.act==='bed'||this.chasing||this.leaving||this.p.z>9.46&&this.p.level===0&&this.act!=='welcome',
-      gate:this.branch.unlocked||this.since('wind'),shut:this.closed,refuge:this.refuge,lastRoom:this.act!=='shutter'}
+      gate:this.branch.unlocked||this.since('wind'),shut:this.closed&&!this.branch.intruder||this.branch.latched>0,refuge:this.refuge,lastRoom:this.act!=='shutter'}
   }
   get shutterOpen(){return !this.since('missing')||this.act==='second'&&!this.found.has('shutter')||this.since('wind')}
   get bladeZ(){
@@ -201,15 +214,15 @@ export class Story {
       case 'carry':this.say('','Cố thêm chút nữa… Qua cửa thư phòng là tới.');break
     }
   }
-  private say(speaker:string,words:string,also=false){
+  private say(speaker:string,words:string,also=false,source?:Spot){
     const last=this.voice
     const finish=last&&last.duration<1.24&&!this.danger&&this.act!=='aboard'
     if(!also)this.queue=finish?[last]:[]
-    this.queue.push({speaker,words,duration:Math.max(2.68,words.length*.052,this.voiceLength(words)+.5)})
+    this.queue.push({speaker,words,source,duration:Math.max(2.68,words.length*.052,this.voiceLength(words)+.5)})
   }
   echo(key:Echo,also=false){
     const [speaker,line]=echoes[key]
-    this.say(speaker,line,also)
+    this.say(speaker,line,also,sources[key])
   }
   finish(ending:Ending){
     if(this.ending||this.fatal)return
@@ -217,10 +230,10 @@ export class Story {
     if(!this.endings.includes(ending))this.endings.push(ending)
     try{localStorage.setItem(this.key+':endings',JSON.stringify(this.endings))}catch{this.stored=false}
     if(ending!=='bad'){
-      this.act='aboard';this.noise('door')
+      this.act='aboard';this.noise('door');this.noise('engine')
       if(ending==='false'){
         this.echo('wrongBus')
-        this.save({act:'welcome',p:{...start},found:[],cycle:this.cycle+1,memory:echoes.out[1]})
+        this.save({act:'welcome',p:{...start},found:[],cycle:this.cycle+1,memory:echoes.busMemory[1]})
       }else{
         if(ending==='hidden')this.echo('three')
         else{
@@ -230,12 +243,21 @@ export class Story {
         try{localStorage.removeItem(this.key)}catch{this.stored=false}
       }
     }else{
+      // Cut back to the bedside even when the player abandoned the errand downstairs.
+      Object.assign(this.p,this.day===4?{level:2,x:4.62,z:5.06}:{level:1,x:-4.38,z:-4.93})
       this.noise('snap');this.echo('bad')
-      this.save({act:'welcome',p:{...start},found:[],cycle:this.cycle+1,memory:echoes.last[1]})
+      this.save({act:'welcome',p:{...start},found:[],cycle:this.cycle+1,memory:echoes.memoryBad[1]})
     }
   }
+  private location(id:Spot){
+    const point=spots[id]
+    if(id==='friend'&&this.friend)return {...point,...this.friend}
+    if(id==='cookReal'||id==='cookFalse')return {...point,x:this.branch.cookX(id==='cookReal')}
+    if(id==='bus'||id==='decoy')return {...point,x:point.x*this.branch.busSide}
+    return point
+  }
   noise(n:Noise,id?:Spot,cue=''){
-    const s=id&&spots[id]
+    const s=id&&this.location(id)
     this.sound(n,s?.x,s?.z)
     if(cue){this.lastCue=cue;this.cueTime=2.36}
     if(n==='bang'||n==='attack')this.startle=.42
@@ -254,6 +276,8 @@ export class Story {
   }
   private get nearA(){return this.p.level===1&&this.p.x>2.15&&this.p.z> -7}
   get intent(){
+    if(this.branch.hunt)return 'Vào phòng A trên tầng hai rồi quay lại cài chốt cửa!'
+    if(this.branch.sending)return 'Gõ ba tiếng theo nhịp đã hẹn với Ấu Bình.'
     if(this.branch.loop)return 'Dấu chân lùi về phía cầu thang. Đọc ngược hai dấu sáp.'
     if(this.branch.unlocked)return 'Lên tầng ba tìm đường thoát khỏi hành lang lặp.'
     switch(this.act){
@@ -291,7 +315,7 @@ export class Story {
       case 'arrival':return 'Xe số 07 đã đến. Nhìn ra cửa thư phòng.'
       case 'offer':return 'Bà Vương muốn nói chuyện với bạn.'
       case 'wait':return 'Chỉ lấy ngọc khi nó đã cúi xuống.'
-      case 'escape':return 'Xuống hai lượt thang, chạy qua cổng tới xe số 07!'
+      case 'escape':return this.p.level===0&&this.p.z>15?'Nhớ lại màu đèn chuyến xe đã đưa mình đến đây.':'Xuống hai lượt thang rồi chạy thẳng ra cổng!'
       case 'aboard':return 'Hai người trở về.'
     }
   }
@@ -299,7 +323,7 @@ export class Story {
     const list:Target[]=[]
     if(this.ending||this.fatal)return list
     const add=(id:Spot,verb:string,optional=false)=>{
-      if(!list.some(t=>t.id===id))list.push({...spots[id],...id==='friend'?this.friend:undefined,id,verb,optional})
+      if(!list.some(t=>t.id===id))list.push({...this.location(id),id,verb,optional})
     }
     if(this.branch.targets(this,add))return list
     const todo=(id:Spot,verb:string)=>{if(!this.found.has(id))add(id,verb)}
@@ -341,17 +365,13 @@ export class Story {
       case 'escape':
         add('bus','Lên xe 07 · đèn vàng')
         add('decoy','Lên xe 70 · đèn xanh')
-        for(const t of list)t.x*=this.branch.busSide
         break
     }
     if((this.act==='window'||this.day===2&&!this.since('switch'))&&!seen('bell'))add('bell','Cho bà uống nước · nghe chuông',true)
     if(this.since('fork')&&!this.since('second')&&!seen('thread'))add('thread','Gỡ sợi chỉ đỏ và khuyên tai',true)
     if(this.doubles){
       add('mirror','Nhìn vào gương phòng ăn',true)
-      for(const id of ['cookReal','cookFalse'] as const){
-        add(id,'Nắm tay Ấu Bình',true)
-        list[list.length-1].x=this.branch.cookX(id==='cookReal')
-      }
+      for(const id of ['cookReal','cookFalse'] as const)add(id,'Nắm tay Ấu Bình',true)
     }
     if(this.act==='signal'&&this.canBind&&!seen('bind'))add('bind','Bện chỉ đỏ vào dây rèm',true)
     if(!this.since('switch')){
@@ -380,18 +400,23 @@ export class Story {
     if(!this.targets().some(t=>t.id===id&&t.optional===optional))return
     const has=(id:Spot)=>this.found.has(id)
     const both=(a:Spot,b:Spot)=>has(a)&&has(b)
+    if(this.branch.sending){
+      this.delay=.22
+      if((id==='short'||id==='long')&&this.branch.tap(this,id))this.enter('loss')
+      return
+    }
     this.delay=.42
     if(this.branch.use(this,id))return
     if(optional){
       switch(id){
         case 'bell':
-          this.found.add(id);this.noise('bell',id,'Hai ngắn, một dài.');this.echo('learn');this.save();return
+          this.branch.disturb(-12);this.found.add(id);this.noise('bell',id,'Hai ngắn, một dài.');this.echo('learn');this.save();return
         case 'thread':
           this.found.add(id);this.noise('paper');this.echo('thread');this.save();return
         case 'mirror':
           this.found.add(id);this.noise('gasp',id);this.echo('mirror');this.save();return
         case 'cookReal':case 'cookFalse':
-          this.found.add(id);this.noise(id==='cookReal'?'bell':'bang',id)
+          this.branch.disturb(id==='cookReal'?-14:48);this.found.add(id);this.noise(id==='cookReal'?'bell':'bang',id)
           this.echo(id==='cookReal'?'proper':'wrong')
           this.save();return
         case 'bind':
@@ -399,7 +424,7 @@ export class Story {
         case 'pond':this.say('','Cá chép bơi theo người. Hình như chúng vừa được cho ăn.');return
         case 'iron':
           if(this.act==='wind'){this.die('Nó vẫn ở chân cầu thang. Phải để nó đi qua phòng A trước.');return}
-          this.noise('latch',id);this.say('','Khóa sắt lạnh buốt. Chủ nhà cấm lên tầng ba.');return
+          this.branch.disturb(7);this.noise('latch',id);this.say('','Khóa sắt lạnh buốt. Chủ nhà cấm lên tầng ba.');return
         case 'bars':this.say('','Song sắt ở một căn phòng dành cho người không thể tự đi lại.');return
         case 'rack':this.say('','Giày phụ nữ còn nguyên đế. Không một đôi giày đàn ông.');return
         case 'ceiling':this.noise('drop',id);this.say('Lưu Thừa Phong','Tầng trên có ai ở đâu. Sao trần lại rỉ nước đỏ thế này?');return
@@ -410,7 +435,7 @@ export class Story {
           return
         case 'bag':this.found.add('tray');this.noise('door',id)
           this.say('','Một lớp đá phủ kín. Có mấy sợi đen dính trong thịt. Không có nhãn.');return
-        case 'table':this.noise('cut',id)
+        case 'table':if(this.night)this.branch.disturb(14);this.noise('cut',id)
           this.say('Lưu Thừa Phong',this.day===1?'Nghe này. Dao ăn bò. Mài cái này lên nĩa là cả nhà nghe thấy.':'Thiếu đúng một con dao và một cái nĩa. Tối qua tôi tự tay rửa cả bộ.');return
         case 'pan':this.say('Nghiêm Ấu Bình','Cháo ninh đến nát rồi. Bà chê thịt nào còn sống chứ?');return
         case 'rice':this.say('Nghiêm Ấu Bình','Phần này chỉ có gạo. Bát thịt ở bên kia nồi.');return
@@ -510,7 +535,7 @@ export class Story {
         this.slipping=true
         break
       case 'listen':
-        if(this.age<this.safeAfter){this.die('Tiếng dao vẫn sát cửa A. Chờ nó dừng hẳn ở B.');return}
+        if(this.age<this.safeAfter){this.die('Tiếng dao vẫn sát cửa A. Chờ nó dừng hẳn ở B.',this.age>=2.61&&this.voice?.speaker.startsWith('Vương')?'voiceMemory':undefined);return}
         this.enter('ascent');this.noise('door');this.say('Lá thư','Ngày không lên lầu. Đêm không nhắm mắt.')
         break
       case 'ascent':case 'study':
@@ -543,6 +568,10 @@ export class Story {
         this.say('Lưu Thừa Phong','Họ không nghe được mình. Thử buộc sổ vào dây rèm, thả xuống qua song cửa xem.')
         break
       case 'signal':
+        if(this.found.has('bind')){
+          this.branch.sending=true;this.noise('paper');this.echo('firstTap')
+          break
+        }
         this.enter('loss');this.noise('paper');this.say('','Thêm một chút nữa thôi…')
         break
       case 'water':
@@ -551,7 +580,10 @@ export class Story {
         else this.say('Lưu Thừa Phong','Chia đều đi. Con bé trong phòng này đâu có ai mang nước tới.')
         break
       case 'drink':
-        this.enter('watch');this.noise('sigh','rest');this.say('','Bà uống một ngụm, đẩy phần còn lại về phía hai chúng tôi.')
+        this.enter('watch');this.noise('sigh','rest')
+        if(has('spill'))this.echo('recover')
+        else if(this.rescued)this.echo('threeCups')
+        else this.say('','Bà uống một ngụm, đẩy phần còn lại về phía hai chúng tôi.')
         break
       case 'watch':
         this.enter('arrival',1.45);this.noise('horn','pendant','Còi xe số 07 dưới màn mưa.')
@@ -563,7 +595,8 @@ export class Story {
         break
       case 'offer':
         this.enter('wait')
-        this.say('Bà Vương','Để tôi ở cửa. Nó sẽ cúi xuống ăn. Khi ấy mới được gỡ ngọc. Hai cậu phải sống.')
+        if(this.rescued)this.echo('farewell')
+        else this.say('Bà Vương','Để tôi ở cửa. Nó sẽ cúi xuống ăn. Khi ấy mới được gỡ ngọc. Hai cậu phải sống.')
         break
       case 'wait':
         if(this.age<6.7){this.die('Nó còn đứng ở ngưỡng cửa. Hãy đợi đến khi nghe tiếng dao nĩa hạ xuống.');return}
@@ -609,6 +642,9 @@ export class Story {
     this.cueTime-=dt;this.delay-=dt
     if(this.queue.length&&(this.queue[0].duration-=dt)<=0)this.queue.shift()
     if(this.ending){
+      if(this.ending==='bad'&&at(1.54))this.noise('short')
+      if(this.ending==='hidden'&&at(3.93))this.noise('bell')
+      if(this.ending==='false'&&at(1.48))this.noise('cut')
       if(!this.won&&at(3.45))this.noise('bang')
       return
     }
@@ -618,6 +654,7 @@ export class Story {
       this.heartbeat-=dt
       if(this.heartbeat<=0){this.noise('pulse');this.heartbeat=this.chasing?.54:.84}
     }
+    if(this.branch.hunt)return
     if(this.storm&&this.time>this.nextAmbient&&!this.danger&&!this.closed){
       this.nextAmbient=this.time+12+Math.random()*15
       this.flash=.79
