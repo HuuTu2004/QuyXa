@@ -1,3 +1,4 @@
+import {rooms} from './layout.ts'
 import {Pursuit} from './pursuit.ts'
 import type {Story,Act,Spot} from './story.ts'
 
@@ -95,11 +96,19 @@ export class Branches {
   sprint(s:Story,metres:number){
     if((s.act==='window'||s.act==='switch')&&!this.danger)this.disturb(metres*1.25)
   }
-  private pursuit(s:Story){
+  pursuit(s:Story){
     if(this.hunt)return
+    if(s.rooms.view?.kind!=='under')s.rooms.reset()
     this.attention=100;this.hunt=new Pursuit();this.watcher=undefined
+    if(s.rooms.view?.kind==='under')return
     s.noise('attack','door','Có tiếng chân thứ hai, trùng khít từng bước.')
     s.echo('running')
+  }
+  loseTrail(s:Story){
+    this.hunt=undefined
+    this.attention=28
+    if(s.act==='switch')s.found.add('bolt')
+    s.save()
   }
   unlocked=false
   loop=false
@@ -124,9 +133,12 @@ export class Branches {
   intruder=0
   get lids(){return this.intruder>10?1:Math.min(.71,Math.max(0,(this.awake-29)/31))}
   get danger(){return !!this.hunt||this.unlocked||this.flame>0||this.intruder>0}
-  private sleep(s:Story){
-    this.disturb(24);this.intruder=11.5;this.awake=0;s.blackout=1.57;s.noise('door','door')
-    Object.assign(s.p,{level:1,x:4.53,z:-4.01,yaw:-2.79,pitch:-.34})
+  intruderZ=-4
+  sleep(s:Story,z=-4){
+    s.rooms.reset()
+    this.intruderZ=z
+    this.disturb(24);this.intruder=11.5;this.awake=0;s.blackout=1.57;s.noiseAt('door',1.66,z)
+    Object.assign(s.p,{level:1,x:4.53,z:z-.01,yaw:-2.79,pitch:-.34})
   }
   sending=false
   private taps=''
@@ -195,9 +207,8 @@ export class Branches {
         if(s.p.level!==1||s.p.x<=2.06||Math.abs(s.p.z+4)>1.88){
           s.noise('latch',id,'Phải bước hẳn vào phòng mới gài được chốt.');return true
         }
-        this.hunt=undefined;this.attention=28;this.latched=2.75
-        if(s.act==='switch')s.found.add('bolt')
-        s.noise('bang','bolt');s.echo('survive');s.save();return true
+        this.latched=2.75;this.loseTrail(s)
+        s.noise('bang','bolt');s.echo('survive');return true
       case 'key':s.found.add(id);s.noise('latch',id);s.echo('key');s.save();return true
       case 'iron':
         if(!this.canUnlock(s)||!s.found.has('key'))return false
@@ -250,7 +261,7 @@ export class Branches {
     if(this.sending)return (this.retry?'Cơ hội lần cuối':'Gõ ba tiếng')+'　'+[...this.taps.padEnd(3,'○')].join('　')
     if(s.act==='listen'&&!s.quiet&&s.age>=2.61)
       return 'Một dài, hai ngắn… '+(s.found.has('bell')?'Bà chưa bao giờ gõ như vậy.':'Tiếng chuông ở ngay ngoài cửa A.')
-    if(this.hunt)return s.p.level===1&&s.p.x>2.06&&Math.abs(s.p.z+4)<1.95?'Quay lại cài chốt ngay!':'Nó đang đuổi theo! Vào phòng A, tầng hai.'
+    if(this.hunt)return s.rooms.view?.kind==='under'?'':'Có tiếng bước chân đuổi theo!'
     if(this.latched)return 'Có thứ đang cào bên kia cánh cửa…'
     if(this.loop){
       const order=this.firstSeal?'Ổ khóa đã xoay nửa vòng':
@@ -276,7 +287,8 @@ export class Branches {
     this.omens(s,dt)
     this.latched=Math.max(0,this.latched-dt)
     if(this.hunt){
-      if(this.hunt.caught(s.p,dt))s.die('Quỷ lần theo dấu chân. Cần chạy vào phòng A và cài chốt.','huntMemory')
+      if(s.rooms.searchBed(this.hunt,dt))return
+      if(this.hunt.caught(s.p,dt))s.die('Nó đã lần theo dấu chân và bắt kịp bạn.','huntMemory')
       return
     }
     if(this.unlocked){
@@ -311,11 +323,13 @@ export class Branches {
       s.echo(this.seed&16?'doorA':s.found.has('thread')?'doorB':'decoyBell')
     }
     if(s.act==='window'||s.act==='switch'&&(this.seed&8||this.attention>=41))this.corridor(s,dt)
-    if(s.p.level===1&&s.p.x>2&&Math.abs(s.p.z+4)<2&&
-      (s.act==='window'||s.act==='visit'&&!s.listening||s.act==='listen'&&s.quiet)){
+    const view=s.rooms.view
+    const inA=!view&&s.p.level===1&&s.p.x>2&&Math.abs(s.p.z+4)<2
+    const onWatch=s.act==='window'||s.act==='visit'&&!s.listening||s.act==='listen'&&s.quiet
+    if(inA&&onWatch||view?.kind==='bed'&&(onWatch||s.act==='switch')){
       this.awake+=dt
       if(this.awake>=34&&this.awake-dt<34)s.echo('tired')
-      if(this.awake>=52)this.sleep(s)
+      if(this.awake>=52)this.sleep(s,rooms[view?.index??0])
     }
     const limit=careLimit(s.act)
     if(s.act==='drink'&&!s.found.has('spill')&&s.age>=3.65&&s.age-dt<3.65){

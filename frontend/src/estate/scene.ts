@@ -10,6 +10,8 @@ import {journal} from './journal.ts'
 import {ride} from './ride.ts'
 import {outcomes} from './branches.ts'
 import {Story,type Target} from './story.ts'
+import type {RoomAction} from './rooms.ts'
+import {posture} from './posture.ts'
 import {collapse} from './collapse.ts'
 import {buildWorld} from './world.ts'
 import {dubbing} from '../audio/dubbing.ts'
@@ -46,10 +48,11 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
   const viewport=createViewport(screen,camera,68,84)
   let sounds:ReturnType<typeof estateAudio>
   const dub=dubbing(audio,'estateVi')
-  const story=new Story(name,p=>(sounds=estateAudio(audio,p)).effect,rescued=>go(rescued?'reunited':'returned'),dub.duration)
+  const story=new Story(name,p=>(sounds=estateAudio(audio,p,camera)).effect,rescued=>go(rescued?'reunited':'returned'),dub.duration)
   const book=journal(story)
   let coach:ReturnType<typeof ride>|undefined
   const p=story.p
+  const pose=posture(camera,story)
   const {update:world,solids,inspect,voicePan}=buildWorld(scene,camera,sounds!.step)
   if(screen.software)softwareLighting(scene)
   const root=el('estate'),mark=el('estateMark'),button=el('estateAct'),guide=el('estateGuide')
@@ -59,8 +62,9 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
   let guideOn=false,run=false,bob=0,pace=0,foot=0,low=0,still=0,idle=0,previous=story.act
   let priorCycle=story.cycle
   let focus:Target|undefined,selected:Target['id']|undefined
-  let options:Target[]=[]
-  const other=el('estateOther')
+  let options:Target[]=[],roomOptions:RoomAction[]=[]
+  const other=el('estateOther'),alt=el('estateAlt'),crouch=el('estateCrouch')
+  const alternate=alt.querySelector('span')!,stance=crouch.querySelector('span')!
   const direction=new T.Vector3(),pos=new T.Vector3(),aim=new T.Vector3()
   root.hidden=false
   function locate(targets:Target[]){
@@ -70,11 +74,11 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
     focus=undefined;options=[]
     for(const target of targets){
       const {x,z,level,h,range,id}=target
-      if(p.level!==level)continue
+      if(p.level!==level||id==='nap')continue
       const distance=hypot(p.x-x,p.z-z)
       if(distance>5.91)continue
       if(id==='bolt'&&(p.x<2.06||Math.abs(p.z+4)>1.89))continue
-      if(id==='basin'&&(p.z> -4.66||p.x>3.92))continue
+      if(id==='basin'&&(p.z>z+.38||p.x>3.92))continue
       if(level===1&&id!=='door'){
         if((z< -2&&x< -1.66)!==(p.z< -2&&p.x< -1.6))continue
         if((z< -2&&x>1.68)!==(p.z< -2&&p.x>1.6))continue
@@ -91,11 +95,22 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
       if(score<best||aligned<(near?.21:.69))continue
       best=score;point=target;focus=near?target:undefined
     }
+    roomOptions=story.rooms.actions
+    if(roomOptions.length&&focus&&focus.id!=='door'){
+      // Keep small quest objects selectable when a bed or door is also in reach.
+      const {x,z,h}=story.rooms.aim(roomOptions[0])
+      const alignment=(x:number,z:number,h:number)=>direction.dot(aim.set(x,rise*p.level+h,z).sub(camera.position).normalize())
+      if(alignment(focus.x,focus.z,focus.h)>alignment(x,z,h))roomOptions=[]
+    }
+    if(roomOptions.length){
+      focus=point=selected=undefined
+      options=[]
+    }
     const choice=options.find(t=>t.id===selected)
     if(choice)focus=point=choice
     else selected=undefined
-    other.hidden=options.length<2||story.listening
-    mark.hidden=!point||story.fatal||story.escaped||story.listening||story.act==='grab'
+    other.hidden=options.length<2
+    mark.hidden=!point||story.fatal||story.escaped||story.act==='grab'
     if(!point||mark.hidden)return
     pos.set(point.x,point.level*rise+point.h,point.z).project(camera)
     mark.hidden=abs(pos.x)>.98||abs(pos.y)>.95||pos.z>1
@@ -135,15 +150,25 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
     const line=s.voice
     text('estateName',epilogue&&!cut?epilogue.title:line?.speaker??'')
     text('estateWords',epilogue&&!cut?epilogue.line:line?.words??'')
-    const action=dead||cut?'':end?s.won?'Về đại sảnh':'Trùng sinh':s.listening?'':focus?.verb??''
+    const {view,crouched}=s.rooms
+    const poseName=view?.kind??(crouched?'low':'standing')
+    if(root.dataset.pose!==poseName)root.dataset.pose=poseName
+    const action=dead||cut?'':end?s.won?'Về đại sảnh':'Trùng sinh':roomOptions[0]?.verb??focus?.verb??''
+    const second=roomOptions[1]?.verb??''
+    alt.hidden=!second
+    if(alternate.textContent!==second)alternate.textContent=second
+    crouch.hidden=s.trapped||s.carrying
+    crouch.setAttribute('aria-pressed',String(crouched))
+    const postureLabel=crouched?'Đứng':'Cúi'
+    if(stance.textContent!==postureLabel)stance.textContent=postureLabel
     button.hidden=!action
     if(verb.textContent!==action)verb.textContent=action
     el('estateSprint').setAttribute('aria-pressed',String(run))
     el('estateHint').setAttribute('aria-pressed',String(guideOn))
-    const help=settings.mobile?'Vuốt để nhìn quanh　·　Cần trái để đi':'WASD   Di chuyển　　 Chuột   Nhìn quanh　　 Shift   Chạy　　 E   Tương tác　　 Esc   Tạm dừng'
-    text('estateHelp',over?'':!s.stored?'Trình duyệt đang chặn lưu tiến độ.':s.time<15?help:'')
+    const help=settings.mobile?'Vuốt để nhìn quanh　·　Cần trái để đi':'WASD   Di chuyển　　 Chuột   Nhìn quanh　　 Shift   Chạy　　 C   Cúi　　 E / Q   Tương tác　　 Esc   Tạm dừng'
+    text('estateHelp',over||view?'':!s.stored?'Trình duyệt đang chặn lưu tiến độ.':s.time<15?help:'')
     const main=targets.find(t=>t.id==='bind')??targets.find(t=>!t.optional)
-    guide.hidden=over||!s.intent||!(guideOn||s.chasing||s.branch.hunt||still>24||s.time<6&&!s.voice)
+    guide.hidden=over||!!view||!s.intent||!(guideOn||s.chasing||s.branch.hunt||still>24||s.time<6&&!s.voice)
     if(!guide.hidden){
       if(hint.textContent!==s.intent)hint.textContent=s.intent
       arrow.hidden=!main||s.act==='wind'||s.closed||s.branch.loop||s.chasing&&p.level===0&&p.z>19.5
@@ -159,13 +184,15 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
     if(root.dataset.cut==='true'||story.branch.sending)return
     if(inspect.opened)return inspect.close()
     selected=undefined
+    const first=roomOptions[0]
+    if(first)return story.rooms.perform(first.id)
     story.use(focus)
   }
   return {
     turn(dx,dy){
       if(book.opened)return
       if(inspect.opened)return inspect.turn(dx,dy)
-      if(story.trapped||story.listening||story.branch.sending)return
+      if(story.trapped||story.branch.sending||pose.turn(dx,dy))return
       p.yaw+=dx;p.pitch=clamp(p.pitch+dy,-1.38,1.27)
     },
     use,
@@ -178,6 +205,16 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
         if(id)story.use(story.targets().find(t=>t.id===id))
         return
       }
+      if(!inspect.opened&&key==='KeyC'){
+        run=false
+        story.rooms.crouch()
+        return
+      }
+      if(!inspect.opened&&key==='KeyQ'){
+        const option=roomOptions[1]
+        if(option)story.rooms.perform(option.id)
+        return
+      }
       if(key==='KeyT'&&options.length>1&&!inspect.opened){
         selected=options[(options.indexOf(focus!)+1)%options.length].id
         return
@@ -185,7 +222,10 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
       if(key==='KeyF')return inspect.toggle(story,focus)
       if(key==='F3')debug.toggle()
       if(key==='KeyR'){guideOn=!guideOn;still=0;if(guideOn)story.prompt()}
-      if(key==='run')run=!run
+      if(key==='run'&&!story.rooms.view){
+        run=!run
+        if(run)story.rooms.crouched=false
+      }
     },
     update(dt,input){
       if(book.opened)return
@@ -198,10 +238,10 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
         return
       }
       const ox=p.x,oz=p.z
-      const fast=input.run||run||(s.chasing||!!s.branch.hunt)&&settings.mobile
-      if(!s.trapped&&!s.listening&&!s.branch.sending&&s.blackout<.71){
+      const fast=!s.rooms.crouched&&(input.run||run||(s.chasing||!!s.branch.hunt)&&settings.mobile)
+      if(!s.trapped&&!s.rooms.view&&!s.branch.sending&&s.blackout<.71){
         const {forward,right}=input
-        const speed=(s.carrying?1.95:fast?5.16:2.76)*dt/max(1,hypot(forward,right))
+        const speed=(s.rooms.crouched?1.33:s.carrying?1.95:fast?5.16:2.76)*dt/max(1,hypot(forward,right))
         move(p,(cos(p.yaw)*right-sin(p.yaw)*forward)*speed,(-cos(p.yaw)*forward-sin(p.yaw)*right)*speed,s.access,solids)
       }
       const dist=hypot(p.x-ox,p.z-oz)
@@ -210,8 +250,8 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
       bob+=(min(1,dist/max(.001,dt*2.52))-bob)*(1-exp(-13*dt))
       foot-=dt
       if(dist>.001&&foot<=0){
-        if(audio.ready)audio.footstep(fast?.71:.36,p.level?'wood':p.z>10?'gravel':'stone')
-        foot=s.carrying?.59:fast?.306:.463
+        if(audio.ready)audio.footstep(s.rooms.crouched?.15:fast?.71:.36,p.level?'wood':p.z>10?'gravel':'stone')
+        foot=s.rooms.crouched?.69:s.carrying?.59:fast?.306:.463
       }
       s.update(dt,solids)
       if(priorCycle!==s.cycle){
@@ -224,21 +264,17 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
       else still+=dt
       idle=dist>.004||s.voice||!still?0:idle+dt
       if(idle>10.6)s.prompt()
-      if(s.listening){
-        const angle=atan2(p.x-1.7,p.z+4)
-        p.yaw+=atan2(sin(angle-p.yaw),cos(angle-p.yaw))*(1-exp(-dt*6))
-        p.pitch+=(-.131-p.pitch)*(1-exp(-dt*6))
-      }
       if(s.act==='grab'){
         const angle=atan2(p.x-studyX,p.z-7.48)
         p.yaw+=atan2(sin(angle-p.yaw),cos(angle-p.yaw))*(1-exp(-dt*9))
         p.pitch+=(.093-p.pitch)*(1-exp(-dt*8))
       }
-      low+=((s.listening?1.36:s.act==='grab'?.146*step(s.age,0,.86)*(1-step(s.age,1.64,3.21)):0)-low)*(1-exp(-dt*5.82))
+      low+=((s.rooms.crouched?.82:s.act==='grab'?.146*step(s.age,0,.86)*(1-step(s.age,1.64,3.21)):0)-low)*(1-exp(-dt*5.82))
       const shake=reduced?0:s.shake,sway=reduced?0:bob
       const eye=elevation(p)+1.603-low+(s.carrying?-.155:0)
       camera.position.set(p.x,eye+.026*sway*sin(pace)+shake*sin(s.time*46)*.08,p.z)
       camera.rotation.set(p.pitch+shake*.076*sin(s.time*29),p.yaw,.005*sway*cos(pace)+shake*.045*sin(s.time*43),'YXZ')
+      pose.apply(dt,reduced)
       fall.frame(s,reduced)
       const rain=!s.storm?0:p.z>9?.91:s.closed?.22:.41
       sounds.weather(s.fatal?rain*(1-step(s.deadTime,1.49,5.82)):rain)
@@ -270,7 +306,7 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
     },
     pause:{
       title:'Huyết Môn I',
-      description:'Tiến độ lưu theo tên trên máy này. Khi bị giết, bạn sẽ tỉnh lại ở ngày đầu tiên. R để tìm đường, J để đọc sổ và T để đổi mục tiêu.',
+      description:'Tiến độ lưu theo tên trên máy này. Khi bị giết, bạn sẽ tỉnh lại ở ngày đầu tiên. C để cúi, E và Q để chọn thao tác khi nhìn vào cửa hoặc giường. R tìm đường, J đọc sổ, T đổi mục tiêu.',
       leave:'Về trình đơn'
     },
     dispose(){

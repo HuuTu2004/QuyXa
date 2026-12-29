@@ -3,6 +3,7 @@ import type {Body} from './physics.ts'
 import {move,elevation,lastDoor,shutterZ,study,studyX,rooms,plan,type Access,type Level,type Pose} from './layout.ts'
 import type {Noise} from './sound.ts'
 
+import {Rooms,frontDoor} from './rooms.ts'
 import {Branches,outcomes,type Ending,type RecordOfCare} from './branches.ts'
 import {echoes,type Echo} from './echoes.ts'
 
@@ -46,7 +47,7 @@ export const spots={
 export type Spot=keyof typeof spots
 export type Target={id:Spot;verb:string;optional:boolean}&typeof spots[Spot]
 const safe:Act[]=['welcome','bed','dinner','towel','care','window','shutter','missing','fork','cook','taste','plain','feed','evidence','second','switch','ascent','study','rescue','carry','safe','voices','signal','water','drink','watch','arrival','offer']
-interface Save {act:Act;p:Pose;found:Spot[];cycle?:number;memory?:string;care?:RecordOfCare}
+interface Save {doors?:[number,boolean][];act:Act;p:Pose;found:Spot[];cycle?:number;memory?:string;care?:RecordOfCare}
 const start:Pose={x:0,z:20.54,level:0,yaw:0,pitch:.09}
 type Footprint={x:number;y:number;z:number;t:number;yaw:number}
 type Voice={speaker:string;words:string;duration:number;source?:Spot}
@@ -60,6 +61,7 @@ export class Story {
   readonly p:Pose={...start}
   cycle=0
   branch=new Branches()
+  rooms=new Rooms(this)
   ending?:Ending
   endings:Ending[]=[]
   get rescued(){return this.since('water')&&this.found.has('bind')}
@@ -118,6 +120,7 @@ export class Story {
         [data.p.x,data.p.z,data.p.yaw,data.p.pitch].every(Number.isFinite)&&
         Math.abs(data.p.x)<9&&Math.abs(data.p.z)<31&&Array.isArray(data.found)){
         this.act=data.act
+        this.rooms=new Rooms(this,data.doors)
         if(plan(data.p.level,this.access).contains(data.p))this.checkpoint=data
       }
     }catch{this.stored=false}
@@ -139,14 +142,14 @@ export class Story {
     const id=this.voice?.source
     return id&&this.location(id)
   }
-  get cue(){return this.cueTime>0?this.lastCue:''}
+  get cue(){return this.rooms.reach>0?'Móng tay luồn qua khe cửa…':this.cueTime>0?this.lastCue:''}
   get access():Access{
-    return {front:this.act==='bed'||this.chasing||this.leaving||this.p.z>9.46&&this.p.level===0&&this.act!=='welcome',
-      gate:this.branch.unlocked||this.since('wind'),shut:this.closed&&!this.branch.intruder||this.branch.latched>0,refuge:this.refuge,lastRoom:this.act!=='shutter'}
+    return {front:this.rooms.open(frontDoor),
+      gate:this.branch.unlocked||this.since('wind'),shut:this.closed||this.branch.latched>0,refuge:this.refuge,lastRoom:this.act!=='shutter'}
   }
   get shutterOpen(){return !this.since('missing')||this.act==='second'&&!this.found.has('shutter')||this.since('wind')}
   get bladeZ(){
-    if(this.act==='visit')return -4-Math.min(24,Math.max(0,this.age-3.48)*5.1)
+    if(this.act==='visit')return !this.passed?-4:-4-Math.min(24,Math.max(0,this.age-3.48)*5.1)
     if(this.act==='listen')return -4-4*Math.min(1,Math.max(0,(this.age-this.safeAfter+2.16)/1.64))
     return lastDoor+Math.min(27.5,this.age*4.81)
   }
@@ -163,6 +166,7 @@ export class Story {
   private restore(){
     this.act=this.checkpoint.act
     this.ending=undefined
+    this.rooms=new Rooms(this,this.checkpoint.doors)
     this.branch=new Branches()
     this.branch.restore(this.checkpoint.care)
     this.cycle=Math.max(0,Math.floor(this.checkpoint.cycle||0))
@@ -187,13 +191,14 @@ export class Story {
     else if(this.act==='offer')this.say('Bà Vương','Chờ nó cúi xuống. Lúc ấy hãy lấy ngọc và chạy.')
     else if(this.act==='arrival')this.noise('horn')
   }
-  save(next:Save={care:this.branch.snapshot(),act:this.act,p:{...this.p},found:[...this.found],cycle:this.cycle}){
+  save(next:Save={doors:this.rooms.snapshot(),care:this.branch.snapshot(),act:this.act,p:{...this.p},found:[...this.found],cycle:this.cycle}){
     this.checkpoint=next
     try{localStorage.setItem(this.key,JSON.stringify(this.checkpoint))}catch{this.stored=false}
   }
   private enter(next:Act,fade=0){
     this.branch.transition(next)
     this.act=next;this.age=0;this.delay=.32;this.passed=false;this.prompted=false
+    this.rooms.transition()
     if(fade){this.blackout=fade;this.cueTime=0;this.delay=.68;this.queue=[]}
     if(safe.includes(next))this.save()
   }
@@ -226,6 +231,7 @@ export class Story {
   }
   finish(ending:Ending){
     if(this.ending||this.fatal)return
+    this.rooms.reset()
     this.ending=ending;this.age=0;this.queue=[];this.blackout=0;this.cueTime=0
     if(!this.endings.includes(ending))this.endings.push(ending)
     try{localStorage.setItem(this.key+':endings',JSON.stringify(this.endings))}catch{this.stored=false}
@@ -251,6 +257,7 @@ export class Story {
   }
   private location(id:Spot){
     const point=spots[id]
+    if(this.branch.intruder&&(id==='cup'||id==='basin'||id==='nap'))return {...point,z:point.z+this.branch.intruderZ+4}
     if(id==='friend'&&this.friend)return {...point,...this.friend}
     if(id==='cookReal'||id==='cookFalse')return {...point,x:this.branch.cookX(id==='cookReal')}
     if(id==='bus'||id==='decoy')return {...point,x:point.x*this.branch.busSide}
@@ -258,12 +265,16 @@ export class Story {
   }
   noise(n:Noise,id?:Spot,cue=''){
     const s=id&&this.location(id)
-    this.sound(n,s?.x,s?.z)
+    this.noiseAt(n,s?.x,s?.z,cue)
+  }
+  noiseAt(n:Noise,x?:number,z?:number,cue=''){
+    this.sound(n,x,z)
     if(cue){this.lastCue=cue;this.cueTime=2.36}
     if(n==='bang'||n==='attack')this.startle=.42
   }
   die(why:string,recall?:Echo){
     if(this.fatal)return
+    this.rooms.reset()
     this.failure=why;this.deadTime=0;this.death=deathFrame(0)
     this.cueTime=0;this.queue=[];this.blackout=0;this.flash=0;this.noise('attack')
     // Commit the new life immediately. Pausing or reloading during the fall
@@ -274,9 +285,9 @@ export class Story {
       'Gió lùa qua hành lang… Mình phải về phòng A trong bóng tối.'
     this.save({act:'welcome',p:{...start},found:[],cycle:this.cycle+1,memory:recall?echoes[recall][1]:memory})
   }
-  private get nearA(){return this.p.level===1&&this.p.x>2.15&&this.p.z> -7}
+  private get nearA(){return this.p.level===1&&this.p.x>2.15&&Math.abs(this.p.z+4)<1.9}
   get intent(){
-    if(this.branch.hunt)return 'Vào phòng A trên tầng hai rồi quay lại cài chốt cửa!'
+    if(this.branch.hunt)return 'Tầng hai · Phòng A có chốt. Tìm chỗ khuất nếu không kịp quay về.'
     if(this.branch.sending)return 'Gõ ba tiếng theo nhịp đã hẹn với Ấu Bình.'
     if(this.branch.loop)return 'Dấu chân lùi về phía cầu thang. Đọc ngược hai dấu sáp.'
     if(this.branch.unlocked)return 'Lên tầng ba tìm đường thoát khỏi hành lang lặp.'
@@ -321,7 +332,7 @@ export class Story {
   }
   targets(){
     const list:Target[]=[]
-    if(this.ending||this.fatal)return list
+    if(this.ending||this.fatal||this.rooms.view)return list
     const add=(id:Spot,verb:string,optional=false)=>{
       if(!list.some(t=>t.id===id))list.push({...this.location(id),id,verb,optional})
     }
@@ -473,6 +484,7 @@ export class Story {
         break
       case 'visit':
         if(!this.passed){this.passed=true;this.age=0;this.queue=[];this.noise('gasp')}
+        this.rooms.peek(0)
         break
       case 'shutter':
         this.enter('missing');this.noise('latch')
@@ -620,6 +632,15 @@ export class Story {
     if(q&&Math.hypot(q.x-p.x,q.z-p.z,q.y-elevation(p))<.57)
       this.die('Nó đuổi kịp rồi. Đừng dừng lại trước khi lên xe.')
   }
+  openVigil(){
+    if(this.act!=='visit')return
+    if(this.passed&&this.age>=7.2)this.dawn()
+    else this.die('Cửa vừa hé. Một lưỡi dao lách qua trước cả bàn tay bạn.','doorMemory')
+  }
+  private dawn(){
+    this.enter('shutter',1.34)
+    this.say('Lưu Thừa Phong','Sáng rồi. Ra xem cửa chớp cuối hành lang đi. Tôi nghe gió rít cả đêm.')
+  }
   get listening(){return this.act==='visit'&&this.passed}
   get feeding(){return this.act==='wait'&&this.age>=6.7}
   get escaped(){return this.won}
@@ -648,6 +669,8 @@ export class Story {
       if(!this.won&&at(3.45))this.noise('bang')
       return
     }
+    this.rooms.update(dt)
+    if(this.fatal)return
     this.branch.update(this,dt)
     if(this.ending||this.fatal||this.branch.loop)return
     if(this.danger||this.carrying){
@@ -669,10 +692,7 @@ export class Story {
         if(at(.91)||at(3.3)||at(5.86))this.sound('cut',.8,this.bladeZ)
         if(at(1.4)){this.lastCue='Tiếng dao miết lên nĩa. Không có tiếng chân.';this.cueTime=3.6}
         if(at(7.2))this.noise('bang','body','Bóng biến mất ở cuối hành lang.')
-        if(age>9.5){
-          this.enter('shutter',1.34)
-          this.say('Lưu Thừa Phong','Sáng rồi. Ra xem cửa chớp cuối hành lang đi. Tôi nghe gió rít cả đêm.')
-        }
+        if(age>9.5)this.dawn()
         break
       case 'second':if(at(2.5)){this.noise('cry','body','Tiếng Nha Mạt ở tầng trên.');this.noise('bang','shutter')}break
       case 'wind':
@@ -683,10 +703,10 @@ export class Story {
           // Walk through the opening before swinging the door closed. An
           // oblique approach must first clear the hinge and the jamb.
           this.slipping=true
-          const dx=(p.x<1.32&&Math.abs(p.z+4)>.21?1.18:2.78)-p.x,dz=-4-p.z
+          const dx=(p.x<1.32&&Math.abs(p.z+4)>.21?1.18:3.42)-p.x,dz=-4-p.z
           const k=Math.min(1,dt*3.83/Math.max(.001,Math.hypot(dx,dz)))
           move(p,dx*k,dz*k,this.access,solids)
-          if(p.x>2.54&&Math.abs(p.z+4)<.27){
+          if(p.x>3.33&&Math.abs(p.z+4)<.08){
             this.slipping=false;p.yaw=Math.PI/2;p.pitch=-.27
             this.enter('listen');this.safeAfter=6.3+Math.random()*2
             this.noise('door');this.say('Lưu Thừa Phong','Đừng ra vội. Khi nó dừng trước phòng bên… lúc đó hãy đi.')

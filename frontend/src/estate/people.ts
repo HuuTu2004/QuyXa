@@ -94,6 +94,23 @@ export function people(scene:T.Scene,camera:T.PerspectiveCamera,m:Palette,props:
   const gaze=new T.Object3D()
   const scarlet=lit(0x7b0e0c,m.linen.map,{emissive:0x190201,side:T.DoubleSide})
   const skin=corpse()
+  const grasp=group(0,0,0)
+  grasp.rotation.y=PI/2
+  rod(skin,[0,.017,-.32],[0,0,0],.045,.033,grasp)
+  ball(skin,0,.003,.035,.049,.021,.064,grasp)
+  rod(skin,[-.032,.005,.012],[-.073,0,.075],.019,.012,grasp)
+  rod(skin,[-.073,0,.074],[-.076,-.007,.123],.012,.008,grasp)
+  const fingertips=[0,1,2,3].map(i=>{
+    const joint=group((i-1.5)*.022,.002,.078,grasp)
+    const length=.096-.006*(i-1)**2
+    joint.rotation.y=(i-1.5)*.108
+    rod(skin,[0,-.002,-.016],[0,.012,.052],.014,.012,joint)
+    ball(skin,0,.012,.052,.012,.012,.014,joint)
+    rod(skin,[0,.012,.052],[0,.001,length],.012,.009,joint)
+    ball(skin,0,.001,length,.009,.009,.011,joint)
+    rod(m.ink,[0,.005,length-.004],[0,-.011,length+.054],.008,.0007,joint)
+    return batch(joint)
+  })
   const gown=group(0,0,0,shade)
   const dress=new T.CylinderGeometry(.168,.443,1.18,48,13,true)
   const v=dress.getAttribute('position')
@@ -106,6 +123,14 @@ export function people(scene:T.Scene,camera:T.PerspectiveCamera,m:Palette,props:
   mesh(dress,scarlet,0,.68,0,gown)
   ball(scarlet,0,1.32,0,.224,.273,.165,gown)
   rod(skin,[0,1.42,0],[0,1.666,0],.067,.071,gown)
+  for(const side of [-1,1]){
+    const x=side*.125,z=side*.059
+    rod(skin,[x,.052,z],[x,.29,z],.039,.056,gown)
+    ball(skin,x,.049,z+.058,.053,.042,.116,gown)
+    for(let i=0;i<5;i++){
+      ball(skin,x+side*(i-2)*.02,.036,z+.164-i*.008,.014,.017,.038-i*.003,gown)
+    }
+  }
   batch(gown)
   const arms=[-1,1].map(s=>{
     const g=group(s*.187,1.436,0,shade)
@@ -246,8 +271,15 @@ export function people(scene:T.Scene,camera:T.PerspectiveCamera,m:Palette,props:
     }
     const {watcher,intruder,hunt,silhouette}=s.branch
     const looming=silhouette&&p.level===1&&!s.closed&&p.z> -14
+    const visitor=s.rooms.visitorZ
+    const extension=s.rooms.reach
+    grasp.visible=extension>0&&visitor!==undefined
+    if(grasp.visible){
+      grasp.position.set(1.225+extension*.349,rise+.047,visitor!+.018*sin(t*4))
+      for(const [i,joint] of fingertips.entries())joint.rotation.x=.065*sin(i*1.8+t*8)
+    }
     const cut=s.closed||act==='wind'
-    shade.visible=s.fatal||!!hunt?.position||!!intruder||watcher!==undefined||looming||cut||act==='grab'||act==='arrival'||act==='offer'||act==='wait'||s.chasing
+    shade.visible=s.fatal||visitor!==undefined||!!hunt?.position||!!intruder||watcher!==undefined||looming||cut||act==='grab'||act==='arrival'||act==='offer'||act==='wait'||s.chasing
     claw.visible=act==='grab'&&age<2.15
     const rescuing=act==='grab'
     const reach=rescuing?step(age,.57,1.08)*(1-step(age,2.28,2.78)):0
@@ -296,11 +328,13 @@ export function people(scene:T.Scene,camera:T.PerspectiveCamera,m:Palette,props:
       const low=s.feeding||s.chasing&&age<6.7
       shade.rotation.set(0,0,0)
       if(intruder){
-        shade.position.set(6.46,rise+.88,-2.99)
+        shade.position.set(6.46,rise+.88,s.branch.intruderZ+1.01)
       }else if(hunt?.position){
         const q=hunt.position
         shade.position.set(q.x,q.y,q.z)
-      }else if(watcher!==undefined||looming){
+      }else if(visitor!==undefined){
+        shade.position.set(1.02,rise,visitor)
+      }else if(watcher!==undefined||looming&&!cut){
         shade.position.set(0,rise,watcher??p.z-5.8)
       }else if(scare){
         shade.position.set(studyX-.22,2*rise,p.z-.77-step(age,1.65,3.12)*2.12)
@@ -310,7 +344,7 @@ export function people(scene:T.Scene,camera:T.PerspectiveCamera,m:Palette,props:
         shade.position.set(following.x,following.y,following.z)
       }else shade.position.set(studyX,2*rise,2.04)
       shade.rotation.y=atan2(p.x-shade.position.x,p.z-shade.position.z)
-      shade.position.y+=low?-.73:.044*sin(t*2)
+      shade.position.y+=low?-.73:.012*(1+sin(t*2))
       head.rotation.set(low?.96:scare?-.13:.275,.1*sin(t),scare?-.17:.26+.092*sin(t*.87))
       for(const [i,a] of arms.entries())a.rotation.x=-(scare?1.56:low?.66:.12)+.126*sin(t*2+i)
       if(intruder){
@@ -331,7 +365,7 @@ export function people(scene:T.Scene,camera:T.PerspectiveCamera,m:Palette,props:
     towel.visible=act==='care'&&!s.ending;glass.visible=act==='drink'&&!s.ending
     lucky.visible=!f&&(s.chasing||s.escaped)
     grip.visible=s.carrying&&(!rescuing||age<.52)
-    hand.visible=carried.visible||towel.visible||glass.visible||lucky.visible
+    hand.visible=!s.rooms.view&&(carried.visible||towel.visible||glass.visible||lucky.visible)
     const h=.008*stride*sin(t*9)
     hand.position.y=h-.083
     carried.position.y=-.346+h

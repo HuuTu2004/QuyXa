@@ -32,7 +32,19 @@ export function objects(scene:T.Scene,m:Palette,props:Props){
   }
   function bed(p:T.Group,x:number,z:number,angle:number){
     const g=group(x,0,z,p);g.rotation.y=angle
-    table(g,0,0,1.39,2.19,.42)
+    shadow(g,0,0,1.39,2.19)
+    // The open frame leaves a real crawl space beneath the hanging quilt.
+    for(const side of [-1,1]){
+      box(m.edge,side*.64,.38,0,.104,.092,2.19,.013,g)
+      box(m.edge,0,.378,side*1.02,1.31,.09,.092,.013,g)
+      for(const end of [-1,1]){
+        const xx=side*.613,zz=end*.977
+        rod(m.walnut,[xx,.023,zz],[xx,.372,zz],.048,.089,g)
+        rod(m.gilt,[xx,.015,zz],[xx,.061,zz],.058,.057,g)
+        ball(m.edge,xx,.246,zz,.081,.049,.081,g)
+      }
+    }
+    for(let i=-5;i<=5;i++)box(m.walnut,0,.397,.176*i,1.273,.053,.146,.007,g)
     box(m.walnut,0,.68,-1.076,1.45,.87,.12,.06,g)
     box(m.edge,0,1.12,-1.076,1.57,.091,.19,.04,g)
     for(const s of [-1,1])ball(m.gilt,s*.698,1.17,-1.08,.086,.146,.086,g)

@@ -84,7 +84,7 @@ export function house(scene:T.Scene,m:Palette){
   function hinge(x:number,z:number,width:number,level:number,angle:number){
     const g=group(x,rise*level,z)
     g.rotation.y=angle
-    box(door,width/2,1.164,0,width,2.23,.101,0,g)
+    box(door,width/2,1.19,0,width,2.18,.101,0,g)
     for(const s of [-1,1]){
       box(m.gilt,width-.128,1.06,.057*s,.081,.26,.013,.005,g)
       for(const y of [.962,1.166])ball(m.iron,width-.128,y,.063*s,.009,.009,.007,g)
@@ -191,7 +191,7 @@ export function house(scene:T.Scene,m:Palette){
     return batch(g)
   })
   frame(middle,-1.66,-4,1.54,pi/2)
-  hinge(-1.66,-4.72,1.45,1,pi)
+  const elderDoor=hinge(-1.66,-4.72,1.45,1,pi)
   const gate=group(-4.15,rise,0)
   for(let i=0;i<=14;i++)rod(m.iron,[i*.164,0,0],[i*.164,3.29,0],.034,.034,gate)
   for(const y of [.23,.39,1.18,2.56,2.73,3.14])box(m.iron,1.147,y,0,2.32,.074,.098,0,gate)
@@ -282,5 +282,5 @@ export function house(scene:T.Scene,m:Palette){
   scene.background=bg
   const fog=scene.fog=new T.FogExp2(bg,.034)
   for(const p of [shell,middle,upper])batch(p)
-  return {shell,middle,upper,entry,doors,leaves,gate,knob,pilot,drip,leak,sky,sun,bg,fog,lamps,lamp,fill}
+  return {shell,middle,upper,entry,elderDoor,doors,leaves,gate,knob,pilot,drip,leak,sky,sun,bg,fog,lamps,lamp,fill}
 }

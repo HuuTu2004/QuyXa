@@ -13,15 +13,15 @@ const range=(id:keyof typeof ranges,name:string,v:number)=>{
 
 function guide(mobile:boolean){
   const keys=mobile?[
-    ['Di chuyển','Cần bên trái'],['Nhìn quanh','Vuốt màn hình'],['Tương tác','Chạm nút hành động'],['Vật chứng','Chọn Xem gần rồi vuốt'],['Tìm đường','Định hướng']
+    ['Di chuyển','Cần bên trái'],['Nhìn quanh','Vuốt màn hình'],['Tương tác','Chạm một trong các lựa chọn'],['Cúi hoặc đứng lên','Nút bên phải'],['Vật chứng','Chọn Xem gần rồi vuốt'],['Tìm đường','Định hướng']
   ]:[
     ['Di chuyển','W A S D'],['Nhìn quanh','Chuột / Phím mũi tên'],['Chạy','Shift'],
-    ['Tương tác • Đi theo chỉ dẫn','E'],['Xem gần và xoay vật chứng','F và chuột'],['Tìm đường • Nghe lại ở sảnh','R'],['Bỏ qua mở đầu','Q'],['Tạm dừng trong biệt thự','Esc / P']
+    ['Tương tác • Thao tác phụ','E / Q'],['Cúi hoặc đứng lên','C'],['Xem gần và xoay vật chứng','F và chuột'],['Tìm đường • Nghe lại ở sảnh','R'],['Bỏ qua mở đầu','Q'],['Tạm dừng trong biệt thự','Esc / P']
   ]
   return title('Quỷ Xá　/　Biệt thự đen','Hướng dẫn')+
     '<p>Mở phong thư trên bàn. Hãy ra khỏi căn phòng trước khi hết giờ, lên chuyến xe số 07 và tìm đường vào biệt thự đen.</p>'+
     '<div class="rows">'+keys.map(([a,b])=>'<div class="row"><span>'+a+'</span><small>'+b+'</small></div>').join('')+'</div>'+
-    '<p>Nghe lời cảnh báo bên chậu lửa, lên tầng ba rồi bước qua Huyết Môn. Đến sân, gặp người đội mũ hoa đỏ. Đây là màn chơi đơn. Nhìn theo tay đồng đội và lắng nghe khi họ dừng lại. Chọn Định hướng khi lạc đường. J mở sổ tay, A và D lật trang, T đổi mục tiêu ở gần. Chạm nút tương ứng trên điện thoại. Nếu bị bắt, bạn sẽ tỉnh lại ở sân ngày đầu tiên.</p>'+actions(back)
+    '<p>Nghe lời cảnh báo bên chậu lửa, lên tầng ba rồi bước qua Huyết Môn. Đến sân, gặp người đội mũ hoa đỏ. Đây là màn chơi đơn. Nhìn theo tay đồng đội và lắng nghe khi họ dừng lại. Nhìn về phía cửa hoặc giường để chọn thao tác. Chọn Định hướng khi lạc đường. J mở sổ tay, A và D lật trang, T đổi mục tiêu ở gần. Chạm nút tương ứng trên điện thoại. Nếu bị bắt, bạn sẽ tỉnh lại ở sân ngày đầu tiên.</p>'+actions(back)
 }
 function settings(o:Settings){
   return title('Quỷ Xá','Cài đặt')+

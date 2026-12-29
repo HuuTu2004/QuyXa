@@ -114,3 +114,28 @@ body:not(.mobile) #estateSprint,body:not(.mobile) #estateAct b,.mobile #estate k
  #estateTaps{margin:4px auto}
  #estate[data-sending=true] #estateCue,#estateWarning:not(:empty)~#estateCue{display:none}
 }
+
+.estate-actions{display:flex;align-items:stretch;justify-content:center;gap:8px;flex-wrap:wrap}
+#estateAlt{margin-top:7px;padding:8px 14px;color:#e0e5e4;background:#0a1215c9;border:1px solid #aac8c766;font-size:14px}
+#estateAlt:hover,#estateCrouch:hover{border-color:#bad4d7;background:#18272ac4}
+#estateCrouch{position:absolute;right:3.7%;bottom:6.6%;font-size:13px;color:#e0e5e4;border:1px solid #fff3;background:#0b101376;padding:6px 13px}
+#estateCrouch[aria-pressed=true]{color:#ffce8c;border-color:#c79760}
+#estate:is([data-pose=bed],[data-pose=gap],[data-pose=under]) :is(#estateTouch,.storyDot){display:none}
+#estate:is([data-examining=true],[data-sending=true],[data-over=true]) #estateAlt{display:none}
+.mobile #estateCrouch{bottom:calc(26% + 72px);right:4%;padding:0;width:62px;height:62px;border-radius:50%;border-color:#fff5}
+.mobile #estate:is([data-pose=bed],[data-pose=gap],[data-pose=under]) .estate-bottom{left:50%;right:auto;translate:-50% 0;width:94%}
+@media(max-width:760px),(max-height:530px){
+ #estateAlt{font-size:13px;margin-top:1px;padding:6px 10px}
+ .estate-actions{gap:5px}
+}
+@media(max-width:520px){
+ .estate-actions{width:100%;flex-direction:column}
+ .estate-actions button{width:100%}
+ #estate:is([data-pose=bed],[data-pose=gap],[data-pose=under]) .estate-actions{flex-direction:row}
+ #estate:is([data-pose=bed],[data-pose=gap],[data-pose=under]) .estate-actions button{width:auto}
+}
+#estate:is([data-pose=under],[data-pose=gap]) #estateCue{top:21%;padding:3px 9px;background:linear-gradient(90deg,transparent,#090907b5 15% 85%,transparent)}
+#estate:is([data-pose=under],[data-pose=gap]) #estateWarning{top:auto;bottom:25%}
+@media(max-height:440px){
+ #estate:is([data-pose=under],[data-pose=gap]) #estateCue{top:19%}
+}

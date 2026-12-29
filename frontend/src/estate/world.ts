@@ -14,6 +14,7 @@ import {people} from './people.ts'
 import {palette} from './materials.ts'
 import {rise,elevation,inStudy,rooms,shutterZ,lastDoor} from './layout.ts'
 import type {Story} from './story.ts'
+import {elderDoor} from './rooms.ts'
 import {swing,person,type Body} from './physics.ts'
 
 export function buildWorld(scene:T.Scene,camera:T.PerspectiveCamera,footstep:(a:Walker)=>void){
@@ -55,7 +56,7 @@ export function buildWorld(scene:T.Scene,camera:T.PerspectiveCamera,footstep:(a:
     const scare=s.fatal||!!s.branch.hunt||s.ending==='bad'||act==='grab'
     const shudder=reduced?0:s.shake
     const visible=y<rise-.05||p.level===0||p.level===2&&inStudy(p.x,p.z)
-    gardenView.yard.visible=visible&&p.z>2.63&&(s.access.front||act==='welcome'||p.level===2||act==='evidence')
+    gardenView.yard.visible=visible&&p.z>2.63&&(p.z>10||s.access.front||act==='welcome'||p.level===2||act==='evidence')
     gardenView.decoy.visible=gardenView.coach.visible=visible&&s.day===5
     gardenView.coach.position.x=1.62*s.branch.busSide
     gardenView.decoy.position.x=-gardenView.coach.position.x
@@ -72,10 +73,18 @@ export function buildWorld(scene:T.Scene,camera:T.PerspectiveCamera,footstep:(a:
     }
     solids.length=0
     const guests=crew.actors.filter(a=>a.alive)
-    swing(p,solids,h.entry,0,2.36,s.access.front?Math.PI/2:act==='evidence'?.86:0,snap,0,guests)
+    swing(p,solids,h.entry,0,2.36,s.access.front?Math.PI/2:0,snap,0,guests)
+    s.rooms.ajar.clear()
+    const gap=s.rooms.view?.kind==='gap'?s.rooms.view.index:undefined
+    const passing=(i:number)=>crew.passing.has(i)&&gap!==i&&s.rooms.visitorDoor!==i
+    const elderOpen=s.rooms.open(elderDoor)||passing(elderDoor)
+    swing(p,solids,h.elderDoor,1,1.45,elderOpen?Math.PI:1.5*Math.PI,snap,0,guests)
+    if(Math.abs(h.elderDoor.rotation.y-1.5*Math.PI)>.06)s.rooms.ajar.add(elderDoor)
     for(const [i,d] of h.doors.entries()){
-      const open=i===0&&(!s.access.shut||s.admitting&&!s.branch.latched)||i===6&&s.access.lastRoom||i>0&&i<6&&(crew.atDoor(rooms[i])||p.level===1&&Math.abs(p.z-rooms[i])<(p.x>1.4?2.12:1.39)&&p.x>.18)
+      const allow=i===0?!s.branch.latched&&(!s.closed||s.admitting):i!==rooms.length-1||s.access.lastRoom
+      const open=s.rooms.open(i)||allow&&passing(i)
       swing(p,solids,d,1,1.45,open?0:Math.PI/2,snap,0,guests)
+      if(Math.abs(d.rotation.y-Math.PI/2)>.06)s.rooms.ajar.add(i)
     }
     swing(p,solids,h.gate,1,2.32,s.access.gate?-1.574:0,snap,0,guests)
     ;(h.pilot.material as T.MeshBasicMaterial).color.set(s.dark?0x331208:0xe54021)
@@ -91,8 +100,13 @@ export function buildWorld(scene:T.Scene,camera:T.PerspectiveCamera,footstep:(a:
     }
     h.leak.visible=h.drip.visible=p.level===1&&s.day<=2
     h.drip.position.y=rise+3.16-3.06*(t*.66%1)**2
-    slit.visible=shadow.visible=s.closed
-    shadow.position.z=s.bladeZ
+    const visitor=s.rooms.visitorZ
+    const atDoor=gap??s.rooms.visitorDoor??0
+    slit.visible=s.closed||gap!==undefined||visitor!==undefined
+    slit.position.x=atDoor===elderDoor?-2.12:2.12
+    slit.position.z=rooms[atDoor]??-4
+    shadow.visible=visitor!==undefined||s.closed
+    shadow.position.z=visitor??s.bladeZ
     things.insideLatch.rotation.x=lerp(things.insideLatch.rotation.x,s.since('visit')?0:1.5,snap)
     swing(p,solids,things.freezer,0,1.31,s.found.has('tray')||s.found.has('bag')?1.6:0,snap,-Math.PI/2,guests)
     things.cloth.visible=act!=='care'
@@ -138,19 +152,21 @@ export function buildWorld(scene:T.Scene,camera:T.PerspectiveCamera,footstep:(a:
     h.lamp.position.lerp(near,first?1:1-Math.exp(-dt*6.17))
     h.lamp.intensity=light*clamp(10-best*.27,1.4,8.7)+flash*.52
     h.fill.position.copy(camera.position)
-    h.fill.position.y-=.247
+    const low=camera.position.y-y<.39
+    h.fill.position.y+=low?.12:-.247
     h.fill.color.set(scare?0xff673d:off?0x9ebbdf:0xffdfbc)
-    h.fill.intensity=scare?1.76:off?1.09:1.07
+    h.fill.intensity=low?.26:scare?1.76:off?1.09:1.07
     haunting(s,reduced?0:t)
     cast(s,reduced?0:t,dt,stride)
     first=false
   }
   function voicePan(s:Story){
     const source=s.voiceSource
-    if(source)return .73*bearing(s.p,source).pan
+    const listener={x:camera.position.x,z:camera.position.z,yaw:camera.rotation.y}
+    if(source)return .73*bearing(listener,source).pan
     const a=crew.actors[names.indexOf(s.voice?.speaker??'')]
     if(!a?.alive||a.level!==s.p.level)return 0
-    return .48*bearing(s.p,a).pan
+    return .48*bearing(listener,a).pan
   }
   return {update,solids,inspect:examination(props),voicePan}
 }

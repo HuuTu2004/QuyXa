@@ -93,7 +93,10 @@
     <div id="estateCue"></div>
     <div class="storyDot"></div>
     <div id="estateMark"></div>
-    <div id="estateTouch"><button id="estateSprint" data-do="run">Chạy</button></div>
+    <div id="estateTouch">
+      <button id="estateSprint" data-do="run">Chạy</button>
+      <button id="estateCrouch" data-do="KeyC"><kbd>C</kbd><span>Cúi</span></button>
+    </div>
     <div class="estate-bottom" aria-live="polite">
       <small id="estateEnding" hidden></small>
       <div id="estateName"></div>
@@ -103,7 +106,10 @@
         <button data-do="Digit2"><kbd>2</kbd> ━ Dài</button>
       </div>
       <button id="estateOther" data-do="KeyT" hidden><kbd>T</kbd>Đổi mục tiêu</button>
-      <button id="estateAct" data-do="nextScene"><kbd>E</kbd><b data-i="hand"></b><span></span></button>
+      <div class="estate-actions">
+        <button id="estateAct" data-do="nextScene"><kbd>E</kbd><b data-i="hand"></b><span></span></button>
+        <button id="estateAlt" data-do="KeyQ" hidden><kbd>Q</kbd><span></span></button>
+      </div>
     </div>
     <div id="estateHelp"></div>
     <div id="casebook" role="dialog" aria-label="Sổ tay" hidden>

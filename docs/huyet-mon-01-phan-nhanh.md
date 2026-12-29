@@ -6,9 +6,17 @@
 
 ## Trước khi mở cửa
 
-Dùng **E** để tương tác. Khi hai vật ở sát nhau, bấm **T** để đổi mục tiêu rồi đọc tên hành động trước khi xác nhận. **R** chỉ đường. **F** cho phép xoay các vật chứng có nút xem gần. **J** mở sổ tay và dừng đồng hồ. Dùng **A/D** để lật trang, **↑/↓** để cuộn. Trên điện thoại, chạm biểu tượng cuốn sách và các nút tương ứng.
+Dùng **E** để tương tác, **Q** để chọn thao tác thứ hai, **C** để cúi và đi khẽ hoặc đứng lên. Khi hai vật ở sát nhau, bấm **T** để đổi mục tiêu rồi đọc tên hành động trước khi xác nhận. **R** chỉ đường. **F** cho phép xoay các vật chứng có nút xem gần. **J** mở sổ tay và dừng đồng hồ. Dùng **A/D** để lật trang, **↑/↓** để cuộn. Trên điện thoại, chạm biểu tượng cuốn sách và các nút tương ứng.
 
 Trang đầu ghi việc cần làm và những dấu hiệu trong nhà. Trang hai giữ manh mối của lượt hiện tại. Trang cuối ghi những kết đã mở theo tên người chơi trên trình duyệt này.
+
+### Cửa và gầm giường
+
+- Nhìn về phía cửa để đóng hoặc mở. Nếu cánh cửa vướng người, lùi lại một bước. Cửa chính, cửa phòng bà và các phòng A–G đều có thể thao tác khi cốt truyện cho phép. Cửa G bị khóa lúc mới sang ngày hai.
+- Ở cửa phòng đã khép, chọn **Nhìn qua khe dưới cửa**. Khi đang cúi, lựa chọn này đứng trước **Mở cửa**. Bạn có thể xoay đầu, đứng dậy và nhìn lại. Bước chân ngoài hành lang vẫn đi tiếp.
+- Trước khi chốt cửa sổ đêm một hoặc tắt đèn đêm hai, đóng cửa phòng ngủ từ bên trong có thể dẫn đến tiếng gõ. Có lúc hành lang trống. Có lúc tiếng bước chân đi xa trong khi váy đỏ vẫn ở đó. Mở cửa khi nó còn sát ngưỡng sẽ bị bắt. Nếu thấy móng tay luồn vào thì rụt đầu lại ngay.
+- Đứng cạnh giường khách còn trống để **Nằm lên giường** hoặc **Chui xuống gầm giường**. Khi nằm, bạn vẫn mở mắt cho tới khi chọn **Nhắm mắt**. Khi nấp, chọn **Bò ra** để trở về chỗ cũ. Trốn trong phòng để cửa mở vào ban đêm có thể khiến nó vào lục soát. Quãng chờ và tiếng động đánh lạc hướng thay đổi giữa các lượt.
+- Xoay góc nhìn bằng chuột, phím mũi tên hoặc vuốt màn hình. **E** hoặc **C** rời tư thế hiện tại. Nằm nghỉ, nhìn qua khe cửa và nấp dưới giường vẫn tính giờ chăm bà ngoài lúc xảy ra cuộc săn.
 
 ## Bà gọi ba lần
 
@@ -27,7 +35,7 @@ Lần gọi đầu cho biết nhịp chuông. Qua 55% thời gian, tiếng chuô
 - Sau khi lau mặt, nhìn chiếc chuông bên bình nước và cho bà uống. Nhớ **hai tiếng ngắn, một tiếng dài**. Nếu bỏ lỡ, có thể quay lại trước khi tắt đèn đêm hai.
 - Phát hiện váy đỏ cuối hành lang thì giữ cô ta trong tầm nhìn và đi ngang vào phòng A. Mỗi lần ngoảnh đi, cô ta tiến thêm một đoạn. Khi bạn vào sâu trong phòng, cửa tự sập.
 - Châm nến lúc mưa khiến lửa hóa xanh và bóng thứ hai mọc trên tường. Quay lại đúng chân nến, thổi tắt trong **5 giây**.
-- Khi thức canh trong A, mí mắt nặng dần. Đến giây 34 có lời nhắc, giây 52 sẽ thiếp đi. Cũng có thể tự nằm xuống. Khi tỉnh dậy, bạn còn **10 giây** để uống nước trên bàn hoặc vào buồng tắm rửa mặt.
+- Khi thức canh trong A, mí mắt nặng dần. Đến giây 34 có lời nhắc, giây 52 sẽ thiếp đi. Nếu tự nhắm mắt trên giường vào ban đêm, bạn sẽ tỉnh lại ngay trong phòng vừa nằm. Khi tỉnh dậy, bạn còn **10 giây** để uống nước trên bàn hoặc vào buồng tắm rửa mặt.
 - **Lối cấm tùy chọn** mở vào ban ngày đầu hoặc ngày hai, trước lần trở lại G lúc chạng vạng. Lấy chìa trong gót giày ở sảnh, mở cửa sắt rồi bước lên tầng ba. Ấn hai dấu trên tường theo thứ tự **ngược** với vết sáp in trên chìa. Chọn sai hoặc đi quá cuối hành lang sẽ bị đưa về đầu. Vòng thứ ba thất bại thì quỷ bắt. Thoát được sẽ thấy mảnh vé xe.
 
 ### Ngày 2 · Người nào thật sự cần mình?
@@ -54,7 +62,7 @@ Nhìn qua ngưỡng, nghe lời bà rồi đợi tiếng dao nĩa hạ xuống s
 
 Trong hai đêm đầu, chạy ồn, thử ổ khóa, gây tiếng kim loại, châm nến, ngủ quên và chọn nhầm người đều có thể làm quỷ chú ý. Sổ ghi dấu hiệu thay cho con số. Khi mức chú ý vượt 20, 40, 60 và 80, lần lượt xuất hiện đèn chập chờn, tiếng gọi, tiếng bước chân và tiếng lục cửa. Đạt 100 trong giai đoạn điều tra, quỷ sẽ săn khi có thể ra tay.
 
-Khi nghe tiếng chân thứ hai, chạy theo lối ngắn về phòng A tầng hai. Bước hẳn vào trong, quay lại và bấm **Cài chốt phòng A**. Quỷ bám theo đường vừa đi, kể cả trên cầu thang. Khóa cửa dập cuộc săn và hạ mức chú ý. Đến màn chạy ra xe, lối thoát duy nhất là qua cổng.
+Khi nghe tiếng chân thứ hai, chạy theo lối ngắn về phòng A tầng hai. Bước hẳn vào trong, quay lại và bấm **Cài chốt phòng A**. Quỷ bám theo đường vừa đi, kể cả trên cầu thang. Nếu không kịp về phòng A, hãy tìm một giường khách còn trống và chui xuống gầm. Bò ra khi nó còn đang lục phòng sẽ bị túm chân. Khi nó bỏ đi hẳn, bạn có thể ra ngoài. Cả hai cách thoát đều hạ mức chú ý. Đến màn chạy ra xe, lối thoát duy nhất là qua cổng.
 
 ## Bốn kết thúc
 

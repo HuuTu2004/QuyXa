@@ -1,5 +1,5 @@
 import type {Position} from '../core/collision.ts'
-import {elevation,studyX,type Place} from './layout.ts'
+import {elevation,rooms,studyX,type Place} from './layout.ts'
 import {person,type Body} from './physics.ts'
 import {spots,type Story} from './story.ts'
 import {distance,near,Walker,type Direction,type Gesture} from './walking.ts'
@@ -57,9 +57,15 @@ export class Crew {
   get walkingOut(){return this.farewell>=3}
   get stirring(){return this.friend.gesture==='work'&&near(this.friend,meal[partner],.4)&&this.friend.stride<.16}
 
-  // Doors B–F are otherwise opened by the approaching player alone.
-  atDoor(z:number){
-    return this.actors.some(a=>a.alive&&a.level===1&&a.x>-.21&&a.x<3.55&&abs(a.z-z)<1.36)
+  // A passer-by in the corridor should never swing every door open.
+  readonly passing=new Set<number>()
+  private passage(a:Place,b:Place){
+    if(a.level!==1||abs(a.x)>3.45)return
+    const room=(p:Place)=>p.level!==1?-1:p.x>1.65?rooms.findIndex(z=>abs(p.z-z)<2):p.x< -1.65&&p.z< -2.4?rooms.length:-1
+    const from=room(a),to=room(b)
+    if(from===to)return
+    const door=from>=0?from:to
+    if(door>=0&&abs(a.z-(rooms[door]??-4))<1.29)this.passing.add(door)
   }
   private family(s:Story,a:Walker):Direction|undefined{
     const i=a.index,{act,age,p}=s
@@ -258,6 +264,7 @@ private guest(s:Story,a:Walker):Direction|undefined{
     if(act==='safe'&&(this.hanging>0||near(this.friend,stone,.53)||s.age>3.35))this.hanging+=dt
     if(act==='grab')this.hanging=0
     if(cut)this.actors=names.map((_,i)=>new Walker(i))
+    this.passing.clear()
     const roles=this.actors
     const speaking=names.indexOf(s.voice?.speaker??'')
     for(const a of roles){
@@ -275,6 +282,7 @@ private guest(s:Story,a:Walker):Direction|undefined{
       }else if(near(a,p,1.68)&&d.gesture==='idle')d.watch=p
       if(s.fatal)continue
       if(a.index===partner&&(act==='switch'||act==='wind'||act==='taste'))d.pace=4.83
+      this.passage(a,d.to)
       a.walk(dt,d,p,a.index===partner&&s.admitting?{...open,shut:false}:open,solids,roles)
       if(a.step&&this.cooldown<=0&&!s.closed&&act!=='wind'&&act!=='grab'&&distance(p,a)<5.8&&abs(elevation(a)-elevation(p))<1.88){
         step?.(a)

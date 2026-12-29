@@ -50,9 +50,12 @@ export const echoes={
   wrongBus:['Vương Vũ Ngưng','Để dành chỗ cho cậu mãi. Cả bảy người lại đủ rồi.'],
   bad:['Lá thư','Người được giao phó đã tắt thở. Huyết Môn thu hồi tất cả những cái tên còn lại.'],
   candleMemory:['','Trong mưa, ngọn nến xanh chỉ cháy được năm giây. Lần tới phải thổi tắt ngay.'],
-  sleepMemory:['','Mình vừa khép mắt thì có người nằm xuống bên cạnh. Phải nhớ bình nước ở phòng A.'],
+  sleepMemory:['','Mình vừa khép mắt thì có người nằm xuống bên cạnh. Mình nhớ có một bình nước bên kia giường.'],
   mazeMemory:['','Trên lầu, mình cứ đuổi theo dấu chân. Lẽ ra phải ấn ngược thứ tự hai dấu trên chìa khóa.'],
-  huntMemory:['','Nó đi đúng từng bước mình vừa đi. Chỉ có chốt cửa phòng A mới giữ được nó.'],
+  huntMemory:['','Nó đi đúng từng bước mình vừa đi. Chốt phòng A… hay là chui xuống gầm giường?'],
+  doorMemory:['','Mình đã nghe tiếng chân đi xa. Sao dưới khe cửa vẫn còn vạt váy đỏ?'],
+  fingersMemory:['','Khi móng tay nó cào lên sàn, mình vẫn còn áp mặt vào khe cửa.'],
+  hideMemory:['','Mùi tóc ướt. Lúc mình bò ra, nó vẫn đang đứng cạnh giường.'],
   voiceMemory:['','Giọng Vũ Ngưng ở bên kia cửa. Nhưng mình đã thấy cô ấy nằm chết trong phòng G.'],
   watcherMemory:['','Mình quay đầu bao nhiêu lần, nó bước tới bấy nhiêu lần. Phải lùi vào phòng và đóng cửa.']
 } as const

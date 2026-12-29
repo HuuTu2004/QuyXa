@@ -303,13 +303,13 @@
     239.2962,
     2.3289
   ],
-  "Lên mau! Khăn lau trên bàn cạnh cửa phòng bà.": [
-    241.7751,
-    2.598
-  ],
   "Sáng rồi. Ra xem cửa chớp cuối hành lang đi. Tôi nghe gió rít cả đêm.": [
-    244.5231,
+    241.7751,
     4.1076
+  ],
+  "Lên mau! Khăn lau trên bàn cạnh cửa phòng bà.": [
+    246.0327,
+    2.598
   ],
   "Đừng ra vội. Khi nó dừng trước phòng bên… lúc đó hãy đi.": [
     248.7807,
@@ -543,24 +543,36 @@
     444.8726,
     3.4186
   ],
-  "Mình vừa khép mắt thì có người nằm xuống bên cạnh. Phải nhớ bình nước ở phòng A.": [
+  "Mình vừa khép mắt thì có người nằm xuống bên cạnh. Mình nhớ có một bình nước bên kia giường.": [
     448.4413,
-    3.7172
+    3.9793
   ],
   "Trên lầu, mình cứ đuổi theo dấu chân. Lẽ ra phải ấn ngược thứ tự hai dấu trên chìa khóa.": [
-    452.3084,
+    452.5706,
     4.1106
   ],
-  "Nó đi đúng từng bước mình vừa đi. Chỉ có chốt cửa phòng A mới giữ được nó.": [
-    456.569,
-    3.6115
+  "Nó đi đúng từng bước mình vừa đi. Chốt phòng A… hay là chui xuống gầm giường?": [
+    456.8312,
+    3.7039
+  ],
+  "Mình đã nghe tiếng chân đi xa. Sao dưới khe cửa vẫn còn vạt váy đỏ?": [
+    460.685,
+    3.4476
+  ],
+  "Khi móng tay nó cào lên sàn, mình vẫn còn áp mặt vào khe cửa.": [
+    464.2826,
+    3.1044
+  ],
+  "Mùi tóc ướt. Lúc mình bò ra, nó vẫn đang đứng cạnh giường.": [
+    467.537,
+    2.7835
   ],
   "Giọng Vũ Ngưng ở bên kia cửa. Nhưng mình đã thấy cô ấy nằm chết trong phòng G.": [
-    460.3306,
+    470.4706,
     3.7255
   ],
   "Mình quay đầu bao nhiêu lần, nó bước tới bấy nhiêu lần. Phải lùi vào phòng và đóng cửa.": [
-    464.206,
+    474.346,
     3.8444
   ]
 }

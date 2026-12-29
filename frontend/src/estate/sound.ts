@@ -1,3 +1,4 @@
+import type {Camera} from 'three'
 import {attackAudio,type AttackSound} from '../audio/attack.ts'
 import {play} from '../audio/effects.ts'
 import type {HorrorSound} from '../audio/sound.ts'
@@ -5,9 +6,12 @@ import {bearing} from '../audio/spatial.ts'
 import type {Walker} from './walking.ts'
 import type {Pose} from './layout.ts'
 
-export type Noise='long'|'short'|'engine'|'bell'|'falseBell'|'latch'|'door'|'cut'|'wind'|'bang'|'paper'|'attack'|'cry'|'sigh'|'horn'|'knock'|'drop'|'snap'
+export type Noise='footfalls'|'rustle'|'long'|'short'|'engine'|'bell'|'falseBell'|'latch'|'door'|'cut'|'wind'|'bang'|'paper'|'attack'|'cry'|'sigh'|'horn'|'knock'|'drop'|'snap'
   |AttackSound
-export function estateAudio(s:HorrorSound,p:Pose){
+export function estateAudio(s:HorrorSound,p:Pose,camera:Camera){
+  function listener(){
+    return {x:camera.position.x,z:camera.position.z,yaw:camera.rotation.y}
+  }
   const channel=s.ready?s.begin(.45):undefined
   const rain=channel&&s.samples.bed('rain',channel.bed,{gain:0,rate:.86},channel.sources)
   if(channel){
@@ -19,9 +23,16 @@ export function estateAudio(s:HorrorSound,p:Pose){
   const attack=attackAudio(s)
   function effect(kind:Noise,x=p.x,z=p.z){
     if(!channel)return
-    const {pan,dist}=bearing(p,{x,z})
+    const {pan,dist}=bearing(listener(),{x,z})
     const out=s.gain(s.at(pan*.94,.59,channel.mix),Math.min(1,4/dist+.28))
     switch(kind){
+      case 'footfalls':
+        for(let i=0;i<4;i++)s.knock(out,i*.36,.154-i*.033,.54-i*.047)
+        break
+      case 'rustle':
+        s.layer(out,0,.63,.115,730,178,'bandpass',.047,.57)
+        s.knock(out,.18,.048,.54)
+        break
       case 'engine':s.samples.play('engine',out,{gain:.63,rate:.82,length:7,tail:1.68});break
       case 'short':case 'long':
         s.knock(out,0,.16,.97)
@@ -64,7 +75,7 @@ export function estateAudio(s:HorrorSound,p:Pose){
   }
   function step(a:Walker){
     if(!channel||s.paused)return
-    const {pan,dist}=bearing(p,a)
+    const {pan,dist}=bearing(listener(),a)
     const out=s.at(pan*.85,.29,channel.mix)
     const gain=(.034+.024*a.effort)/Math.max(1,dist*.76)
     s.layer(out,0,.13,gain,144-a.index*5,52,'sine',.004,.019)

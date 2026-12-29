@@ -26,7 +26,7 @@ export function journal(s:Story){
       line('Gió không thắp đèn. Mưa không đốt nến.','Một ngọn lửa xanh. Hai cái bóng. Đừng để nó cháy tới giây thứ năm.')
       line('Ngày không lên lầu. Đêm không nhắm mắt.','Lời dặn nhắc đến cầu thang sau cửa sắt. Trong phòng A có nước cạnh giường và chậu rửa sau vách.')
       line('Chăm người nằm liệt giường suốt năm ngày','Nghe chuông, để ý hơi thở. Đừng ép bà nuốt thứ bà đã từ chối.')
-      line('Lắng nghe',s.branch.sign+' Nếu nó đuổi theo, đóng chốt từ bên trong phòng A.')
+      line('Lắng nghe',s.branch.sign+' Phòng A có chốt. Gầm giường vừa đủ chỗ cho một người. Trên sàn có vệt nước hình bàn chân.')
     }else if(page===1){
       line('Chiếc chuông',f.has('bell')?'Bà gõ hai tiếng ngắn rồi ngân dài. Tiếng gõ ngược nhịp là của ai?':'Bình nước và chuông ở trên tủ cạnh giường. Sau khi lau mặt, thử mời bà uống nước.',f.has('bell'))
       if(s.day>=2){
