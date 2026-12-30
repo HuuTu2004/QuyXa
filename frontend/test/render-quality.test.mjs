@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as T from 'three'
-import {createRenderScale, selectWebGLContext} from '../src/core/renderQuality.ts'
+import {createRenderScale, selectWebGLContext, WebGLUnavailableError} from '../src/core/renderQuality.ts'
 import {softwareLighting} from '../src/graphics/softwareLighting.ts'
 
 function webgl(renderer, debug = true){
@@ -41,20 +41,6 @@ test('prefers accelerated WebGL2 and accepts a privacy-masked adapter', () => {
   }
 })
 
-test('uses software quality when only the permissive context is available', () => {
-  const gl = webgl('', false)
-  const {canvas, requests} = canvasWith(null, gl)
-  assert.deepEqual(selectWebGLContext(canvas), {gl, software: true})
-  assert.deepEqual(requests.map(({failIfMajorPerformanceCaveat}) => !!failIfMajorPerformanceCaveat), [true, false])
-  assert.ok(requests.every(({powerPreference}) => powerPreference === 'high-performance'))
-})
-
-test('keeps hardware quality when the permissive context identifies a GPU', () => {
-  const gl = webgl('ANGLE (AMD, AMD Radeon 780M Graphics)')
-  const {canvas} = canvasWith(null, gl)
-  assert.deepEqual(selectWebGLContext(canvas), {gl, software: false})
-})
-
 test('recognizes common software adapters even when the strict request succeeds', () => {
   for(const name of ['ANGLE (Google, Vulkan 1.3 (SwiftShader Device))', 'llvmpipe (LLVM 16.0.6, 256 bits)']){
     const gl = webgl(name)
@@ -63,10 +49,16 @@ test('recognizes common software adapters even when the strict request succeeds'
   }
 })
 
-test('reports unavailable WebGL2 only after both requests fail', () => {
-  const {canvas, requests} = canvasWith(null, null)
-  assert.throws(() => selectWebGLContext(canvas), /WebGL 2 unavailable/)
-  assert.equal(requests.length, 2)
+test('reports unavailable WebGL2 without making a permissive request', () => {
+  const {canvas, requests} = canvasWith(null, webgl('SwiftShader'))
+  assert.throws(() => selectWebGLContext(canvas), WebGLUnavailableError)
+  assert.equal(requests.length, 1)
+})
+
+test('reports a browser context creation error with its cause', () => {
+  const cause = new DOMException('Context blocked', 'SecurityError')
+  const canvas = {getContext() { throw cause }}
+  assert.throws(() => selectWebGLContext(canvas), {name: 'WebGLUnavailableError', cause})
 })
 
 function sample(controller, ms, frames){
@@ -169,6 +161,8 @@ test('software lighting keeps shared actor atlas materials local to the scene', 
   const scene = new T.Scene()
   const map = new T.Texture()
   const shared = new T.MeshPhongMaterial({map, emissiveMap: map, vertexColors: true})
+  shared.onBeforeCompile = shader => { shader.vertexShader += '\n// custom joints' }
+  shared.customProgramCacheKey = () => 'custom-joints'
   const originalKey = shared.customProgramCacheKey()
   const figure = new T.Mesh(new T.BoxGeometry(), [shared, shared])
   scene.add(figure)
@@ -181,4 +175,9 @@ test('software lighting keeps shared actor atlas materials local to the scene', 
   assert.equal(figure.material[0].emissiveMap, map)
   assert.ok(figure.material[0].vertexColors)
   assert.equal(shared.customProgramCacheKey(), originalKey)
+  const shader = {vertexShader: '', fragmentShader: ''}
+  figure.material[0].onBeforeCompile(shader)
+  assert.match(shader.vertexShader, /custom joints/)
+  assert.notEqual(figure.material[0].customProgramCacheKey(), originalKey)
+  assert.match(figure.material[0].customProgramCacheKey(), /custom-joints/)
 })

@@ -10,7 +10,7 @@ export function createParty(scene:Scene,y:number,simple=false) {
   return [0,1,2,3,4,5].map(style=>{
     const rig=actor(style,false,simple),body=group(0,y,0)
     body.add(rig.model)
-    floor(ground,0,.011,0,1.11,.83,body)
-    return {rig,body}
+    const shadow=floor(ground,0,.011,0,1.11,.83,body)
+    return {rig,body,shadow}
   })
 }

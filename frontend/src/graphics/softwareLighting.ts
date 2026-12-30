@@ -41,6 +41,30 @@ void sceneIrradiance(vec3 viewPosition, vec3 normal, out vec3 incident, out vec3
 
 const lightUniforms='#include <lights_pars_begin>'
 const irradianceVaryings='varying vec3 incident;\nvarying vec3 gloss;\n'
+const pointLightChunk=T.ShaderChunk.lights_pars_begin.replace(
+  'vec3 lVector = pointLight.position - geometryPosition;',
+  `vec3 lVector = pointLight.position - geometryPosition;
+  if (pointLight.distance > 0.0 && dot(lVector,lVector) >= pow2(pointLight.distance)) {
+    light.direction = vec3(0.0);
+    light.color = vec3(0.0);
+    light.visible = false;
+    return;
+  }`
+)
+
+// The prologue uses different light falloff and retains the stock Phong
+// response. A point outside the bulb's range already has zero contribution.
+export function clipSoftwarePointLighting(scene:T.Scene){
+  scene.traverse(object=>{
+    if(!(object instanceof T.Mesh)||!(object.material instanceof T.MeshPhongMaterial))return
+    const {material}=object
+    if(material.vertexColors||material.onBeforeCompile!==T.Material.prototype.onBeforeCompile)return
+    material.onBeforeCompile=shader=>{
+      shader.fragmentShader=shader.fragmentShader.replace(lightUniforms,pointLightChunk)
+    }
+    material.customProgramCacheKey=()=>'clipped-point-lighting'
+  })
+}
 
 function configure(material:T.MeshPhongMaterial,surface:boolean){
   // Very dark specular colors contribute little on matte scenery. Metal,
@@ -50,7 +74,9 @@ function configure(material:T.MeshPhongMaterial,surface:boolean){
   const formula=glossy?'diffuseColor.rgb * incident + 2.25 * specular * gloss':'diffuseColor.rgb * incident'
   const output=`vec3 outgoingLight = (${formula}) * RECIPROCAL_PI + totalEmissiveRadiance;`
   const lightingChunk=`${lightUniforms}\n#define ROOM_GLOSS ${Number(glossy)}\n${lighting}`
-  material.onBeforeCompile=shader=>{
+  const prepare=material.onBeforeCompile,programKey=material.customProgramCacheKey()
+  material.onBeforeCompile=(shader,renderer)=>{
+    prepare.call(material,shader,renderer)
     const fragment=shader.fragmentShader
     const start=fragment.indexOf('#include <lights_phong_fragment>')
     const end=fragment.indexOf('#include <envmap_fragment>')
@@ -66,7 +92,7 @@ function configure(material:T.MeshPhongMaterial,surface:boolean){
       shader.fragmentShader=shader.fragmentShader.replace(lightUniforms,lightingChunk)
     }
   }
-  material.customProgramCacheKey=()=>`room-lighting-${Number(surface)}-${Number(glossy)}`
+  material.customProgramCacheKey=()=>`${programKey}|room-lighting-${Number(surface)}-${Number(glossy)}`
   material.needsUpdate=true
 }
 
@@ -155,6 +181,8 @@ export function softwareLighting(scene:T.Scene){
     if(!variant){
       // Face and clothing atlases are shared with scenes that use other lights.
       variant=material.clone()
+      variant.onBeforeCompile=material.onBeforeCompile
+      variant.customProgramCacheKey=material.customProgramCacheKey
       configure(variant,false)
       cast.set(material,variant)
     }

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {batch,flat,kit,lit,step} from '../graphics/craft.ts'
+import {batch,flat,kit,lerp,lit,step} from '../graphics/craft.ts'
 import {canvasMap} from '../graphics/textures.ts'
 import {glow} from '../intro/bus/geometry.ts'
 import type {BusMaterials} from '../intro/bus/materials.ts'
@@ -29,24 +29,31 @@ export function coachEntrance(scene:T.Scene,m:BusMaterials){
     rod(bronze,[-.113,.875,z],[-.113,1.018,z],.016,.016,leaf)
     return batch(leaf)
   })
-  const handle=group(1.21,1.008,-.846)
+  const handle=group(1.21,1.312,-.846)
   rod(bronze,[0,-.014,-.02],[0,.155,-.095],.017,.014,handle)
   const knob=kit(handle,true).ball(lit(0xd9b37c),0,.159,-.096,.039,.031,.037)
-  const amber=new T.Color(0xe9b65a),red=new T.Color(0x6a1f14)
+  const latch=group(1.226,1.331,-.955)
+  box(steel,1.252,1.331,-1.071,.114,.125,.394,.013)
+  rod(bronze,[0,0,.069],[0,0,-.118],.024,.022,latch)
+  box(lit(0xb28b53),0,0,.046,.052,.056,.06,.009,latch)
+  box(steel,1.252,1.33,-1.295,.114,.117,.077,.011)
+  const amber=new T.Color(0xe9b65a),red=new T.Color(0xe64425)
   const latchLamp=flat(amber)
-  box(rubber,1.258,1.286,-.905,.072,.049,.092,.009)
-  box(latchLamp,1.22,1.286,-.905,.008,.019,.048)
-  const latchGlow=glow(scene,m.glow,[1.21,1.29,-.906],amber,.23,0)
-  return (open:number,release:number,locked:boolean)=>{
+  box(rubber,1.258,1.59,-.905,.072,.061,.108,.009)
+  box(latchLamp,1.22,1.59,-.905,.008,.032,.058)
+  const latchGlow=glow(scene,m.glow,[1.21,1.594,-.906],amber,.24,0)
+  return (open:number,release:number,locking:number)=>{
     for(const [i,leaf] of hinges.entries())leaf.rotation.y=(i===0?-1:1)*open*1.52
-    knob.position.y=locked?.083:.159
-    handle.rotation.x=locked?-.52:0
-    latchLamp.color.copy(locked?red:amber).multiplyScalar(.18+.82*release)
-    latchGlow.material.opacity=release*.49
+    knob.position.y=lerp(.159,.083,locking)
+    handle.rotation.x=-.52*locking
+    latch.position.z=lerp(-.955,-1.196,locking)
+    latchLamp.color.copy(amber).lerp(red,locking).multiplyScalar(.18+.82*Math.max(release,locking))
+    latchGlow.material.color.copy(latchLamp.color)
+    latchGlow.material.opacity=Math.max(release*.42,locking*.39)
   }
 }
 
-export function rearviewTrace(scene:T.Scene){
+export function rearviewTrace(scene:T.Scene,scale:number){
   const map=canvasMap(352,138,(c,w,h)=>{
     const glass=c.createLinearGradient(0,0,0,h)
     glass.addColorStop(0,'#78909078');glass.addColorStop(.54,'#2f474cda');glass.addColorStop(1,'#131d1cf2')
@@ -62,17 +69,38 @@ export function rearviewTrace(scene:T.Scene){
     c.fillStyle='#b3b2a7ab'
     c.beginPath();c.moveTo(140,42);c.bezierCurveTo(162,43,162,69,157,87)
     c.bezierCurveTo(152,92,145,88,142,77);c.bezierCurveTo(147,64,138,58,140,42);c.closePath();c.fill()
-    c.fillStyle='#e6c085a8';c.fillRect(153,79,2.2,9)
+    c.shadowColor='#e6bd57';c.shadowBlur=9
+    c.strokeStyle='#ffe6a5';c.lineWidth=4.2
+    c.beginPath();c.ellipse(158,88,6,9,-.41,-.5,5.3);c.stroke()
+    c.fillStyle='#fff1b6';c.beginPath();c.arc(155,96,2.6,0,PI*2);c.fill()
+    c.shadowBlur=0
     c.strokeStyle='#b3d1c941';c.lineWidth=1.7
     for(let i=0;i<24;i++){
       const x=(i*137)%w,y=(i*67)%h
       c.beginPath();c.moveTo(x,y);c.lineTo(x-2,y+6+(i%5));c.stroke()
     }
   })
-  const glass=kit(scene,true).panel(flat(0xffffff,map,{transparent:true,depthWrite:false,opacity:0}),-.054,1.91,-1.855,.348,.128)
+  const glass=kit(scene,true).panel(flat(0xffffff,map,{transparent:true,depthWrite:false,opacity:0}),-.054,1.91,-1.855,.348*scale,.128*scale)
   return (visibility:number)=>{
     glass.visible=visibility>.002
     glass.material.opacity=visibility
+  }
+}
+
+export function rearSeatTrace(scene:T.Scene){
+  const {group,box,pipe}=kit(scene,true)
+  const seat=group(coachSound.rearSeat.x,.456,coachSound.rearSeat.z-.046)
+  const leather=lit(0x302a28,null,{shininess:26,specular:0x625342})
+  const seam=lit(0x685246)
+  box(leather,0,.028,0,.744,.071,.419,.023,seat)
+  pipe(seam,[[-.344,.063,-.15],[-.183,.065,-.165],[.02,.066,-.169],[.188,.064,-.164],[.344,.062,-.15]],.005,seat,14)
+  const wet=flat(0xc6bf9f,null,{transparent:true,opacity:0,depthWrite:false})
+  pipe(wet,[[-.193,.065,-.08],[-.089,.064,-.091],[.045,.065,-.077],[.173,.067,-.086]],.007,seat,14)
+  return (visible:boolean,press:number)=>{
+    seat.visible=visible
+    seat.position.y=.447-.017*press
+    seat.scale.y=1-.56*press
+    wet.opacity=.39*press
   }
 }
 
@@ -214,8 +242,15 @@ export function tiedThread(scene:T.Scene,cook:Passenger,partner:Passenger){
     wrapWrist(loops,silk)
     return loops
   })
-  const earring=mesh(new T.TorusGeometry(.029,.007,10,32),gold,0,-.036,0,rings[0])
-  ball(gold,0,-.062,0,.014,.017,.011,rings[0])
+  const earring=group(0,-.044,0,rings[0])
+  mesh(new T.TorusGeometry(.029,.007,10,32),gold,0,0,0,earring)
+  ball(gold,0,-.026,0,.014,.017,.011,earring)
+  const spoon=group(0,-.036,0,rings[0])
+  const wood=lit(0xb87c4c,null,{emissive:0x381a0f,shininess:17,specular:0xe0af86})
+  const spun=kit(spoon,true)
+  spun.rod(wood,[0,.015,0],[0,-.067,0],.009,.006)
+  spun.ball(wood,0,-.073,0,.024,.033,.009)
+  for(const y of [-.043,-.049])spun.mesh(new T.TorusGeometry(.009,.0029,6,14),silk,0,y,0).rotation.x=PI/2
   const thread=Array.from({length:4},()=>mesh(new T.CylinderGeometry(.0037,.0037,1,7),silk,0,0,0))
   const segments=Array.from({length:5},()=>new T.Vector3())
   const under=new T.Vector3(coachSound.underSeat.x,coachSound.underSeat.y,coachSound.underSeat.z)
@@ -236,10 +271,12 @@ export function tiedThread(scene:T.Scene,cook:Passenger,partner:Passenger){
     line.scale.y=delta.length()
     line.quaternion.setFromUnitVectors(up,delta.normalize())
   }
-  return (age:number,hidden:boolean,grip:number)=>{
+  return (age:number,hidden:boolean,grip:number,usedStairs:boolean)=>{
     const visible=hidden&&age>=trueRide.thread-.65
     player.visible=visible
     for(const ring of rings)ring.visible=visible
+    earring.visible=!usedStairs
+    spoon.visible=usedStairs
     for(const line of thread)line.visible=visible
     const heard=visible&&age>=trueRide.knock
     puddle.visible=loose.visible=heard
@@ -277,5 +314,6 @@ export function tiedThread(scene:T.Scene,cook:Passenger,partner:Passenger){
       stretch(loose,segments[3],under)
     }
     earring.rotation.y=.32+.44*tighten+.37*tug
+    spoon.rotation.set(.28+.37*tug,0,-.32-.24*tighten)
   }
 }

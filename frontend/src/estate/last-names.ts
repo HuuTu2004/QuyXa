@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {disposeTree} from '../core/screen.ts'
+import {disposeTree,type SceneRenderer} from '../core/screen.ts'
 import {flat,kit,step} from '../graphics/craft.ts'
 import {canvasMap} from '../graphics/textures.ts'
 import {createBloodDoor} from '../lobby/blooddoor.ts'
@@ -59,7 +59,7 @@ export function lastNames(player:string,software:boolean){
   const drip=panel(flat(0xffffff,dropMap,{transparent:true,depthWrite:false,fog:false}),.556,2.69,.292,.069,.194)
   drip.renderOrder=4
   return {
-    draw(age:number,aspect:number,reduced:boolean,renderer:T.WebGLRenderer){
+    draw(age:number,aspect:number,reduced:boolean,renderer:SceneRenderer){
       const close=step(age,badEnding.door,badEnding.letter+.3)
       const portrait=aspect<.82
       if(camera.aspect!==aspect){

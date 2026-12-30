@@ -74,7 +74,7 @@ body:not(.mobile) #estateSprint,body:not(.mobile) #estateAct b,.mobile #estate k
 #caseLines .underlined strong{color:#87281d}
 #caseLines .underlined strong:before{content:'◆';margin-right:.63em;font-size:.77em}
 #estateWarning{position:absolute;bottom:36%;left:50%;transform:translateX(-50%);width:max-content;max-width:min(78%,660px);text-align:center;font-size:14px;font-weight:600;line-height:1.46;color:#ffd7a6;padding:6px 23px;background:linear-gradient(90deg,transparent,#180705e8 10% 90%,transparent)}
-#estateWarning:empty,#estate[data-examining=true] :is(#estateJournal,#estateOther,#estateWarning),#estate[data-over=true] :is(#estateWarning,#estateClock,#estateOther){display:none}
+#estateWarning:empty,#estate[data-examining=true] :is(#estateJournal,#estateOther,#estateWarning),#estate[data-over=true] :is(#estateWarning,#estateClock){display:none}
 #estate[data-danger=true] #estateWarning{color:#ffad91}
 #estateOther{color:#ffdbb0;font-size:12px;min-height:30px!important;background:#130b0880;padding:3px 9px}
 #estateEnding{color:#f8d0a3;letter-spacing:.22em}
@@ -107,7 +107,7 @@ body:not(.mobile) #estateSprint,body:not(.mobile) #estateAct b,.mobile #estate k
 
 #estate[data-over=true] #estateMark{display:none}
 
-#estate[data-sending=true] :is(#estateAct,#estateOther,#estateMark,#estateTouch,#estateGuide,.storyDot){display:none}
+#estate[data-sending=true] :is(#estateOther,#estateMark,#estateTouch,#estateGuide,.storyDot){display:none}
 #estateTaps{display:flex;gap:12px;margin:15px auto}
 #estateTaps button{min-width:102px;background:#160f0cde;border:1px solid #cda977;padding:7px 14px;color:#fed3a1}
 #estateTaps button:active{background:#58221b}
@@ -126,7 +126,7 @@ body:not(.mobile) #estateSprint,body:not(.mobile) #estateAct b,.mobile #estate k
 #estateCrouch{position:absolute;right:3.7%;bottom:6.6%;font-size:13px;color:#e0e5e4;border:1px solid #fff3;background:#0b101376;padding:6px 13px}
 #estateCrouch[aria-pressed=true]{color:#ffce8c;border-color:#c79760}
 #estate:is([data-pose=bed],[data-pose=gap],[data-pose=under]) :is(#estateTouch,.storyDot){display:none}
-#estate:is([data-examining=true],[data-sending=true],[data-over=true]) #estateAlt{display:none}
+#estate:is([data-examining=true],[data-sending=true]) #estateAlt{display:none}
 .mobile #estateCrouch{bottom:calc(26% + 72px);right:4%;padding:0;width:62px;height:62px;border-radius:50%;border-color:#fff5}
 .mobile #estate:is([data-pose=bed],[data-pose=gap],[data-pose=under]) .estate-bottom{left:50%;right:auto;translate:-50% 0;width:94%}
 @media(max-width:760px),(max-height:530px){

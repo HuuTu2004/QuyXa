@@ -51,6 +51,19 @@ export function salon({scene,materials:m}:Mansion,sound:HorrorSound,simple=false
 
   // Bookshelves on the left, including the return along the far wall.
   const spines=[0x5b2e27,0x514333,0x264044,0x442127,0x694e36,0x36392f].map(c=>lit(c))
+  const books=lit(0xffffff,null,{vertexColors:true})
+  // Omit the bottom and rear faces behind the shelf's own geometry. One
+  // vertex-colored material lets each bay draw all its book covers together.
+  const covers=simple?spines.map(({color})=>{
+    const geometry=new T.BoxGeometry(1,1,1)
+    const sides=geometry.index!.array
+    geometry.setIndex([...sides.slice(0,18),...sides.slice(24,30)])
+    geometry.clearGroups()
+    const colors=new Float32Array(geometry.attributes.position.count*3)
+    for(let i=0;i<colors.length;i+=3)color.toArray(colors,i)
+    geometry.setAttribute('color',new T.BufferAttribute(colors,3))
+    return geometry
+  }):null
   for(let bay=0;bay<4;bay++){
     const shelf=group(bookshelf.x-brazier.x-.069,0,bookshelf.z-brazier.z+(bay-1.5)*1.45,simple?root:room)
     shelf.rotation.y=PI/2
@@ -66,8 +79,13 @@ export function salon({scene,materials:m}:Mansion,sound:HorrorSound,simple=false
       if(row===7)break
       for(let a=-.658;a<.56;){
         const w=.044+rng()*.071,height=.24+rng()*.184,z=.212+rng()*.079
-        box(spines[Math.floor(rng()*spines.length)],a+w/2,y+.031+height/2,z-.122,w,height,.244,0,shelf)
-        for(const v of [.077,height-.04])box(patina,a+w/2,y+.027+v,z+.003,w*.87,.012,.009,0,shelf)
+        const index=Math.floor(rng()*spines.length),x=a+w/2,centre=y+.031+height/2
+        if(covers)mesh(covers[index],books,x,centre,z-.122,shelf).scale.set(w,height,.244)
+        else box(spines[index],x,centre,z-.122,w,height,.244,0,shelf)
+        for(const v of [.077,height-.04]){
+          if(simple)mesh(new T.PlaneGeometry(w*.87,.012),patina,a+w/2,y+.027+v,z+.0075,shelf)
+          else box(patina,a+w/2,y+.027+v,z+.003,w*.87,.012,.009,0,shelf)
+        }
         a+=w+.006
       }
     }

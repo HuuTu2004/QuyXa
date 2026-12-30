@@ -309,5 +309,5 @@ export function jadeGrip(camera:T.PerspectiveCamera,jewel:T.Group){
   jewel.position.set(-.041,.046,.011).sub(wristBase)
   jewel.rotation.set(-.16,-.19,-.25)
   rig.wrist.add(jewel)
-  return rig
+  return {...rig,jewel}
 }

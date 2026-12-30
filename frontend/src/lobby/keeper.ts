@@ -5,10 +5,10 @@ import {actor,sit} from '../graphics/cast.ts'
 import {keeperX,keeperZ,lobbyY} from './arrivals.ts'
 
 const {sin,PI,atan2,hypot}=Math
-export function keeper(scene:T.Scene){
+export function keeper(scene:T.Scene,simple=false){
   const {group,floor,put}=kit(scene)
   const root=group(keeperX,lobbyY+.018,keeperZ)
-  const man=actor(10,true)
+  const man=actor(10,true,simple)
   sit(man,.542)
   root.add(man.model)
   const shade=flat(0x050208,radial([[0,'#fffe'],[.43,'#fffb'],[1,'#fff0']]),{transparent:true,depthWrite:false})

@@ -103,6 +103,7 @@ export function fallingLines(parent:T.Object3D,positions:Float32Array,bottom:num
   geometry.boundingSphere=bounds.getBoundingSphere(new T.Sphere())
 
   const elapsed={value:0}
+  geometry.userData.rain={elapsed,bottom,height}
   const material=new T.LineBasicMaterial(style)
   material.onBeforeCompile=shader=>{
     shader.uniforms.rainElapsed=elapsed

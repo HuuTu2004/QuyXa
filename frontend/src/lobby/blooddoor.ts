@@ -179,9 +179,19 @@ export function createBloodDoor(software=false) {
   }
   const box=(m:T.Material,x:number,y:number,z:number,w:number,h:number,d:number,rz=0,rx=0)=>add(m,new T.BoxGeometry(w,h,d),x,y,z,rx,0,rz)
   const plane=(m:T.Material,x:number,y:number,z:number,w:number,h:number,rz=0,rx=0)=>add(m,new T.PlaneGeometry(w,h),x,y,z,rx,0,rz)
-  const ball=(m:T.Material,x:number,y:number,z:number,w:number,h=w,d=w,rz=0)=>add(m,new T.SphereGeometry(1,w>.12?12:7,w>.12?7:4).scale(w,h,d),x,y,z,0,0,rz)
-  const post=(m:T.Material,x:number,y:number,z:number,r:number,h:number,rb=r,rz=0)=>add(m,new T.CylinderGeometry(r,rb,h,r>.1?16:7),x,y,z,0,0,rz)
-  const ring=(m:T.Material,x:number,y:number,z:number,r:number,t:number)=>add(m,new T.TorusGeometry(r,t,5,r>1?64:24),x,y,z)
+  const ball=(m:T.Material,x:number,y:number,z:number,w:number,h=w,d=w,rz=0)=>{
+    const small=w<=.12
+    const columns=software?(small?6:9):(small?7:12),rows=software?(small?3:5):(small?4:7)
+    add(m,new T.SphereGeometry(1,columns,rows).scale(w,h,d),x,y,z,0,0,rz)
+  }
+  const post=(m:T.Material,x:number,y:number,z:number,r:number,h:number,rb=r,rz=0)=>{
+    const segments=software?(r>.1?12:5):(r>.1?16:7)
+    add(m,new T.CylinderGeometry(r,rb,h,segments),x,y,z,0,0,rz)
+  }
+  const ring=(m:T.Material,x:number,y:number,z:number,r:number,t:number)=>{
+    const segments=software?(r>1?44:18):(r>1?64:24)
+    add(m,new T.TorusGeometry(r,t,5,segments),x,y,z)
+  }
   function frame(m:T.Material,x:number,y:number,z:number,w:number,h:number,t:number,d=t){
     for(const s of [-1,1]){
       box(m,x+s*(w-t)/2,y,z,t,h,d)
@@ -190,7 +200,7 @@ export function createBloodDoor(software=false) {
   }
   function stem(m:T.Material,coords:number[][],r:number) {
     const path=new T.CatmullRomCurve3(coords.map(v=>new T.Vector3(...v)))
-    add(m,new T.TubeGeometry(path,10,r,5,false),0,0,0)
+    add(m,new T.TubeGeometry(path,software?7:10,r,software?4:5,false),0,0,0)
   }
   function rosette(x:number,y:number,z:number,r:number,mat:T.Material) {
     ring(mat,x,y,z,r,.014)
@@ -469,6 +479,8 @@ export function createBloodDoor(software=false) {
     })
     writing.opacity=1-Math.min(1,opening*8)
     redSeam.opacity=1-T.MathUtils.smoothstep(opening*(1-closing),.09,.49)
+    writing.visible=writing.opacity>0
+    redSeam.visible=redSeam.opacity>0
     const time=reduced?0:t
     passage(opening,time)
     writing.color.setRGB(1,.88+.1*Math.sin(time*2),.87)

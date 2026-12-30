@@ -4,7 +4,8 @@ import {icon} from './icons.ts'
 import {actions,back,button,choice,title} from './markup.ts'
 import {ranges, type Settings} from './preferences.ts'
 
-export type Panel = 'guide' | 'settings' | 'pause' | 'error'
+export type Panel = 'guide' | 'settings' | 'pause' | 'error' | 'webgl-error'
+export const isErrorPanel = (mode: string) => mode === 'error' || mode === 'webgl-error'
 const close='<button class="x" data-do="back" aria-label="Đóng">'+icon('close')+'</button>'
 const range=(id:keyof typeof ranges,name:string,v:number)=>{
   const [min,max]=ranges[id]
@@ -46,9 +47,19 @@ export function panel(mode:Panel,options:Settings,pause?:GameScene['pause']){
       html=title('Biệt thự đen',pause.title)+'<p>'+pause.description+'</p>'+
         choice('back','Tiếp tục')+choice('guide','Hướng dẫn')+choice('settings','Cài đặt')+choice('menu',pause.leave)
       break
-    case 'error':html=title('Quỷ Xá','Không tải được cảnh 3D')+'<p>Kiểm tra kết nối và bật tăng tốc đồ họa trên trình duyệt hỗ trợ WebGL 2.</p>'+actions(button('menu','Quay lại'))
+    case 'error':
+      html=title('Quỷ Xá','Không tải được cảnh 3D')+
+        '<p role="alert">Hãy quay lại menu và thử mở cảnh một lần nữa.</p>'+actions(button('menu','Về menu'))
+      break
+    case 'webgl-error':
+      html=title('Quỷ Xá','Không mở được đồ họa 3D')+
+        '<p role="alert">Trình duyệt không khởi tạo được đồ họa 3D. Hãy bật tăng tốc đồ họa trong Cài đặt → Hệ thống của Chrome, rồi khởi động lại trình duyệt.</p>'+
+        actions(button('menu','Về menu'))
+      break
   }
-  el.innerHTML=(mode==='error'?'':close)+html
+  const error=isErrorPanel(mode)
+  el.innerHTML=(error?'':close)+html
   $('overlay').hidden=false
   $('overlay').scrollTop=0
+  if(error)el.querySelector('button')?.focus()
 }

@@ -37,14 +37,6 @@ export function apparitions(scene:T.Scene,m:Palette,simple:boolean){
   for(let i=0;i<9;i++)mesh(new T.TorusGeometry(.097+.018*sin(i),.009,6,23),silk,.01*i,.012*i,0,spool).rotation.x=PI/2
   pipe(silk,[[0,.038,0],[-.23,0,.04],[-.26,0,-.43],[-.21,-.32,-.83]],.008,spool)
   batch(spool)
-  const line=group(4.078,2*rise+2.46,9.327)
-  for(let i=0;i<2;i++){
-    const points=Array.from({length:60},(_,j)=>[.024*cos(j+i*PI),-.084*j,.024*sin(j+i*PI)])
-    pipe(i?silk:m.linen,points,.016,line,82)
-  }
-  mesh(new T.TorusGeometry(.076,.014,8,20),bronze,0,-4.92,0,line)
-  batch(line)
-
   const candlestick=group(4.91,rise+.854,-5.32)
   rod(bronze,[0,0,0],[0,.04,0],.142,.091,candlestick)
   rod(bronze,[0,.03,0],[0,.14,0],.033,.026,candlestick)
@@ -174,15 +166,13 @@ export function apparitions(scene:T.Scene,m:Palette,simple:boolean){
     hand.rotation.z=(i-1.5)*.6
     return batch(hand)
   })
+  let twinWasVisible=false,withdrawalAt=-Infinity
   return (s:Story,t:number)=>{
     const {branch:b,p,found}=s
-    key.visible=p.level===0&&!found.has('key')&&!s.since('second')
+    key.visible=p.level===0&&!found.has('key')&&!s.since('wind')
     thread.visible=p.level===1&&s.canTakeThread
-    looseEarring.visible=s.since('second')
+    looseEarring.visible=s.gChanged
     spool.visible=s.act==='signal'&&found.has('thread')&&!found.has('bind')
-    line.visible=found.has('bind')&&s.act==='loss'
-    line.scale.y=step(s.age,.15,3.64)
-    line.rotation.z=.043*sin(t*2.3)
     const upstairs=s.day===4,dropped=s.ending==='bad'
     bell.visible=p.level===1&&s.day<3||upstairs
     if(dropped){
@@ -209,8 +199,13 @@ export function apparitions(scene:T.Scene,m:Palette,simple:boolean){
       shape.rotation.z=i?.09*sin(t*3):0
     }
     frame.visible=p.level===0&&s.act!=='welcome'
-    reflection.model.visible=twin.model.visible=glassGlint.visible=s.doubles&&b.diningReady&&p.level===0&&!b.hunt
-    if(twin.model.visible){
+    reflection.model.visible=glassGlint.visible=s.canConfirmCook&&b.diningReady&&p.level===0&&!b.hunt
+    const twinReady=s.doubles&&reflection.model.visible
+    if(twinWasVisible&&s.cookRetreated)withdrawalAt=t
+    const withdrawal=t-withdrawalAt
+    twin.model.visible=twinReady||s.cookRetreated&&p.level===0&&withdrawal<.78
+    twinWasVisible=twinReady
+    if(reflection.model.visible){
       reflection.model.position.x=(b.cookX(true)-4.5)*.71+(p.x-4.5)*.041
       const tap=Math.pow(Math.max(0,cos(t*6.81)),4)
       reflectedArm.shoulder.rotation.set(1.06,0,.16)
@@ -221,11 +216,16 @@ export function apparitions(scene:T.Scene,m:Palette,simple:boolean){
       glassGlint.position.x=reflection.model.position.x-.21
       glassGlint.position.y=-.082+tap*.12
       glassLight.opacity=.24+.43*tap
+    }
+    if(twin.model.visible){
       const x=b.cookX(false)
-      twin.model.position.set(x,.024,-.54)
-      twin.model.rotation.y=atan2(x-p.x,-.54-p.z)
-      twin.arms[1].shoulder.rotation.set(.31,0,.12)
-      twin.arms[1].elbow.rotation.set(1.27,0,-.51)
+      const grip=twinReady?0:1-step(withdrawal,.15,.43)
+      const retreat=twinReady?0:step(withdrawal,.14,.78)
+      const z=-.54+(p.z>-.54?1:-1)*.17*grip-1.12*retreat
+      twin.model.position.set(x,.024,z)
+      twin.model.rotation.y=atan2(x-p.x,z-p.z)
+      twin.arms[1].shoulder.rotation.set(.31+1.08*grip,0,.12)
+      twin.arms[1].elbow.rotation.set(1.27-.96*grip,0,-.51)
       twin.neck.rotation.z=.16
       twin.face.animate(0,s.voice?.speaker.includes('sau lưng')?s.mouth:0)
     }

@@ -28,6 +28,8 @@ Phần này chơi đơn. Trò chơi lưu những bước đã hoàn thành theo 
 
 Xem [thiết kế nhịp chơi và sơ đồ phân nhánh](huyet-mon-01-nhip-choi.md) để theo dõi cách dựng từ Huyết Môn đến bốn kết. [Kịch bản 23 cảnh](huyet-mon-01.md), [đối chiếu chương truyện](huyet-mon-01-nghien-cuu.md) và [ghi chú dựng màn](huyet-mon-01-dung-man.md) có thêm các ý tưởng mở rộng.
 
+[Đặc tả dựng gameplay cho vòng tiếp theo](huyet-mon-01-thiet-ke-gameplay.md) có hai tuyến điều tra, hai cách cứu Ấu Bình, lựa chọn chuẩn bị đường thoát và tiêu chí thử từng cảnh.
+
 Xem [hệ thống và cách thêm map](system.md) để tìm mã nguồn của từng cảnh, quy tắc đồng bộ với Go và kết quả kiểm tra tải.
 
 ## Chạy trên máy phát triển
@@ -70,6 +72,8 @@ Go phục vụ bản web tại [localhost:8080](http://localhost:8080). Dừng p
 
 Bản ngoại tuyến nằm ở `frontend/dist/Quy-Xa.html`. Có thể tạo riêng bằng `npm --prefix frontend run build:offline`. Mở tệp trực tiếp trong trình duyệt hỗ trợ WebGL 2 để chơi một mình. Tệp đã nhúng hình ảnh, phông chữ và âm thanh. Khi mở qua HTTP, ứng dụng kết nối sảnh trực tuyến.
 
+Chrome chọn GPU mà trình duyệt và hệ điều hành cấp cho WebGL 2. Khi WebGL 2 không khả dụng, game dựng cảnh 3D bằng bộ dựng CPU WebAssembly và đưa ảnh lên canvas. Chế độ CPU dùng lại bản đồ, camera, nhân vật và điều khiển, với ánh sáng và vật liệu được giản lược. Khi cả hai cách khởi tạo thất bại, game hiện hướng dẫn bật tăng tốc đồ họa và cho phép quay về menu.
+
 ## Kiểm tra
 
 | Lệnh | Phạm vi |
@@ -79,5 +83,11 @@ Bản ngoại tuyến nằm ở `frontend/dist/Quy-Xa.html`. Có thể tạo ri�
 | `npm --prefix frontend run test:load -- -clients 128 -duration 10s` | Đo độ trễ xác nhận lệnh qua WebSocket trên máy cục bộ |
 
 Kiểm thử trình duyệt chạy tạm bên ngoài dự án. Khi sửa luồng chơi, kiểm tra ghi danh, chạy thoát và trùng sinh trên sofa, lên xe, cúi tránh, gõ cửa, vào sảnh, nghe lời thoại, di chuyển trên cầu thang, qua cửa, bị bắt khi bật đèn trong gió và trở lại sân ngày một. Chơi tới xe và kiểm tra lần về sảnh. Dùng hai cửa sổ trình duyệt để kiểm tra chuyển động của người khác. Mở bản HTML qua `file:` để thử chế độ ngoại tuyến.
+
+Chạy Chrome với `--disable-webgl` để kiểm thử đường WebAssembly khi WebGL bị từ chối. Bản CPU có `data-renderer="cpu"` trên canvas `#world`. Có thể kiểm thử riêng WebGL bằng SwiftShader trong một phiên Chrome cô lập với `--use-gl=angle --use-angle=swiftshader-webgl --enable-unsafe-swiftshader` và bản game tin cậy. [Tài liệu Chromium](https://chromium.googlesource.com/chromium/src/+/main/docs/gpu/swiftshader.md)
+
+Sau khi sửa nhân raster, chạy `bash frontend/scripts/build-cpu-raster.sh` với Clang và linker WebAssembly, rồi chạy `npm --prefix frontend run test:render`. Các bản build web và ngoại tuyến dùng tệp WASM đã biên dịch trong repo.
+
+Xem số đo Full HD và tiêu chí so sánh WebGL 2, WebGPU và upscale trong [nghiên cứu đồ họa web](nghien-cuu-do-hoa-web.md).
 
 Xem [nguồn hình ảnh](ART.md). Bối cảnh lấy cảm hứng từ truyện *Quỷ Xá* của Dạ Lai Phong Vũ Thanh. Three.js dùng giấy phép MIT. Be Vietnam Pro và Barlow Condensed dùng SIL Open Font License. Bản HTML ngoại tuyến có kèm thông tin giấy phép.

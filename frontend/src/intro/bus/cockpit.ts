@@ -3,7 +3,7 @@ import {basic, paint, grain, dashboard, windowMap, metalTint, leatherTint, dark,
 import {batch, glow, sides} from './geometry.ts'
 
 const {PI}=Math
-export function cockpit(scene:T.Scene,m:BusMaterials) {
+export function cockpit(scene:T.Scene,m:BusMaterials,mirrorScale=1) {
   const {box,rod,ball,plane,finish}=batch(scene)
   const steel=m.metal
   for(const x of [-1.347,1.347]){
@@ -53,7 +53,7 @@ export function cockpit(scene:T.Scene,m:BusMaterials) {
   scene.add(wheel)
 
   rod([-.054,2.186,-1.885],[-.054,1.965,-1.885],.019,steel,metalTint)
-  box([-.054,1.91,-1.887],[.381,.153,.05],m.leather,dark,.023)
+  box([-.054,1.91,-1.887],[.381*mirrorScale,.153*mirrorScale,.05],m.leather,dark,.023)
   const mirror=basic(paint(352,138,(c,w,h,r)=>{
     c.fillStyle='#0c2022';c.fillRect(0,0,w,h)
     for(const s of sides)for(let i=0;i<6;i++){
@@ -65,7 +65,7 @@ export function cockpit(scene:T.Scene,m:BusMaterials) {
     c.fillStyle='#315351';c.fillRect(144,68,64,29)
     grain(c,w,h,r,10000)
   }))
-  plane([-.054,1.91,-1.859],[.348,.128],mirror)
+  plane([-.054,1.91,-1.859],[.348*mirrorScale,.128*mirrorScale],mirror)
   const charm=new T.Group(), cb=batch(charm)
   cb.rod([0,0,0],[0,-.098,0],.002,m.cloth,0xcb3519)
   for(let j=0;j<4;j++){
@@ -75,7 +75,7 @@ export function cockpit(scene:T.Scene,m:BusMaterials) {
   cb.ball([0,-.129,0],[.017,.021,.012],m.cloth,0x9e120b)
   cb.ball([0,-.173,0],[.012,.011,.012],steel,0xc28e46)
   for(let i=-4;i<=4;i++)cb.rod([i*.0018,-.176,0],[i*.004,-.285+.003*Math.cos(i*4),0],.003,m.cloth,0xed1510)
-  cb.finish();charm.position.set(-.054,1.843,-1.863)
+  cb.finish();charm.position.set(-.054,1.91-.067*mirrorScale,-1.863)
   scene.add(charm)
   finish()
   return {wheel,charm,windshield}

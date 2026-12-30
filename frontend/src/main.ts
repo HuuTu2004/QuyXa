@@ -1,11 +1,12 @@
 import './ui/style.css'
 import {HorrorSound} from './audio/sound.ts'
 import {createControls} from './core/controls.ts'
+import {WebGLUnavailableError} from './core/renderQuality.ts'
 import {createSceneHost, scenes, type SceneId} from './scenes.ts'
 import {element as $} from './ui/dom.ts'
 import {embers} from './ui/embers.ts'
 import {paint} from './ui/icons.ts'
-import {panel, type Panel} from './ui/panels.ts'
+import {isErrorPanel, panel, type Panel} from './ui/panels.ts'
 import {createPreferences} from './ui/preferences.ts'
 import {bindProfile} from './ui/profile.ts'
 
@@ -71,7 +72,7 @@ function sceneError(error: unknown) {
   console.error(error)
   host.close()
   veil.hidden = true
-  show('error')
+  show(error instanceof WebGLUnavailableError ? 'webgl-error' : 'error')
 }
 
 function show(name: Panel) {
@@ -96,12 +97,14 @@ function back() {
 }
 
 function menu() {
+  const recoverFocus = isErrorPanel(mode)
   mode = 'home'
   host.close()
   resetView()
   release()
   veil.hidden = true
   $('home').hidden = false
+  if (recoverFocus) $('start').focus()
   audio.pause(true)
 }
 
@@ -127,7 +130,7 @@ document.addEventListener('click', event => {
   if (!(event.target instanceof Element)) return
   const key = event.target.closest<HTMLButtonElement>('button[data-do]')?.dataset.do
   if (key) action(key)
-  else if (event.target === $('overlay') && mode !== 'error') back()
+  else if (event.target === $('overlay') && !isErrorPanel(mode)) back()
 })
 document.addEventListener('pointerlockchange', () => {
   const locked = !!document.pointerLockElement
@@ -165,7 +168,7 @@ document.addEventListener('keydown', event => {
       scene.use()
     } else scene.action?.(code)
   } else if (key === 'Escape') {
-    if (mode === 'error') menu()
+    if (isErrorPanel(mode)) menu()
     else back()
   }
 })

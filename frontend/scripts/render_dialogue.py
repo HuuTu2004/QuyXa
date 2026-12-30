@@ -1,6 +1,6 @@
 """Build branching dialogue with the same local ZeroTTS 0.3.0 model as the hall.
 
-python3 frontend/scripts/render_dialogue.py /path/to/ZeroTTS-ONNX [cache-directory] [--append-estate]
+python3 frontend/scripts/render_dialogue.py /path/to/ZeroTTS-ONNX [cache-directory] [--append-estate | --append-intro]
 """
 import argparse
 from pathlib import Path
@@ -18,7 +18,7 @@ from zerotts import ZeroTTS
 ROOT = Path(__file__).resolve().parents[1]
 RATE = 48000
 CAST = {
-    '': ('quangminh', .99), 'Lưu Thừa Phong': ('tiendat', .94),
+    '': ('quangminh', .99), 'Thu Thủy': ('quangminh', 1.03), 'Lưu Thừa Phong': ('tiendat', .94),
     'Nghiêm Ấu Bình': ('maichi', .98), 'Vương Vũ Ngưng': ('baotrang', 1.01),
     'Tiết Quy Trạch': ('giahuy', .96), 'Bắc Đảo': ('huuduc', 1.04), 'Nha Mạt': ('hamy', .91),
     'Chủ nhà': ('kimoanh', 1.02), 'Bà Vương': ('kimoanh', .85), 'Bà lão': ('kimoanh', .81),
@@ -88,10 +88,10 @@ def render(model, folder, scenes=('estate', 'intro')):
         out.with_suffix('.json').write_text(json.dumps(cues, ensure_ascii=False, indent=2) + '\n')
 
 
-def append_estate(model, folder, temp):
-    """Keep the existing takes and offsets when adding a few estate lines."""
-    out = ROOT / 'src/audio/estate-vi'
-    lines = json.loads(subprocess.check_output(['node', ROOT / 'scripts/voice-lines.mjs']))['estate']
+def append_dialogue(model, folder, temp, scene):
+    """Keep the existing takes and offsets when adding dialogue."""
+    out = ROOT / 'src/audio' / (scene + '-vi')
+    lines = json.loads(subprocess.check_output(['node', ROOT / 'scripts/voice-lines.mjs']))[scene]
     existing = json.loads(out.with_suffix('.json').read_text())
     missing = [line for line in lines if line not in existing]
     if not missing:
@@ -110,8 +110,8 @@ def append_estate(model, folder, temp):
         gap = np.zeros(7200)
         clips.extend((clip, gap))
         length += len(clip) + len(gap)
-    wav = temp / 'estate.wav'
-    result = temp / 'estate.mp3'
+    wav = temp / (scene + '.wav')
+    result = temp / (scene + '.mp3')
     sf.write(wav, np.concatenate(clips), RATE)
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', wav, '-ac', '1', '-ar', '32000',
                     '-codec:a', 'libmp3lame', '-q:a', '3', result], check=True)
@@ -124,11 +124,13 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('model')
     parser.add_argument('cache', type=Path, nargs='?')
-    parser.add_argument('--append-estate', action='store_true')
+    append = parser.add_mutually_exclusive_group()
+    append.add_argument('--append-estate', dest='append', action='store_const', const='estate')
+    append.add_argument('--append-intro', dest='append', action='store_const', const='intro')
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as directory:
         temp = Path(directory)
-        if args.append_estate:
-            append_estate(args.model, args.cache or temp, temp)
+        if args.append:
+            append_dialogue(args.model, args.cache or temp, temp, args.append)
         else:
             render(args.model, args.cache or temp)

@@ -21,6 +21,20 @@ export const answerAt=1.13
 export const doorOpensAt=1.78
 export const enterHallAt=2.42
 
+interface BusLine {at:number; passenger:number; speaker:string; text:string}
+export const busDialogue:Partial<Record<Phase,readonly BusLine[]>>={
+  aisle:[
+    {at:.28,passenger:-1,speaker:'Thu Thủy',text:'Mọi người cũng theo lá thư à?'},
+    {at:2.01,passenger:1,speaker:'Lưu Thừa Phong',text:'Cửa nhà tôi bị đập. Tôi phải chạy.'},
+    {at:4.05,passenger:0,speaker:'Nghiêm Ấu Bình',text:'Em nghe mẹ gọi từ trong xe.'}
+  ],
+  assault:[
+    {at:breaksAt+.28,passenger:1,speaker:'Lưu Thừa Phong',text:'Đệt! Cúi xuống!'},
+    {at:breaksAt+1.64,passenger:0,speaker:'Nghiêm Ấu Bình',text:'Trời ơi, ngoài kia cũng có!'}
+  ],
+  swerve:[{at:.08,passenger:-1,speaker:'Thu Thủy',text:'Bám chắc!'}]
+}
+
 export const windows=[
   // [time, side, window number, impact u, impact v]
   [shadowAt+.33,1,1,.54,.419]
@@ -42,7 +56,8 @@ export const cues: Partial<Record<Phase,Cue[]>>={
   assault:[
     [.71,'scrape',.76,{x:1.15,z:1.72}],
     ...windows.map(([time,side,index]):Cue=>[time,'glass',side*.87,panePosition(side,index)]),
-    [hushAt,'silence'],[breaksAt,'shatter',.12], [breaksAt+.24,'reach',.16],
-    [swerveAt,'swerve'],[brakeAt,'brakes']
-  ]
+    [hushAt,'silence'],[breaksAt,'shatter',.12],[breaksAt+.24,'reach',.16],
+    [breaksAt+.71,'verge',-.68,{x:-5.4,z:-5.1}],[breaksAt+2.31,'verge',.74,{x:5.8,z:-4.8}]
+  ],
+  swerve:[[brakeAt-swerveAt,'brakes']]
 }

@@ -1,20 +1,29 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Story} from '../src/estate/story.ts'
+import {Story,spots} from '../src/estate/story.ts'
+import {Crew} from '../src/estate/crew.ts'
+import {falseRide,endingTime} from '../src/estate/finale.ts'
+import {gateLine} from '../src/estate/gate.ts'
+import {shelterPlaces} from '../src/estate/shelter.ts'
 import {move,nextCorner,elevation,rise} from '../src/estate/layout.ts'
 
 const storage=new Map()
+const casts=new WeakMap()
 globalThis.localStorage={
   getItem:key=>storage.get(key)??null,
   setItem:(key,value)=>storage.set(key,value),
   removeItem:key=>storage.delete(key)
 }
 function advance(s,seconds){
-  for(let i=0;i<Math.round(seconds*20);i++)s.update(.05)
+  const cast=casts.get(s)
+  for(let i=0;i<Math.round(seconds*20);i++){
+    s.update(.05)
+    cast?.update(s,.05,[])
+  }
 }
 const load=(name,exit=()=>{})=>new Story(name,()=>()=>{},exit)
 function resume(name,act,level,x,z){
-  storage.set('qx-estate-v1:'+name,JSON.stringify({act,p:{level,x,z,yaw:0,pitch:0},found:[]}))
+  storage.set('qx-estate-v1:'+name,JSON.stringify({act,p:{level,x,z,yaw:0,pitch:0},found:[],care:{elapsed:0,seed:18,attention:0}}))
   const s=load(name)
   assert.equal(s.act,act)
   advance(s,1.2)
@@ -27,36 +36,63 @@ function use(s,id){
   s.use(t)
 }
 test('missing a call weakens the elder, persists across reloads and ends the contract before day five',()=>{
-  const s=resume('care','water',2,4.73,5)
+  const s=resume('care','water',2,3.85,7.15)
   advance(s,90)
   assert.match(s.warning,/bà/i)
   use(s,'flask')
+  advance(s,4)
+  s.persistProgress()
   const restored=load('care')
   assert.equal(restored.act,'drink')
-  advance(restored,45)
+  assert.equal(restored.age,s.age)
+  assert.equal(restored.branch.elapsed,s.branch.elapsed)
+  advance(restored,30)
   assert.equal(restored.ending,'bad')
   assert.equal(restored.day,4)
-  assert.equal(load('care').day,1)
-  assert.ok(load('care').endings.includes('bad'))
-  advance(restored,12)
-  restored.use()
-  assert.equal(restored.act,'welcome')
-  assert.equal(restored.cycle,1)
+  assert.equal(restored.canRecover,false)
+  const result=load('care')
+  assert.equal(result.day,4)
+  assert.equal(result.ending,'bad')
+  assert.ok(result.canRecover)
+  assert.deepEqual(result.endings,['bad'])
+  result.use()
+  assert.equal(result.act,'water')
+  assert.equal(result.cycle,0)
+  assert.equal(result.branch.elapsed,0)
+})
+
+test('a legacy first or second day save can retry its care task with enough time',()=>{
+  for(const [act,elapsed] of [['care',149.7],['feed',179.7]]){
+    const name='legacy-'+act
+    storage.set('qx-estate-v1:'+name,JSON.stringify({act,p:{level:1,x:-4.4,z:-5.36,yaw:0,pitch:0},
+      found:[act==='care'?'cloth':'rice'],care:{elapsed,seed:18,attention:15}}))
+    const s=load(name)
+    advance(s,2)
+    assert.equal(s.ending,'bad')
+    const failed=load(name)
+    failed.use()
+    assert.equal(failed.act,act)
+    assert.equal(failed.branch.elapsed,0)
+    assert.equal(failed.runSeed,18)
+    use(failed,'elder')
+    assert.equal(failed.act,act==='care'?'window':'evidence')
+  }
 })
 function walk(s,id){
   const target=s.targets().find(t=>t.id===id)
   assert.ok(target,s.act+' has no '+id)
   const {p}=s
   for(let j=0;j<680;j++){
+    if(id==='gate'&&s.act==='transfer')return
     if(id==='landing'&&s.branch.loop)return
     if(s.act==='grab'&&id==='sill')return
     const d=Math.hypot(target.x-p.x,target.z-p.z)
-    if((id!=='bolt'||p.x>2.06)&&p.level===target.level&&d<target.range*.79&&Math.abs(elevation(p)-target.level*rise)<.6){
+    if((id!=='bolt'||p.x>2.06)&&(id!=='flask'||s.canFillCup)&&p.level===target.level&&d<target.range*.79&&Math.abs(elevation(p)-target.level*rise)<.6){
       use(s,id)
       assert.ok(!s.fatal,s.failure)
       return
     }
-    const q=nextCorner(p,target,s.access)
+    const q=nextCorner(p,id==='flask'?shelterPlaces.fill:target,s.access)
     const scale=Math.min(1,.189/Math.max(.001,Math.hypot(q.x-p.x,q.z-p.z)))
     move(p,(q.x-p.x)*scale,(q.z-p.z)*scale,s.access)
     advance(s,.05)
@@ -65,76 +101,118 @@ function walk(s,id){
   assert.fail('Unreachable '+id+' from '+JSON.stringify(p))
 }
 
-function reachCoach(name, rescued=false, exit=()=>{}){
+function reachGate(name, rescued=false, exit=()=>{},lamp=false){
   resume(name,'offer',2,4.69,5.39)
   const s=load(name,exit)
-  if(rescued)s.found.add('bind')
+  s.shelter.restore({rescue:rescued?'stairs':undefined,jobs:lamp?{phong:'lamp'}:{}})
+  s.markRetry()
   use(s,'rest')
   advance(s,7)
   walk(s,'pendant')
   assert.ok(s.chasing)
-  assert.deepEqual(s.targets().map(t=>[t.id,t.verb]),[['bus','Lên xe']])
-  walk(s,'bus')
+  assert.deepEqual(s.targets().map(t=>t.id),['gate'])
+  walk(s,'gate')
+  assert.equal(s.act,'transfer')
+  assert.ok(s.p.z>=gateLine)
   return s
 }
 
 test('stepping off before the coach moves preserves the trip to the hall across reloads',()=>{
   let home
-  const s=reachCoach('stepped-off')
+  const s=reachGate('stepped-off')
+  walk(s,'bus')
   assert.equal(s.ending,undefined)
   s.use()
   assert.ok(s.onCoach,'The boarding input cannot also open the exit')
   assert.equal(load('stepped-off').onCoach,true)
-  advance(s,6.5)
+  advance(s,3.32)
   assert.match(s.cue,/còi/)
-  advance(s,3.4)
-  s.use()
+  s.stepOffCoach()
   assert.equal(s.onCoach,false)
   assert.equal(s.chasing,false)
   assert.equal(s.targets().length,0,'Wait until the approaching coach stops')
 
   const restored=load('stepped-off',rescued=>{home=rescued})
-  advance(restored,5)
+  advance(restored,8)
   assert.equal(restored.ending,undefined)
   assert.ok(!restored.fatal)
   walk(restored,'bus')
+  advance(restored,1.2)
+  restored.stepOffCoach()
+  assert.equal(restored.gate.available,'real','The real coach waits through a second look')
+  advance(restored,.4)
+  restored.use(restored.targets().find(t=>t.id==='bus'))
+  assert.equal(restored.act,'onboard')
+  advance(restored,1.2)
+  restored.use()
   assert.deepEqual(restored.endings,['normal'])
-  restored.use()
+  const result=load('stepped-off',rescued=>{home=rescued})
+  assert.equal(result.ending,'normal')
   assert.equal(home,undefined)
-  advance(restored,15)
-  restored.use()
+  result.use()
   assert.equal(home,false)
+  assert.deepEqual(load('stepped-off').endings,['normal'])
 })
 
-test('the doors lock at departure even after saving Ấu Bình, and the loop restarts once',()=>{
-  const s=reachCoach('locked-in',true,()=>assert.fail('The false coach cannot go to the hall'))
+test('the lure locks after the warning and resumes the same gate on retry',()=>{
+  const s=reachGate('locked-in',true,()=>assert.fail('The false coach cannot go to the hall'))
+  walk(s,'bus')
   assert.ok(s.rescued)
-  advance(s,9.9)
+  advance(s,falseRide.latch+.43)
   assert.ok(s.canStepOff)
   assert.ok(!s.endings.length)
-  advance(s,.1)
-  s.use()
+  advance(s,1.2)
   assert.equal(s.ending,'false')
   assert.ok(!s.canStepOff)
   const restored=load('locked-in')
-  assert.equal(restored.day,1)
-  assert.equal(restored.cycle,1)
+  assert.equal(restored.day,5)
+  assert.equal(restored.ending,'false')
+  assert.ok(restored.canRecover)
   assert.deepEqual(restored.endings,['false'])
-  advance(s,12.3)
+  advance(s,falseRide.driver-s.age+.24)
   assert.match(s.voice?.words??'',/Đến nơi rồi. Mời bảy vị xuống xe./)
   s.use()
   assert.equal(s.day,5)
-  advance(s,6)
-  assert.equal(s.day,1)
-  assert.equal(s.cycle,1)
+  advance(s,endingTime.false-s.age+.2)
+  assert.ok(s.canRecover)
+  restored.use()
+  assert.equal(restored.act,'transfer')
+  assert.equal(restored.cycle,0)
+  assert.equal(restored.runSeed,s.runSeed)
+  assert.equal(restored.shelter.rescue,'stairs')
+  assert.equal(restored.gate.available,'lure')
+  assert.equal(restored.gate.age,0)
   assert.deepEqual(s.endings,['false'])
+})
+
+test('early jade contact and the stair rescue share one penalty, and a wedge delays the trail',()=>{
+  for(const [rescue,wedge,touch,expected] of [[undefined,false,false,6.7],['stairs',false,true,4.7],['stairs',true,true,7.2],[undefined,true,false,9.2]]){
+    const s=resume('chase-'+expected,'offer',2,4.69,5.39)
+    s.shelter.restore({rescue,jobs:wedge?{phong:'wedge'}:{}})
+    use(s,'rest')
+    if(touch){
+      use(s,'pendant')
+      assert.equal(s.act,'wait')
+      assert.ok(s.jadeRecoil&&!s.fatal)
+      use(s,'pendant')
+    }
+    advance(s,7)
+    use(s,'pendant')
+    for(let n=0;!s.pursuer&&!s.fatal&&n<220;n++){
+      s.p.x=4.62+2*Math.cos(n*.034)
+      s.p.z=6.12+2*Math.sin(n*.034)
+      s.update(.05)
+    }
+    assert.ok(s.pursuer&&!s.fatal)
+    assert.ok(Math.abs(s.age-expected)<.051,'Trail sampler began at '+s.age+' with expected delay '+expected)
+  }
 })
 
 test('a second survivor can be led upstairs with the bell code, earring thread and a promise to the real cook',()=>{
   let broughtHome=false
   let s=load('thread')
   const path=(...ids)=>ids.forEach(id=>walk(s,id))
-  path('hostess','elder','tray','cloth','elder','bell','window','door')
+  path('hostess','elder','tray','cloth','elder','bell','window')
   advance(s,10)
   path('shutter','body','thread','fork','beef','elder','rice','elder','mirror')
   const real=s.targets().find(t=>t.id==='cookReal')
@@ -143,19 +221,31 @@ test('a second survivor can be led upstairs with the bell code, earring thread a
   advance(s,10)
   path('door','book','pendant','bones','elder','sill')
   advance(s,4)
-  path('friend','sill','bind')
+  path('friend','bind')
   s=load('thread',ok=>{broughtHome=ok})
+  casts.set(s,new Crew())
   path('letter','short','short','long')
-  advance(s,13)
-  assert.ok(s.rescued)
-  path('flask','rest','pendant','sill','rest')
+  advance(s,1.5)
+  path('lowerDiary')
+  advance(s,1.55)
+  path('holdThread')
+  advance(s,12)
+  Object.assign(s.p,{x:4.68,z:3.42})
+  advance(s,2.4)
+  assert.equal(s.shelter.rescue,'thread')
+  path('shelterSeat','flask','rest','wedge','lamp','shelterSeat','sill','rest')
   advance(s,7)
-  path('pendant','bus')
+  path('pendant','gate')
   assert.ok(s.rescued)
-  advance(s,6.5)
-  s.use()
   advance(s,5)
+  assert.equal(s.gate.available,'real')
   path('bus')
+  advance(s,1.24)
+  assert.equal(s.gate.seated,false)
+  s.pullAubinh()
+  advance(s,.75)
+  assert.ok(s.gate.seated)
+  s.use()
   assert.equal(s.ending,'hidden')
   assert.deepEqual(s.endings,['hidden'])
   advance(s,18)
@@ -177,7 +267,7 @@ test('early household observations persist and choosing plain porridge keeps the
   assert.equal(s.act,'feed')
   assert.ok(s.branch.elapsed>elapsed)
   walk(s,'elder')
-  assert.equal(s.act,'second')
+  assert.equal(s.act,'switch')
   assert.ok(!s.targets().some(t=>!t.optional&&(t.id==='rack'||t.id==='bag')))
 })
 
@@ -185,7 +275,7 @@ test('finishing the search leaves the mirror, bell and loose earring available u
   const s=resume('late-evidence','evidence',0,-4.95,1.34)
   assert.ok(!s.branch.diningNoticed,'The kitchen does not reveal the doubles across the stairs')
   for(const id of ['bag','rack'])walk(s,id)
-  assert.equal(s.act,'second')
+  assert.equal(s.act,'switch')
   walk(s,'mirror')
   assert.ok(s.branch.diningNoticed)
   assert.equal(s.blackout,0,'The dining dip keeps the camera and movement active')
@@ -237,7 +327,7 @@ test('a blue candle blocks other actions and must be blown out within five secon
   use(s,'candle')
   advance(s,5.1)
   assert.match(s.failure,/nến/i)
-  assert.equal(load('flame').cycle,1)
+  assert.ok(load('flame').canRecover)
 })
 test('drowsiness opens the door to a bed intruder, either water source can break the spell',()=>{
   const s=resume('sleep','window',1,5,-4)
@@ -280,7 +370,7 @@ test('forcing meat after refusal marks the player for a night hunt that can be b
   use(s,'force')
   s=load('marked')
   assert.ok(s.branch.attention>=60)
-  for(const id of ['rice','elder','bag','rack','body','shutter'])walk(s,id)
+  for(const id of ['rice','elder','bag','rack'])walk(s,id)
   advance(s,1)
   assert.ok(s.branch.hunt)
   walk(s,'bolt')
@@ -319,7 +409,7 @@ test('watching the corridor holds the shade still, turning advances her, backing
   assert.equal(s.branch.watcher,undefined)
 })
 
-test('the dead passenger and a false bell interrupt the second vigil, only the stop at B makes it safe',()=>{
+test('the false bell tests the door and the stop at B lets the first mistake be recovered',()=>{
   const s=resume('lure','switch',1,-1,-.79)
   use(s,'light')
   walk(s,'door')
@@ -328,7 +418,11 @@ test('the dead passenger and a false bell interrupt the second vigil, only the s
   assert.match(s.voice?.speaker??'',/ngoài cửa/)
   assert.match(s.warning,/dài.*ngắn/)
   use(s,'door')
-  assert.ok(s.fatal)
+  assert.ok(s.doorHeld&&!s.fatal)
+  advance(s,8.6)
+  assert.ok(s.quiet&&!s.doorHeld)
+  use(s,'door')
+  assert.equal(s.act,'ascent')
 })
 
 test('attention changes the environment, inherits the same clues on reload and resets on rebirth',()=>{
@@ -345,39 +439,48 @@ test('attention changes the environment, inherits the same clues on reload and r
   advance(s,6)
   assert.ok(s.fatal)
   advance(s,9)
+  s.recover(true)
   assert.equal(s.branch.attention,0)
   assert.equal(s.cycle,1)
 })
 
-test('one incorrect reply can be corrected, repeating it snaps the thread and keeps the ordinary way out',()=>{
+test('a wrong knock survives a reload and can be corrected without having inspected the bell',()=>{
   const name='reply'
   const ready=()=>{
-    storage.set('qx-estate-v1:'+name,JSON.stringify({act:'signal',p:{level:2,x:4.9,z:8.51,yaw:0,pitch:0},found:['bell','thread','cookReal','bind']}))
+    storage.set('qx-estate-v1:'+name,JSON.stringify({act:'signal',p:{level:2,x:4.9,z:8.51,yaw:0,pitch:0},found:[]}))
     const s=load(name)
     use(s,'letter')
-    assert.ok(s.branch.sending)
+    assert.ok(s.sending)
     for(const id of ['long','short','short'])use(s,id)
-    assert.match(s.warning,/lần cuối/)
+    assert.match(s.warning,/lần thử cuối/i)
     return s
   }
-  const saved=ready()
+  ready()
+  const saved=load(name)
+  assert.equal(saved.sending,false)
+  use(saved,'letter')
+  assert.match(saved.warning,/lần thử cuối/i)
   for(const id of ['short','short','long'])use(saved,id)
-  advance(saved,13)
-  assert.ok(saved.rescued)
+  advance(saved,4)
+  assert.equal(saved.shelter.phase,'verified')
+  assert.ok(saved.targets().some(t=>t.id==='lowLamp'))
+  assert.ok(!saved.targets().some(t=>t.id==='lowerDiary'))
+  assert.ok(!saved.rescued)
   const missed=ready()
   for(const id of ['long','long','long'])use(missed,id)
   advance(missed,13)
+  walk(missed,'shelterSeat')
   assert.equal(missed.act,'water')
   assert.ok(!missed.rescued)
 })
 test('the voice at the threshold wants the last water, a mistake leaves a short window to actually help',()=>{
   for(const help of [true,false]){
-    const s=resume('voice','drink',2,4.6,4.98)
-    advance(s,4)
+    const s=resume('voice','water',2,3.85,7.15)
+    use(s,'flask')
     assert.match(s.voice?.speaker??'',/ngoài cửa/)
-    use(s,'spill')
+    walk(s,'spill')
     assert.match(s.warning,/bà/i)
-    if(help)use(s,'rest')
+    if(help)walk(s,'rest')
     advance(s,24)
     if(help)assert.equal(s.act,'watch')
     else assert.equal(s.ending,'bad')
@@ -395,7 +498,7 @@ test('the same wax trail survives a reload, three failed readings of it are fata
   const wrong=s.warning.includes('Mặt trời → Trăng')?'sun':'moon'
   for(let i=0;i<3;i++)use(s,wrong)
   assert.match(s.failure,/ba vòng/)
-  assert.equal(load('badSeal').act,'welcome')
+  assert.ok(load('badSeal').canRecover)
 })
 test('once spotted the watcher still catches a player who walks into her at the end of the hall',()=>{
   const s=resume('cross','window',1,0,-4)
@@ -413,16 +516,16 @@ test('neglect while away cuts back to the sickbed and debt follows the player to
     const s=resume(name,act,0,x,z)
     advance(s,total-12)
     use(s,next)
-    advance(s,14)
+    advance(s,26)
     assert.equal(s.ending,'bad')
     assert.equal(s.p.level,1)
-    assert.equal(load(name).cycle,1)
+    assert.equal(load(name).ending,'bad')
   }
 })
 test('voices in the dark come from the correct side of the room',()=>{
-  const s=resume('spatial','drink',2,4.68,5.12)
-  advance(s,4)
-  assert.equal(s.voiceSource?.z,s.targets().find(t=>t.id==='spill').z)
+  const s=resume('spatial','water',2,3.85,7.15)
+  use(s,'flask')
+  assert.equal(s.voiceSource?.z,spots.signalBeyond.z)
   const k=resume('spatial-twin','plain',0,-3,.11)
   assert.equal(k.voiceSource?.x,-3.09)
   const m=resume('spatial-mirror','evidence',0,4.43,.64)

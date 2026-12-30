@@ -1,29 +1,50 @@
 import * as T from 'three'
+import type {createCpuRenderer} from '../graphics/cpu/renderer.ts'
 import type {Settings} from '../ui/preferences.ts'
-import {createRenderScale,selectWebGLContext} from './renderQuality.ts'
+import {createRenderScale,type selectWebGLContext,WebGLUnavailableError} from './renderQuality.ts'
 
-export type Screen=ReturnType<typeof createScreen>
+export interface SceneRenderer {
+  readonly domElement:HTMLCanvasElement
+  readonly capabilities:{maxTextureSize:number}
+  render(scene:T.Scene,camera:T.Camera):void
+  getDrawingBufferSize(size:T.Vector2):T.Vector2
+  setDrawingBufferSize(width:number,height:number,ratio:number):void
+}
 
-export function createScreen(canvas:HTMLCanvasElement,settings:Settings) {
-  const {gl,software}=selectWebGLContext(canvas)
+type CpuRenderer=Awaited<ReturnType<typeof createCpuRenderer>>
+export type Screen={settings:Settings}&(
+  | {backend:'webgl';renderer:T.WebGLRenderer;software:boolean}
+  | {backend:'cpu';renderer:CpuRenderer;software:true}
+)
+
+export async function createScreen(canvas:HTMLCanvasElement,settings:Settings,context?:ReturnType<typeof selectWebGLContext>):Promise<Screen> {
+  if(!context){
+    try{
+      const {createCpuRenderer}=await import('../graphics/cpu/renderer.ts')
+      return {backend:'cpu',renderer:await createCpuRenderer(canvas),software:true,settings}
+    }catch(cause){
+      throw new WebGLUnavailableError({cause})
+    }
+  }
+  const {gl,software}=context
   const renderer=new T.WebGLRenderer({canvas,context:gl,alpha:false})
   renderer.shadowMap.enabled=!software
   renderer.shadowMap.type=T.PCFShadowMap
-  return {renderer,software,settings}
+  return {backend:'webgl',renderer,software,settings}
 }
 
 // One persistent WebGL context. Each active scene owns its camera and quality
 // history. Resize on demand so inactive maps never touch the drawing buffer.
-export function createViewport({renderer,software,settings}:Screen,camera:T.PerspectiveCamera,landscape=66,portrait=83){
+export function createViewport({renderer,software,settings,backend}:Screen,camera:T.PerspectiveCamera,landscape=66,portrait=83,cpuInitialScale=.5){
   // Keep software rasterization on a smaller pixel budget from its first frame.
   const coarse=matchMedia('(pointer:coarse)').matches
-  const budget=software?518400:coarse?2359296:3686400
+  const budget=backend==='cpu'?230400:software?518400:coarse?2359296:3686400
   const resolution=createRenderScale(software)
   let density=0,quality=0,adaptive=false
   let w=0,h=0
   function resetQuality(){
     // Start close to the software frame budget, then recover sharpness as cadence allows.
-    resolution.reset(software && settings.adaptive ? .34 : 1)
+    resolution.reset(software&&settings.adaptive?(backend==='cpu' ? cpuInitialScale : .34):1)
   }
   function resize(){
     w=innerWidth

@@ -3,9 +3,11 @@ import test from 'node:test'
 import {readFileSync} from 'node:fs'
 import {voiceLines} from '../scripts/voice-lines.mjs'
 import {bites,deathFrame,impact,rebirth} from '../src/core/death.ts'
+import {Crew} from '../src/estate/crew.ts'
 import {Story} from '../src/estate/story.ts'
-import {elevation,move,nextCorner,plan,rise} from '../src/estate/layout.ts'
+import {elevation,lastDoor,move,nextCorner,plan,rise} from '../src/estate/layout.ts'
 import {supper} from '../src/estate/distress.ts'
+import {shelterPlaces} from '../src/estate/shelter.ts'
 
 const storage=new Map()
 globalThis.localStorage={
@@ -28,9 +30,9 @@ function walk(s,id){
       const otherSide=p.level===1&&dest.z< -2&&(
         (p.x>1.65)!==(dest.x>1.65&&id!=='door')&&id!=='door'||
         (p.x< -1.65)!==(dest.x< -1.65))
-      if(!otherSide)break
+      if(!otherSide&&(id!=='flask'||s.canFillCup))break
     }
-    const q=nextCorner(p,dest,s.access)
+    const q=nextCorner(p,id==='flask'?shelterPlaces.fill:dest,s.access)
     const distance=Math.hypot(p.x-q.x,p.z-q.z)
     const k=Math.min(1,(s.carrying?.0975:.208)/Math.max(.001,distance))
     const y=elevation(p)
@@ -52,12 +54,16 @@ test('all five days can be traversed through the actual doors and flights with b
     const s=make('guest',()=>{home=true})
     step(s,1.1)
     const sequence=(...ids)=>ids.forEach(id=>walk(s,id))
-    sequence('hostess','elder','tray','cloth','elder','window','door')
+    sequence('hostess','elder','tray','cloth','elder','window')
     step(s,10)
     assert.equal(s.day,2)
-    sequence('shutter','body','fork','beef','elder','rice','elder')
-    if(reverse)sequence('bag','rack','body','shutter')
-    else sequence('rack','bag','shutter','body')
+    sequence('shutter','body','fork')
+    if(reverse)sequence('rice','elder','body','shutter')
+    else sequence('beef','elder','rice','elder','rack','bag')
+    assert.equal(s.act,'switch')
+    assert.ok(s.gChanged&&s.found.has('rice'))
+    assert.equal(s.found.has('beef'),!reverse)
+    assert.equal(s.targets().find(t=>t.id===(reverse?'rack':'body'))?.optional,true)
     const reload=make('guest')
     assert.equal(reload.act,'switch')
     sequence('light','door')
@@ -73,18 +79,22 @@ test('all five days can be traversed through the actual doors and flights with b
     assert.equal(s.cycle,0,'The rescue is not a player death')
     sequence('friend')
     assert.equal(s.day,3)
-    sequence('sill','letter')
-    step(s,13)
+    step(s,2.2)
+    sequence('closeRefuge')
+    step(s,8)
+    sequence('shelterSeat')
     assert.equal(s.day,4)
-    sequence('flask','rest','pendant')
+    sequence('flask','rest','shelterSeat')
     assert.equal(s.day,5)
     sequence('sill','rest')
     step(s,7)
-    sequence('pendant','bus')
-    step(s,7)
-    s.use()
-    step(s,5)
+    sequence('pendant','gate')
+    assert.equal(s.act,'transfer')
+    step(s,9)
     sequence('bus')
+    assert.ok(s.realCoach&&!s.escaped)
+    step(s,1.25)
+    s.use()
     assert.ok(s.escaped)
     step(s,15)
     s.use()
@@ -150,12 +160,84 @@ test('the spilled meal survives a detour and both ways of helping Vũ Ngưng',()
   assert.equal(legacy.act,'window')
 })
 
-test('fatal encounters automatically begin a fresh life, including after a reload',()=>{
-  for(const cause of ['light','early','wrong-way','locked','wind','jade','caught','timeout']){
-    const act=['jade','caught','timeout'].includes(cause)?'offer':'switch'
+test('Vũ Ngưng leaves the lamp request at her position, with a morning recall on either earring route',()=>{
+  storage.set('qx-estate-v1:lamp-witness',JSON.stringify({act:'window',p:{level:1,x:.4,z:-1.16,yaw:0,pitch:0},found:['cloth']}))
+  const atLamp=make('lamp-witness'),crew=new Crew()
+  for(let i=0;i<280&&!atLamp.found.has('light');i++){
+    atLamp.update(.05)
+    crew.update(atLamp,.05,[])
+  }
+  assert.equal(atLamp.voice?.speaker,'Vương Vũ Ngưng')
+  assert.match(atLamp.voice?.words,/Cứ để đèn sáng/)
+  assert.ok(Math.hypot(atLamp.voiceSource.x-supper.lamp.x,atLamp.voiceSource.z-supper.lamp.z)<.8)
+  assert.ok(make('lamp-witness').found.has('light'))
+
+  for(const takeEarring of [false,true]){
+    const name='lamp-recall-'+takeEarring
+    storage.set('qx-estate-v1:'+name,JSON.stringify({act:'missing',p:{level:1,x:.65,z:lastDoor,yaw:0,pitch:0},found:['cloth']}))
+    const s=make(name)
+    if(takeEarring)walk(s,'thread')
+    walk(s,'body')
+    assert.equal(s.act,'fork')
+    assert.equal(s.voice?.speaker,'Nha Mạt')
+    assert.match(s.voice?.words,/nhờ để đèn/)
+    assert.ok(make(name).found.has('light'))
+  }
+})
+
+test('choosing the false cook keeps a way to use the mirror and confirm the real cook',()=>{
+  storage.set('qx-estate-v1:mirror-recovery',JSON.stringify({act:'evidence',p:{level:0,x:4.52,z:.33,yaw:0,pitch:0},found:['rice']}))
+  const s=make('mirror-recovery'),crew=new Crew()
+  function followActors(frames){
+    for(let i=0;i<frames;i++){s.update(.05);crew.update(s,.05,[])}
+  }
+  followActors(24)
+  const original=s.targets().find(t=>t.id==='cookReal')
+  assert.ok(original&&s.doubles)
+  walk(s,'cookFalse')
+  assert.ok(s.cookRetreated&&s.canConfirmCook&&!s.doubles)
+  assert.ok(s.branch.attention>=48)
+  assert.ok(!s.targets().some(t=>t.id==='cookFalse'))
+  followActors(60)
+  const recover=s.targets().find(t=>t.id==='cookReal')
+  assert.ok(recover.z<original.z)
+  assert.ok(Math.hypot(crew.actors[0].x-recover.x,crew.actors[0].z-recover.z)<.78)
+  walk(s,'mirror')
+  walk(s,'cookReal')
+  assert.ok(s.found.has('cookReal')&&s.found.has('cookFalse')&&s.found.has('mirror'))
+  assert.ok(!s.canConfirmCook)
+})
+
+test('a legacy second-day checkpoint offers the switch immediately and the iron-key experiment ends at darkness',()=>{
+  storage.set('qx-estate-v1:evidence-switch',JSON.stringify({act:'second',p:{level:1,x:-.73,z:-.61,yaw:0,pitch:0},found:['rack','bag']}))
+  const s=make('evidence-switch')
+  step(s,1.2)
+  assert.ok(s.gChanged&&!s.night)
+  assert.ok(s.targets().some(t=>t.id==='key'))
+  assert.ok(s.targets().some(t=>t.id==='body'&&t.optional))
+  walk(s,'light')
+  assert.equal(s.act,'wind')
+  assert.ok(s.night)
+  assert.ok(!s.targets().some(t=>t.id==='key'||t.id==='body'||t.id==='thread'))
+})
+
+test('after the downstairs pair an attentive player can still reach both optional clues at G',()=>{
+  storage.set('qx-estate-v1:look-to-G',JSON.stringify({act:'switch',p:{level:1,x:.2,z:-.8,yaw:0,pitch:0},
+    found:['rack','bag','rice'],care:{elapsed:0,seed:8,attention:0}}))
+  const s=make('look-to-G')
+  walk(s,'shutter')
+  walk(s,'body')
+  assert.ok(s.found.has('shutter')&&s.found.has('body'))
+  assert.equal(s.act,'switch')
+  assert.ok(!s.fatal&&s.targets().some(t=>t.id==='light'))
+})
+
+test('fatal encounters persist the result, then offer a checkpoint retry or a fresh life',()=>{
+  for(const cause of ['light','early','wrong-way','locked','wind','caught','timeout']){
+    const act=['caught','timeout'].includes(cause)?'offer':'switch'
     const p=act==='offer'?{level:2,x:4.61,z:5}:{level:1,x:0,z:-.79}
     const effects=[]
-    storage.set('qx-estate-v1:retry',JSON.stringify({act,p:{...p,yaw:0,pitch:0},found:['rack','bag'],cycle:2}))
+    storage.set('qx-estate-v1:retry',JSON.stringify({act,p:{...p,yaw:0,pitch:0},found:['rack','bag'],cycle:2,care:{seed:218,attention:0,elapsed:0}}))
     const s=new Story('retry',()=>n=>effects.push(n),()=>assert.fail('Unexpected return to the lobby'))
     function use(id){
       step(s,.78)
@@ -175,6 +257,10 @@ test('fatal encounters automatically begin a fresh life, including after a reloa
         assert.equal(s.act,'listen')
         if(cause==='wrong-way')step(s,9)
         use('door')
+        if(cause==='early'){
+          assert.ok(s.doorHeld&&!s.fatal)
+          use('door')
+        }
         if(cause==='wrong-way'){
           Object.assign(s.p,{x:0,z:-7.4})
           step(s,.1)
@@ -183,21 +269,24 @@ test('fatal encounters automatically begin a fresh life, including after a reloa
       if(cause==='wind')step(s,14.15)
     }else{
       use('rest')
-      if(cause!=='jade')step(s,7)
+      step(s,7)
       use('pendant')
       if(cause==='caught')step(s,6.85)
       if(cause==='timeout'){
-        // Keep moving, missing the bus without touching the pursuer.
+        // Keep moving until the crossing clock expires.
         for(let i=0;i<685&&!s.fatal;i++){
-          s.p.x+=.114
+          s.p.x=4.62+3*Math.cos(i*.034)
+          s.p.z=6.12+3*Math.sin(i*.034)
           s.update(.05)
         }
-        assert.match(s.failure,/xe/)
+        assert.match(s.failure,/vạch đồng/)
       }
     }
     assert.ok(s.fatal,cause)
-    assert.equal(make('retry').act,'welcome')
-    assert.equal(make('retry').cycle,3)
+    const savedResult=make('retry')
+    assert.ok(savedResult.fatal&&savedResult.canRecover,cause)
+    assert.equal(savedResult.failure,s.failure)
+    assert.equal(savedResult.cycle,2)
     step(s,2.42)
     s.use()
     assert.ok(s.fatal&&s.trapped,'E must not skip a death')
@@ -207,15 +296,25 @@ test('fatal encounters automatically begin a fresh life, including after a reloa
     assert.deepEqual(effects.filter(n=>['snare','fall','bite','tear'].includes(n)),
       ['snare','fall','bite','tear','bite','tear','bite','tear'])
     step(s,1)
+    assert.ok(s.fatal&&s.canRecover)
+    s.use()
     assert.ok(!s.fatal&&!s.trapped)
-    assert.equal(s.act,'welcome');assert.equal(s.day,1)
-    assert.equal(s.found.size,0);assert.equal(s.cycle,3)
-    assert.deepEqual(s.p,{x:0,z:20.54,level:0,yaw:0,pitch:.09})
-    assert.match(s.voice.words,/Sao mình lại ở đây.*Mình đã chết rồi mà/)
+    assert.equal(s.act,act)
+    assert.equal(s.cycle,2)
+    assert.equal(s.runSeed,218)
+    assert.ok(s.found.has('rack')&&s.found.has('bag'))
     assert.ok(effects.includes('inhale'))
-    step(s,1.5)
-    walk(s,'hostess')
-    assert.equal(s.act,'bed')
+    savedResult.recover(true)
+    assert.equal(savedResult.act,'welcome')
+    assert.equal(savedResult.day,1)
+    assert.equal(savedResult.found.size,0)
+    assert.equal(savedResult.cycle,3)
+    assert.notEqual(savedResult.runSeed,218)
+    assert.deepEqual(savedResult.p,{x:0,z:20.54,level:0,yaw:0,pitch:.09})
+    assert.match(savedResult.voice.words,/Sao mình lại ở đây.*Mình đã chết rồi mà/)
+    step(savedResult,1.5)
+    walk(savedResult,'hostess')
+    assert.equal(savedResult.act,'bed')
     assert.equal(make('retry').act,'bed')
   }
 })

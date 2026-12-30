@@ -3,8 +3,9 @@ import {elevation,rooms,studyX,type Place} from './layout.ts'
 import {person,type Body} from './physics.ts'
 import {spots,type Story} from './story.ts'
 import {distance,near,Walker,type Direction,type Gesture} from './walking.ts'
-import {transfer} from './finale.ts'
+import {gateTiming} from './gate.ts'
 import {droppingMeal,supper} from './distress.ts'
+import {shelterPlaces} from './shelter.ts'
 
 // Same seat numbers as in the coach and the lobby. The last two belong to
 // the household. Every place below is a destination, not a keyframed pose.
@@ -13,7 +14,6 @@ const cook=0,partner=1,glasses=2,earrings=3,crewcut=4,bob=5,host=6,child=7
 const ground=(x:number,z:number):Place=>({level:0,x,z})
 const middle=(x:number,z:number):Place=>({level:1,x,z})
 const upper=(x:number,z:number):Place=>({level:2,x,z})
-const cookStation=(s:Story)=>ground(s.branch.cookX(true),spots.cookReal.z)
 const yard=[ground(-1.42,14.47),ground(-.89,17.01),ground(1.89,14.24),ground(1.11,13.52),
   ground(1.48,16.11),ground(-1.67,15.75),ground(.84,11.73),ground(1.39,11.53)]
 const front=[ground(-1.54,13.35),ground(-.78,12.79),ground(1.91,13.71),ground(1.28,13.48),
@@ -30,23 +30,35 @@ const search=[ground(3.67,7.49),ground(-3.83,.21),ground(1.76,8.1),ground(0,0),
   ground(-2.49,8.61)]
 const suitcase=ground(1.842,11.339),windowA=middle(6.49,-4.25)
 const laundry=middle(-3.6,-5.44),doorA=middle(3.76,-3.57)
+const lightStand=middle(-.71,-1.69)
 const kitchen=ground(-3.8,.65),foot=ground(-.72,7.48),exit=ground(.42,22.94)
 const toFoot=ground(-1.75,6.83),sickroom=middle(-3.73,-4.62)
 const supplies=ground(-3.41,1.38),shelf=upper(3.76,6.46),stone=upper(4.76,8.74)
 const inside=upper(5.06,3.49),cord=upper(4.1,8.76)
+const refugeWatch=upper(5.54,3.57),refugeBed=upper(2.84,4.94)
 const boarding=ground(.89,23.05),secondSurvivor=ground(-.7,23.04)
-const offCoach=ground(.79,21.17),offCoachCook=ground(-.78,21.16)
+const lampStand=ground(-.95,22.17),behindParty=ground(-.28,18.21)
 const {abs,min,max}=Math
 
 function walk(to:Place,watch?:Position,gesture:Gesture='idle',pace=2.12,lead=false):Direction{
   return {to,watch,gesture,pace,lead}
 }
 function after(delay:number,age:number,d:Direction){d.wait=delay>age;return d}
+function preparation(s:Story,who:'phong'|'binh',actor:Walker){
+  if(s.shelter.carrier('wedge')===who){
+    const place=upper(3.91,3.31)
+    return walk(place,shelterPlaces.threshold,near(actor,place,.43)?'work':'guard',1.93)
+  }
+  if(s.shelter.carrier('lamp')===who){
+    const place=upper(5.21,8.03)
+    return walk(place,shelterPlaces.lamp,near(actor,place,.52)?'jade':'guard',2.14)
+  }
+}
 
 export class Crew {
   actors=names.map((_,i)=>new Walker(i))
   private act=''
-  private cycle=-1
+  private revision=-1
   private farewell=0
   private diningSet=false
   private panic=0
@@ -114,20 +126,21 @@ export class Crew {
       }
       case 'window':
         return walk(bedroom[partner],s.cue?spots.ceiling:windowA,'point',3.09,true)
-      case 'visit':return walk(doorA,s.listening?spots.door:p,s.listening?'listen':'hush',4.58)
+      case 'visit':return walk(doorA,s.vigilClear||age<1.24?p:spots.door,s.vigilClear?'look':s.doorHeld?'push':age<1.24?'hush':'listen',4.58)
       case 'shutter':case 'missing':
         return walk(aroundG[partner],act==='missing'?spots.body:spots.shutter,'point',2.83,true)
       case 'fork':case 'cook':
         return walk(meal[partner],act==='fork'?spots.table:spots.pan,act==='fork'?'look':'work',3.16)
       case 'taste':case 'plain':case 'feed':
         return walk(laundry,spots.elder,'tend',2.86)
-      case 'evidence':{
+      case 'evidence':case 'second':{
+        if(p.level===1)return walk(aroundG[partner],s.found.has('shutter')?spots.body:spots.shutter,'guard',3.59,true)
         const shoes=!s.found.has('rack')&&(s.found.has('bag')||p.z>3)
         return walk(shoes?ground(1.76,7.87):search[partner],shoes?spots.rack:spots.bag,'look',2.92,true)
       }
-      case 'second':return after(.66,age,walk(aroundG[partner],spots.body,'guard',3.59,true))
-      case 'switch':case 'wind':case 'listen':
-        return walk(doorA,act==='listen'&&!s.quiet?p:spots.door,act==='listen'?(s.quiet?'point':'hush'):'guard',4.26)
+      case 'switch':return walk(lightStand,spots.light,'point',3.42)
+      case 'wind':case 'listen':
+        return walk(doorA,act==='listen'&&!s.quiet?p:spots.door,act==='listen'?(s.quiet?'point':s.doorHeld?'push':'hush'):'guard',4.26)
       case 'ascent':{
         // Leave room for the player to go through the iron gate first.
         const d=walk(p,spots.iron,'guard',2.84)
@@ -162,19 +175,30 @@ export class Crew {
         return this.hanging<.91?walk(stone,spots.pendant,'reach',3.83):
           walk(upper(5.06,8.42),p,'down',1.21)
       case 'voices':return walk(inside,spots.sill,'call',2.25)
-      case 'signal':case 'loss':
-        return act==='loss'&&age>2.15?walk(upper(4.39,7.89),spots.letter,'worry',1.47):
-          walk(cord,spots.letter,'pull',2.41)
-      case 'water':case 'drink':return walk(shelf,act==='drink'?spots.rest:spots.flask,'tend',1.69)
-      case 'watch':return walk(upper(5.17,8.72),spots.pendant,'look',1.46)
+      case 'signal':case 'loss':{
+        const phase=s.shelter.phase
+        if(s.rescued&&phase==='quiet'&&s.shelter.stageAge<2.02)
+          return walk(refugeWatch,upper(5.02,3.84),'reach',1.51)
+        if(s.shelter.approaching||phase==='departing')
+          return walk(refugeWatch,shelterPlaces.outside,phase==='crossing'?'reach':phase==='departing'?'call':'guard',2.32)
+        if(s.shelter.threadDropped)return walk(cord,spots.letter,'pull',2.41)
+        return walk(refugeWatch,phase==='quiet'?spots.rest:spots.letter,phase==='quiet'?'worry':'listen',1.79)
+      }
+      case 'water':case 'drink':
+        return walk(upper(5.48,5.45),act==='drink'&&age>.9?spots.rest:spots.flask,'tend',1.69)
+      case 'watch':return preparation(s,'phong',a)??walk(upper(5.48,5.45),spots.rest,'worry',1.46)
       case 'arrival':return walk(inside,spots.sill,'point',2.54)
       case 'offer':return walk(upper(3.92,4.77),spots.rest,'worry',1.96)
       case 'wait':
         if(age<4.46)return walk(upper(3.88,4.27),spots.rest,'push',1.57)
         return walk(upper(5.72,3.57),s.feeding?spots.pendant:spots.sill,s.feeding?'look':'worry',2.68)
-      case 'escape':case 'onboard':case 'aboard':return walk(boarding,p,'wave',5.78)
-      case 'transfer':return age<transfer.stop
-        ?walk(offCoach,spots.bus,'worry',2.75):walk(boarding,p,'wave',3.26)
+      case 'escape':{
+        const job=s.shelter.carrier('wedge')==='phong'&&age<1.42
+        return job?walk(inside,spots.sill,'push',2.69):walk(boarding,p,'wave',5.78)
+      }
+      case 'onboard':case 'aboard':return walk(boarding,p,'wave',5.78)
+      case 'transfer':return s.shelter.carrier('lamp')==='phong'&&(s.gate?.age??0)<gateTiming.lamp+.42
+        ?walk(lampStand,spots.bus,'push',4.46):walk(boarding,spots.bus,s.gate?.available?'wave':'look',3.72)
     }
   }
 
@@ -198,28 +222,49 @@ private guest(s:Story,a:Walker):Direction|undefined{
       if(i===earrings){
         if(act==='towel'||act==='care'){
           if(!s.distressAlarm)return walk(supper.serving,spots.elder,droppingMeal(s)?'guard':'bowl',1.38)
-          const helped=s.found.has('vuNgung')||act==='care'&&near(this.friend,supper.vuNgung,1.25)
-          const d=walk(supper.vuNgung,helped?p:spots.elder,helped?'worry':'down',1.27)
-          if(!near(a,supper.vuNgung,.2))d.backwards=true
+          const helped=s.found.has('vuNgung')
+          const supported=helped||act==='care'&&near(this.friend,supper.vuNgung,1.25)
+          const d=walk(helped?supper.composed:supper.vuNgung,spots.elder,supported?'worry':'down',1.27)
+          if(!supported&&!near(a,supper.vuNgung,.2))d.backwards=true
           return d
         }
-        if(act==='window'&&s.distress&&age<4.12)return walk(supper.vuNgung,p,'worry',1.53)
-        if(act==='window'&&age<(s.distress?supper.depart:2.13))return walk(middle(-1.08,-.94),spots.light,'point',2.71)
+        if(s.lampWaiting){
+          if(s.distress&&age<supper.approachLamp)return walk(s.found.has('vuNgung')?supper.composed:supper.vuNgung,p,'worry',1.53)
+          return walk(supper.lamp,spots.shutter,'point',2.71)
+        }
       }
       if(s.since('window'))return walk(bedroom[i],i===bob?bedroom[cook]:spots.door,'idle',2.69)
       if(!s.distressAlarm)return walk(meal[i],meal[crewcut],i===cook?'work':'idle')
       if(i===cook)return walk(toFoot,supper.door,'guard',2.2)
       return walk(meal[i],toFoot,'worry')
     }
+    if(i===cook&&act==='signal'&&s.shelter.approaching){
+      if(s.shelter.phase==='crossing'){
+        const side=p.x<studyX?1:-1
+        const d=walk(upper(studyX+side*.47,3.54),refugeWatch,'reach',2.14)
+        d.rescue=true
+        return d
+      }
+      return walk(shelterPlaces.outside,refugeWatch,s.shelter.phase==='threshold'?'reach':'guard',s.shelter.route==='stairs'?5.08:3.53)
+    }
     if(i===cook&&s.rescued){
-      if(act==='transfer')return age<transfer.stop
-        ?walk(offCoachCook,spots.bus,'worry',2.75):walk(secondSurvivor,p,'wave',3.16)
-      if(s.chasing||s.onCoach)return after(.94,age,walk(secondSurvivor,p,'call',5.64))
+      if(act==='signal'&&s.shelter.stageAge<2.02)return walk(upper(5.02,3.84),refugeWatch,'reach',1.62)
+      if(act==='transfer'){
+        const t=s.gate?.age??0
+        if(s.shelter.carrier('lamp')==='binh'&&t<gateTiming.lamp+.42)return walk(lampStand,spots.bus,'push',5.72)
+        return t<gateTiming.companion-1.65?walk(behindParty,p,'guard',5.64):walk(secondSurvivor,spots.bus,'call',5.64)
+      }
+      if(s.chasing){
+        if(s.shelter.carrier('wedge')==='binh'&&age<1.52)return walk(inside,spots.sill,'push',2.7)
+        return after(.64,age,walk(s.shelter.carrier('lamp')==='binh'?lampStand:behindParty,p,'call',5.64))
+      }
+      if(s.onCoach)return walk(secondSurvivor,p,'call',5.64)
       if(s.day===5)return walk(upper(5.81,3.73),spots.sill,'guard',2.28)
-      return walk(upper(5.81,5.93),spots.rest,act==='water'?'down':'worry',1.87)
+      if(act==='watch')return preparation(s,'binh',a)??walk(refugeBed,spots.rest,'down',1.7)
+      return walk(refugeBed,act==='drink'&&age<.9?spots.flask:spots.rest,act==='drink'&&age>=.9?'tend':'worry',1.87)
     }
     if(i===earrings||s.since('ascent'))return
-    if(i===cook&&s.doubles)return walk(cookStation(s),p,'worry',3.71)
+    if(i===cook&&s.gChanged&&!s.since('wind'))return walk(s.cookPosition(true),p,s.found.has('cookReal')?'guard':'work',3.71)
     if(act==='shutter'||act==='missing'){
       return walk(i===bob&&act==='shutter'?middle(.86,-27.38):aroundG[i],spots.body,i===bob?'worry':i===glasses?'look':'idle',2.53)
     }
@@ -234,9 +279,11 @@ private guest(s:Story,a:Walker):Direction|undefined{
       }
       return walk(p.level===1?foot:ground(-2.13,9.15),undefined,'worry',4.16)
     }
-    if(s.since('switch'))return walk(i===cook?middle(6.55,-8.72):bedroom[i],bedroom[glasses],'worry',3.62)
-    if(act==='second')return after(1.08+.37*i,age,walk(aroundG[i],spots.body,'worry',3.22))
-    if(act==='evidence')return walk(search[i],i===crewcut?spots.rack:foot,'call',2.35)
+    if(s.since('wind'))return walk(i===cook?middle(6.55,-8.72):bedroom[i],bedroom[glasses],'worry',3.62)
+    if(s.gChanged){
+      if(p.level===1&&!s.found.has('body'))return after(1.08+.37*i,age,walk(aroundG[i],spots.body,'worry',3.22))
+      return walk(search[i],i===crewcut?spots.rack:foot,'call',2.35)
+    }
     if(i===cook)return walk(meal[i],spots.rice,'work',3.24)
     if(i===glasses&&act==='fork')return walk(middle(-.89,-3.54),spots.elder,'point',3.47)
     return walk(meal[i],i===crewcut?spots.table:meal[crewcut],i===glasses?'worry':'idle',2.28)
@@ -256,17 +303,21 @@ private guest(s:Story,a:Walker):Direction|undefined{
       case 'rescue':return inside
       case 'carry':return shelf
       case 'voices':return upper(5.25,7.8)
+      case 'signal':
+        if(i===cook&&s.shelter.approaching)return shelterPlaces.stairs
+        break
       case 'arrival':return upper(5.07,8.24)
-      case 'transfer':return i===partner?ground(.77,23.07):ground(-.86,23.06)
+      case 'transfer':return i===partner?s.shelter.carrier('lamp')==='phong'&&!s.gate?.lampLit?lampStand:boarding:
+        s.gate?.companionAtGate?secondSurvivor:s.shelter.carrier('lamp')==='binh'&&!s.gate?.lampLit?lampStand:behindParty
     }
     return d.to
   }
 
   update(s:Story,dt:number,solids:Body[],step?:(a:Walker)=>void){
     const {p,act}=s
-    const fresh=this.cycle!==s.cycle
+    const fresh=this.revision!==s.revision
     if(fresh){
-      this.cycle=s.cycle
+      this.revision=s.revision
       this.gone=s.since('towel')
       this.diningSet=false
       this.farewell=this.panic=this.hanging=this.cooldown=0
@@ -275,7 +326,7 @@ private guest(s:Story,a:Walker):Direction|undefined{
       if(s.since('safe'))this.hanging=1
     }
     const changed=this.act!==act
-    const cut=fresh||changed&&(act==='transfer'||['towel','shutter','voices','water','arrival'].includes(act)&&s.blackout>.8)
+    const cut=fresh||changed&&['towel','shutter','voices','water','arrival'].includes(act)&&s.blackout>.8
     if(changed&&act==='towel')this.gone=true
     this.act=act
     this.cooldown-=dt
@@ -305,15 +356,20 @@ private guest(s:Story,a:Walker):Direction|undefined{
       if(s.fatal)continue
       if(a.index===partner&&(act==='switch'||act==='wind'||act==='taste'))d.pace=4.83
       this.passage(a,d.to)
-      a.walk(dt,d,p,a.index===partner&&s.admitting?{...open,shut:false}:open,solids,roles)
+      const crossing=a.index===cook&&act==='signal'&&s.shelter.phase==='crossing'
+      const access=crossing?{...open,refuge:false}:a.index===partner&&s.admitting?{...open,shut:false}:open
+      a.walk(dt,d,p,access,solids,roles)
+      if(a.index===cook&&act==='signal')s.shelter.runner(s,a,dt)
       if(a.step&&this.cooldown<=0&&!s.closed&&act!=='wind'&&act!=='grab'&&distance(p,a)<5.8&&abs(elevation(a)-elevation(p))<1.88){
         step?.(a)
         this.cooldown=.104
       }
     }
     // The cook can step aside when approached without making her double vanish.
-    this.diningSet=s.doubles&&(this.diningSet||roles[cook].alive&&near(roles[cook],cookStation(s),.72))
+    this.diningSet=s.canConfirmCook&&(roles[cook].alive&&near(roles[cook],s.cookPosition(true),.78)||this.diningSet&&!s.cookRetreated)
     s.branch.diningReady=this.diningSet
+    const ngung=roles[earrings]
+    s.lampWitness=s.lampWaiting&&ngung.alive&&near(ngung,supper.lamp,.73)?{x:ngung.x,z:ngung.z}:undefined
     s.admitting=(act==='window'||act==='visit'||act==='wind'||act==='listen')&&
       !(this.friend.level===1&&this.friend.x>2.42&&abs(this.friend.z+4)<1.78)
     s.hanging=act==='safe'&&this.hanging<.59

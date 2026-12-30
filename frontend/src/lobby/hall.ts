@@ -95,9 +95,9 @@ export function createScene({screen,name,audio:sound,settings,online,go}:SceneCo
   const section=$('hall'),tags=$('guestNames')
   const planView=createPlanView(section)
   const manor=buildManor(stage,screen.software),fire=salon(stage,sound,screen.software)
-  const host=keeper(stage.scene),companions=arrivals(stage.scene,screen.software)
+  const host=keeper(stage.scene,screen.software),companions=arrivals(stage.scene,screen.software)
   const cullLights=screen.software?cullPointLights(stage.scene):null
-  if(cullLights){
+  if(cullLights&&screen.backend==='webgl'){
     softwareLighting(stage.scene)
     if(!returned)prepareStairRendering(screen.renderer,stage.scene,camera,preview=>{
       const z=preview.position.z

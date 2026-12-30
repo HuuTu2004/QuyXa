@@ -14,13 +14,15 @@ import {struggle} from './struggle.ts'
 import {jadeGrip} from './jade-grip.ts'
 import {supperScene} from './distress-scene.ts'
 import {droppingMeal} from './distress.ts'
-import {sacrifice,waterTiming} from './finale.ts'
+import {sacrifice} from './finale.ts'
+import {gateLine} from './gate.ts'
 
 const {sin,cos,atan2,hypot,PI}=Math
 export function people(scene:T.Scene,camera:T.PerspectiveCamera,m:Palette,props:Props,crew:Crew,simple:boolean){
   const {put,group,mesh,box,rod,ball,floor,pipe}=kit(scene)
   const supper=supperScene(scene,m,simple,props.beef)
-  const party:{rig:ReturnType<typeof actor>;body:T.Object3D}[]=createParty(scene,.02,simple)
+  const guests=createParty(scene,.02,simple)
+  const party:{rig:ReturnType<typeof actor>;body:T.Object3D;shadow?:typeof guests[number]['shadow']}[]=[...guests]
   const host=actor(9,false,simple),girl=actor(6,false,simple),old=actor(7,false,simple)
   scene.add(host.model,girl.model,old.model)
   party.push({rig:host,body:host.model},{rig:girl,body:girl.model})
@@ -31,6 +33,20 @@ export function people(scene:T.Scene,camera:T.PerspectiveCamera,m:Palette,props:
   groupShadows.frustumCulled=false
   groupShadows.instanceMatrix.setUsage(T.DynamicDrawUsage)
   scene.add(groupShadows)
+  let guestShadows:T.InstancedMesh|undefined
+  const guestShadowBounds=new T.Sphere()
+  const shadowFrustum=new T.Frustum(),shadowProjection=new T.Matrix4()
+  const guestShadowTransform=new T.Matrix4(),guestShadowRotation=new T.Euler(-PI/2,0,0,'YXZ')
+  if(simple){
+    const {geometry,material}=guests[0].shadow
+    geometry.computeBoundingSphere()
+    guestShadowBounds.radius=geometry.boundingSphere!.radius
+    guestShadows=new T.InstancedMesh(geometry,material,guests.length)
+    guestShadows.count=0
+    guestShadows.frustumCulled=false
+    guestShadows.instanceMatrix.setUsage(T.DynamicDrawUsage)
+    scene.add(guestShadows)
+  }
   const right=party[1].rig.arms[1].hand
   const amulet=put(props.jewel.clone(),0,-.14,-.032,right)
   amulet.scale.setScalar(.49)
@@ -50,6 +66,11 @@ export function people(scene:T.Scene,camera:T.PerspectiveCamera,m:Palette,props:
   })
   const serving=put(props.beef.clone(),-.113,-.15,-.053,party[3].rig.arms[1].hand)
   serving.rotation.x=-.96
+  const cookSpoon=group(0,-.076,-.025,party[0].rig.arms[1].hand)
+  rod(m.edge,[0,0,0],[0,-.179,0],.009,.011,cookSpoon)
+  ball(m.edge,0,-.195,0,.034,.054,.009,cookSpoon)
+  pipe(m.red,[[.001,-.058,-.013],[.021,-.072,.007],[-.005,-.086,.012],[-.011,-.087,-.015],[-.036,-.037,-.018]],.005,cookSpoon)
+  batch(cookSpoon)
   girl.model.scale.multiplyScalar(.71)
   const braids=group(0,0,0,girl.neck)
   const hair=lit(0x231918)
@@ -236,6 +257,7 @@ export function people(scene:T.Scene,camera:T.PerspectiveCamera,m:Palette,props:
     ladle.visible=crew.stirring&&p.level===0
     for(const bag of bags)bag.visible=crew.returning
     serving.visible=crew.actors[3].gesture==='bowl'&&!droppingMeal(s)
+    cookSpoon.visible=crew.actors[0].alive&&(s.gChanged&&!s.since('wind')||act==='signal'&&s.shelter.approaching||s.day===4&&s.rescued)
     const upstairs=s.since('safe')
     const atDoor=act==='wait'||s.chasing&&age<3
     old.model.visible=blanket.visible=!s.carrying&&(!upstairs||!s.since('escape')||atDoor)&&p.level===(upstairs?2:1)
@@ -248,7 +270,7 @@ export function people(scene:T.Scene,camera:T.PerspectiveCamera,m:Palette,props:
       old.model.rotation.set(PI/2.14,upstairs?-PI/2:PI,0,'YXZ')
       old.chest.rotation.x=-.142
       const still=s.ending==='bad'
-      const accepting=act==='evidence'&&age<2.44||act==='watch'&&age<1.98
+      const accepting=s.gChanged&&s.found.has('rice')&&(act==='evidence'||act==='switch')&&age<2.44||act==='watch'&&age<1.98
       const refusal=act==='plain'&&(age<2.91||s.found.has('force'))
       if(still)old.neck.rotation.set(-.496+.13*step(age,0,1.6),.32*step(age,0,1.7),0)
       else old.neck.rotation.set(-.496+.036*sin(t*2.17)+(accepting?.13*sin(age*5):0),
@@ -258,10 +280,11 @@ export function people(scene:T.Scene,camera:T.PerspectiveCamera,m:Palette,props:
         old.neck.rotation.y=-1.04
         old.neck.rotation.z=-.11
       }
-      if(act==='drink'&&age>=waterTiming.call){
-        old.neck.rotation.y-=.34
-        old.neck.rotation.z=-.082-.034*sin(t*4.19)
-      }
+      const tapping=still?0:s.shelter.waterKnock(s)
+      if(act==='drink')old.neck.rotation.z=-.082-.034*sin(t*4.19)
+      old.arms[1].shoulder.rotation.set(.16+.23*tapping,0,-.1-.28*tapping)
+      old.arms[1].elbow.rotation.set(.42+.57*tapping,0,-.22)
+      old.arms[1].hand.rotation.x=.1-.55*tapping
       old.face.animate(still?0:t,talk==='Bà lão'||talk==='Bà Vương'?mouth:0)
       blanket.position.copy(old.model.position)
       blanket.position.y+=.061+(s.ending==='bad'?0:.011*sin(t*2.13))
@@ -277,8 +300,13 @@ export function people(scene:T.Scene,camera:T.PerspectiveCamera,m:Palette,props:
       blanket.scale.z=upstairs?studyScale:1
     }
     const playerHeight=elevation(p)
-    let shadowCount=0
-    for(const [i,{body}] of party.entries()){
+    let shadowCount=0,guestShadowCount=0
+    if(guestShadows){
+      camera.updateWorldMatrix(true,false)
+      shadowProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+      shadowFrustum.setFromProjectionMatrix(shadowProjection,camera.coordinateSystem,camera.reversedDepth)
+    }
+    for(const [i,{body,shadow}] of party.entries()){
       const a=crew.actors[i],y=elevation(a),d=hypot(a.x-p.x,a.z-p.z)
       const visible=a.alive&&Math.abs(y-playerHeight)<2.37&&d>.29&&d<16.6
       const stillHere=s.ending!=='bad'||age<3.25+i*.22
@@ -286,12 +314,31 @@ export function people(scene:T.Scene,camera:T.PerspectiveCamera,m:Palette,props:
       if(!body.visible)continue
       body.position.set(a.x,y+.017,a.z)
       body.rotation.y=a.yaw
-      if(a.level===0&&a.z>10)groupShadows.setMatrixAt(shadowCount++,shadowTransform.setPosition(a.x-.19,y+.027,a.z-.31))
+      const outside=a.level===0&&a.z>10
+      if(outside)groupShadows.setMatrixAt(shadowCount++,shadowTransform.setPosition(a.x-.19,y+.027,a.z-.31))
+      if(guestShadows&&shadow){
+        // The party's original foot shadows share texture and geometry.
+        // Keep the offset garden shadows above as a separate effect.
+        shadow.visible=!outside
+        if(outside){
+          guestShadowBounds.center.set(a.x,body.position.y+shadow.position.y,a.z)
+          if(shadowFrustum.intersectsSphere(guestShadowBounds)){
+            guestShadowRotation.y=a.yaw
+            guestShadowTransform.makeRotationFromEuler(guestShadowRotation).setPosition(guestShadowBounds.center)
+            guestShadows.setMatrixAt(guestShadowCount++,guestShadowTransform)
+          }
+        }
+      }
       perform[i](a,t,dt,talk===names[i]?mouth:0,talk===names[i])
     }
     groupShadows.visible=shadowCount>0
     groupShadows.count=shadowCount
     if(shadowCount)groupShadows.instanceMatrix.needsUpdate=true
+    if(guestShadows){
+      guestShadows.visible=guestShadowCount>0
+      guestShadows.count=guestShadowCount
+      if(guestShadowCount)guestShadows.instanceMatrix.needsUpdate=true
+    }
     if(ladle.visible){
       const handle=right.localToWorld(new T.Vector3(0,-.092,0))
       const scoop=new T.Vector3(-5.3+.104*sin(t*4.32),1.229,2.79+.092*cos(t*4.32))
@@ -314,7 +361,8 @@ export function people(scene:T.Scene,camera:T.PerspectiveCamera,m:Palette,props:
       for(const [i,joint] of fingertips.entries())joint.rotation.x=.065*sin(i*1.8+t*8)
     }
     const cut=s.closed||act==='wind'
-    shade.visible=s.fatal||visitor!==undefined||!!hunt?.position||!!intruder||watcher!==undefined||looming||cut||act==='grab'||act==='arrival'||act==='offer'||act==='wait'||s.chasing
+    const behindWard=act==='transfer'&&s.gate!==undefined&&s.gate.age<3.18
+    shade.visible=s.fatal||visitor!==undefined||!!hunt?.position||!!intruder||watcher!==undefined||looming||cut||act==='grab'||act==='arrival'||act==='offer'||act==='wait'||s.chasing||behindWard
     claw.visible=act==='grab'&&age<2.15
     const rescuing=act==='grab'
     const reach=rescuing?step(age,.57,1.08)*(1-step(age,2.28,2.78)):0
@@ -374,6 +422,7 @@ export function people(scene:T.Scene,camera:T.PerspectiveCamera,m:Palette,props:
       }else if(scare){
         shade.position.set(studyX-.22,2*rise,p.z-.77-step(age,1.65,3.12)*2.12)
       }else if(cut)shade.position.set(.84,rise,s.bladeZ)
+      else if(behindWard)shade.position.set(.96,0,gateLine-.63-.9*step(s.gate!.age,1.6,3.18))
       else if(s.chasing&&s.pursuer){
         const following=s.pursuer
         shade.position.set(following.x,following.y,following.z)
@@ -384,6 +433,8 @@ export function people(scene:T.Scene,camera:T.PerspectiveCamera,m:Palette,props:
       shade.position.y+=-.53*stoop+.012*(1+sin(t*2))
       head.rotation.set(scare?-.13:.275+.46*stoop,.1*sin(t),scare?-.17:.26+.092*sin(t*.87))
       for(const [i,a] of arms.entries())a.rotation.x=-(scare?1.56:.12+.54*stoop)+.126*sin(t*2+i)
+      if(behindWard)arms[0].rotation.x=-1.17+.72*step(s.gate!.age,.45,2.68)
+      if(s.jadeRecoil>0){head.rotation.y+=.51*s.jadeRecoil;head.rotation.z-=.28*s.jadeRecoil}
       if(intruder){
         const riseUp=step(10-intruder,0,5)
         shade.rotation.set(1.46-.148*riseUp,-PI/2,0,'YXZ')
@@ -417,11 +468,13 @@ export function people(scene:T.Scene,camera:T.PerspectiveCamera,m:Palette,props:
     grip.position.y=-.079+h
     if(s.day===5)lucky??=jadeGrip(camera,props.jewel.clone())
     if(lucky){
-      lucky.hand.visible=!f&&(s.chasing||s.act==='transfer')
+      const recoil=s.jadeRecoil
+      lucky.jewel.visible=!(recoil>0)
+      lucky.hand.visible=!f&&(s.chasing||s.act==='transfer'||recoil>0)
       if(lucky.hand.visible){
-        lucky.hand.position.set(.235+.01*stride*sin(t*4),-.253+h,-.49)
+        lucky.hand.position.set(.235+.01*stride*sin(t*4),-.253+h+.13*recoil,-.49-.24*recoil)
         lucky.hand.rotation.set(.08,-.125,-.29+sin(t*3)*.09*stride)
-        lucky.pose(.35+stride*.08*sin(t*5),stride*.085*sin(t*4),stride*.053*cos(t*4))
+        lucky.pose(.35+stride*.08*sin(t*5)-.28*recoil,stride*.085*sin(t*4),stride*.053*cos(t*4))
       }
     }
   }

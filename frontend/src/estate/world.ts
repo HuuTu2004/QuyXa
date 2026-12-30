@@ -16,7 +16,7 @@ import {rise,elevation,inStudy,rooms,shutterZ,lastDoor} from './layout.ts'
 import type {Story} from './story.ts'
 import {elderDoor} from './rooms.ts'
 import {swing,person,type Body} from './physics.ts'
-import {badEnding,signalTiming} from './finale.ts'
+import {badEnding} from './finale.ts'
 import {stageRefuge} from './refuge-stage.ts'
 
 export function buildWorld(scene:T.Scene,camera:T.PerspectiveCamera,footstep:(a:Walker)=>void,simple:boolean){
@@ -62,7 +62,7 @@ export function buildWorld(scene:T.Scene,camera:T.PerspectiveCamera,footstep:(a:
     const shudder=reduced?0:s.shake
     const visible=y<rise-.05||p.level===0||p.level===2&&inStudy(p.x,p.z)
     gardenView.yard.visible=visible&&p.z>2.63&&(p.z>10||access.front||act==='welcome'||p.level===2||act==='evidence')
-    gardenView.showCoach(visible&&s.day===5,act==='transfer'?age:undefined)
+    gardenView.showCoach(visible&&s.day===5,s.gate,s.shelter.lamp)
     gardenView.drizzle.visible=gardenView.yard.visible&&s.storm
     gardenView.update(t,dt,detailReduced)
     const showGround=p.level===0||p.z> -2.41&&p.level===1
@@ -81,6 +81,7 @@ export function buildWorld(scene:T.Scene,camera:T.PerspectiveCamera,footstep:(a:
     const eye=camera.position
     const enclosedSuite=p.level===1&&eye.x>2.02&&eye.y>rise&&eye.y<2*rise-.17
       ?rooms.findIndex(z=>Math.abs(eye.z-z)<1.92):-1
+    if(simple)h.showSuiteWindow(enclosedSuite)
     for(const [i,room] of things.suites.entries()){
       room.visible=p.level===1&&(enclosedSuite<0||enclosedSuite===i)&&Math.abs(p.z-rooms[i])<6||p.level===0&&y>1.49&&i===0
     }
@@ -98,7 +99,8 @@ export function buildWorld(scene:T.Scene,camera:T.PerspectiveCamera,footstep:(a:
       const allow=i===0?!s.branch.latched&&(!s.closed||s.admitting):i!==rooms.length-1||access.lastRoom
       const open=s.rooms.open(i)||allow&&passing(i)
       d.visible=h.middle.visible
-      swing(p,solids,d,1,1.45,open?0:Math.PI/2,snap,0,guests)
+      const held=i===0&&s.doorHeld?.085:0
+      swing(p,solids,d,1,1.45,open?0:Math.PI/2-held,snap,0,guests)
       if(Math.abs(d.rotation.y-Math.PI/2)>.06)s.rooms.ajar.add(i)
     }
     swing(p,solids,h.gate,1,2.32,access.gate?-1.574:0,snap,0,guests)
@@ -106,9 +108,9 @@ export function buildWorld(scene:T.Scene,camera:T.PerspectiveCamera,footstep:(a:
     h.knob.rotation.x=s.dark?.33:-.28
     bolt.visible=h.middle.visible&&!s.shutterOpen
     bolt.position.x=s.shutterOpen?.12:lerp(bolt.position.x,0,snap)
-    trail.visible=s.day===2&&!s.since('second')&&p.level===1
+    trail.visible=s.day===2&&!s.gChanged&&p.level===1
     pool.visible=s.day===2&&p.level===1
-    pool.scale.x=act==='second'?.28+.72*step(age,0,5):1
+    pool.scale.x=s.gChanged?.28+.72*step(age,0,5):1
     for(const [i,leaf] of h.leaves.entries()){
       leaf.visible=h.middle.visible
       const angle=s.shutterOpen?1.5+.116*Math.sin(t*4)+shudder*.39:0
@@ -124,16 +126,16 @@ export function buildWorld(scene:T.Scene,camera:T.PerspectiveCamera,footstep:(a:
     shadow.visible=visitor!==undefined||s.closed
     shadow.position.z=visitor??s.bladeZ
     things.insideLatch.visible=h.middle.visible
-    things.insideLatch.rotation.x=lerp(things.insideLatch.rotation.x,s.since('visit')?0:1.5,snap)
+    things.insideLatch.rotation.x=lerp(things.insideLatch.rotation.x,s.doorHeld?.35+.1*Math.sin(t*34):s.since('visit')?0:1.5,snap)
     things.freezer.visible=things.ground.visible
     swing(p,solids,things.freezer,0,1.31,s.found.has('tray')||s.found.has('bag')?1.6:0,snap,-Math.PI/2,guests)
     things.cloth.visible=things.rooms.visible&&act!=='care'
     things.tools.visible=things.ground.visible&&s.day===1;things.cutlery.visible=things.rooms.visible&&s.day===2
     things.victim.visible=s.day===2&&p.level===1
-    things.victim.position.set(s.since('second')?4.65:5.41,rise+(s.since('second')?1.29:.763),lastDoor+(s.since('second')?0:1.04))
-    things.victim.rotation.z=s.since('second')?1.56:0
-    if(things.victim.visible&&s.since('second'))solids.push(person(1,4.65,lastDoor))
-    things.earring.visible=!s.since('second')&&!s.found.has('thread');things.ribbon.visible=s.since('second')
+    things.victim.position.set(s.gChanged?4.65:5.41,rise+(s.gChanged?1.29:.763),lastDoor+(s.gChanged?0:1.04))
+    things.victim.rotation.z=s.gChanged?1.56:0
+    if(things.victim.visible&&s.gChanged)solids.push(person(1,4.65,lastDoor))
+    things.earring.visible=!s.gChanged&&!s.found.has('thread');things.ribbon.visible=s.gChanged&&!s.found.has('thread')
     things.food.visible=things.ground.visible&&s.day===2&&s.since('cook')&&!s.since('taste')
     things.rice.visible=things.ground.visible&&s.day===2&&s.since('cook')&&!s.since('feed')
     crew.update(s,dt,solids,footstep)
@@ -141,12 +143,11 @@ export function buildWorld(scene:T.Scene,camera:T.PerspectiveCamera,footstep:(a:
     things.lid.position.set(crew.stirring?-6.24:-5.3,crew.stirring?1.024:1.22,crew.stirring?3.13:2.79)
     things.washing.visible=things.ground.visible&&act==='dinner'
     things.jade.visible=!s.since('escape')&&!crew.jade
-    things.jade.rotation.z=.08*Math.sin(t*1.37)
-    things.jade.rotation.y=.25*Math.sin(t*1.6)
-    things.supplies.visible=(s.since('safe')||crew.delivered)&&!s.since('drink')
-    things.cord.visible=act==='signal'||act==='loss'&&age<signalTiming.snap+.35
-    things.cord.position.y=1.96-(act==='loss'?step(age,0,signalTiming.snap)*.65+step(age,signalTiming.snap-.05,signalTiming.snap+.35)*1.49:0)
-    if(act==='loss'&&s.found.has('bind'))things.cord.visible=age<signalTiming.stretch+.45
+    const jadeMotion=s.feeding?0:1
+    things.jade.rotation.z=jadeMotion*.08*Math.sin(t*1.37)+s.jadeRecoil*.23*Math.sin(age*28)
+    things.jade.rotation.y=jadeMotion*.25*Math.sin(t*1.6)
+    things.supplies.visible=s.since('safe')||crew.delivered
+    things.cord.visible=act==='signal'&&!s.shelter.threadDropped
     things.cutlery.position.x=-3.951+(s.branch.dim?.17*step(Math.sin(t*4),-1,1):0)
     h.sky.color.lerpColors(daySky,nightSky,night)
     h.sky.intensity=lerp(p.z>10?2.43:1.88,off?.62:.85,night)+flash*1.69
@@ -187,7 +188,7 @@ export function buildWorld(scene:T.Scene,camera:T.PerspectiveCamera,footstep:(a:
       m.haze.opacity*=lightLeft
     }
     haunting(s,reduced?0:t)
-    refuge(s,reduced)
+    refuge(s,reduced,crew)
     cast(s,reduced?0:t,dt,stride)
     first=false
   }

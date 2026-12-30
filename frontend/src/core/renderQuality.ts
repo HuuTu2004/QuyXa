@@ -1,15 +1,27 @@
 const softwareRenderer = /swiftshader|llvmpipe|softpipe|lavapipe|software|microsoft basic render|\bwarp\b/i
 
+export class WebGLUnavailableError extends Error {
+  constructor(options?: ErrorOptions) {
+    super('WebGL 2 unavailable', options)
+    this.name = 'WebGLUnavailableError'
+  }
+}
+
 export function selectWebGLContext(canvas: Pick<HTMLCanvasElement, 'getContext'>) {
-  const options: WebGLContextAttributes = {alpha: false, antialias: false, powerPreference: 'high-performance'}
-  const preferred = canvas.getContext('webgl2', {...options, failIfMajorPerformanceCaveat: true})
-  const gl = preferred ?? canvas.getContext('webgl2', {...options, failIfMajorPerformanceCaveat: false})
-  if (!gl) throw new Error('WebGL 2 unavailable')
+  let gl: WebGL2RenderingContext | null
+  try {
+    gl = canvas.getContext('webgl2', {
+      alpha: false, antialias: false,
+      powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true
+    })
+  } catch (cause) {
+    throw new WebGLUnavailableError({cause})
+  }
+  if (!gl) throw new WebGLUnavailableError()
 
   const debug = gl.getExtension('WEBGL_debug_renderer_info')
   const unmasked = debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : null
-  // Treat a caveated context with hidden adapter details conservatively.
-  const software = softwareRenderer.test(unmasked || gl.getParameter(gl.RENDERER)) || (!preferred && !unmasked)
+  const software = softwareRenderer.test(unmasked || gl.getParameter(gl.RENDERER))
   return {gl, software}
 }
 

@@ -31,9 +31,10 @@ export class Rooms {
     }
   }
   snapshot(){return [...this.manual]}
+  revealG(){this.manual.delete(rooms.length-1)}
   crouch(){
     const s=this.s
-    if(s.trapped||s.branch.sending||s.carrying)return
+    if(s.trapped||s.sending||s.carrying)return
     if(this.view){this.perform('leave');return}
     this.crouched=!this.crouched
   }
@@ -50,7 +51,7 @@ export class Rooms {
     if(act==='shutter')this.manual.clear()
     if(act==='window'||act==='switch')this.manual.delete(frontDoor)
     if(act==='wind'||act==='visit'||act==='ascent')this.manual.delete(0)
-    if(act==='missing'||act==='second')this.manual.delete(rooms.length-1)
+    if(act==='missing'||act==='second')this.revealG()
   }
   open(i:number):boolean{
     const s=this.s
@@ -148,11 +149,11 @@ export class Rooms {
   }
   get actions():RoomAction[]{
     const s=this.s
-    if(s.trapped||s.branch.sending||s.branch.flame||s.branch.intruder||s.since('escape'))return []
+    if(s.trapped||s.sending||s.branch.flame||s.branch.intruder||s.since('escape'))return []
     if(this.view){
       const {kind,index}=this.view
       const list:RoomAction[]=[{id:'leave',index,verb:kind==='gap'?'Rời khe cửa':kind==='bed'?'Ngồi dậy':'Bò ra'}]
-      if(kind==='bed'&&!s.listening)list.push({id:'sleep',index,verb:'Nhắm mắt'})
+      if(kind==='bed'&&!s.closed)list.push({id:'sleep',index,verb:'Nhắm mắt'})
       return list
     }
     if(s.p.level===1&&s.p.x>3.55&&!s.carrying&&!s.branch.unlocked&&s.act!=='wind'){
@@ -168,7 +169,7 @@ export class Rooms {
     if(i===frontDoor&&(s.act==='welcome'||s.night||s.leaving))return []
     const list:RoomAction[]=[]
     const locked=i===rooms.length-1&&s.act==='shutter'
-    if(!locked)list.push({id:'toggleDoor',index:i,verb:(this.open(i)?'Đóng':'Mở')+' cửa '+doors[i].label})
+    if(!locked)list.push({id:'toggleDoor',index:i,verb:i===0&&s.doorHeld?'Kéo lá cửa đang bị giữ':(this.open(i)?'Đóng':'Mở')+' cửa '+doors[i].label})
     if(i!==frontDoor&&!this.open(i)&&!s.carrying&&!s.branch.hunt){
       list.push({id:'peek',index:i,verb:'Nhìn qua khe dưới cửa'})
       if(this.crouched||s.act==='visit')list.reverse()
@@ -219,13 +220,11 @@ export class Rooms {
         s.noiseAt('latch',x,z,'Cửa vẫn chưa khép hết.')
         return
       }
-      if(i===0&&s.act==='visit')return s.use(s.targets().find(t=>t.id==='door'))
       this.peek(i)
       return
     }
     if(i===0&&s.closed){
-      if(s.act==='listen')s.use(s.targets().find(t=>t.id==='door'))
-      else s.openVigil()
+      s.openVigil()
       return
     }
     // From inside, the free corner sweeps back past the player before

@@ -15,6 +15,20 @@ function cloth(url:string){
 const textile=cloth(coatURL),travel=cloth(kitURL)
 export type Joint = T.Bone & {number:number;bindPoint:T.Vector3}
 
+function twoJointMaterial(material:T.MeshPhongMaterial){
+  // Puppet vertices only use x and y weights, including blended joints.
+  // Avoid fetching bone matrices for the two weights that are always zero.
+  material.onBeforeCompile=shader=>{
+    for(const chunk of ['skinbase_vertex','skinnormal_vertex','skinning_vertex'] as const){
+      const source=T.ShaderChunk[chunk].split('\n').filter(line=>!/boneMat[ZW]/.test(line)).join('\n')
+      shader.vertexShader=shader.vertexShader.replace('#include <'+chunk+'>',source)
+    }
+  }
+  material.customProgramCacheKey=()=>'two-joint-rig'
+  return material
+}
+let softwareFabrics:T.MeshPhongMaterial[]|undefined
+
 // Construct a single skinned mesh for the body and all its clothing. Each
 // section has its own joint. Bind positions use the same upright rest pose.
 export function puppet(simple:boolean) {
@@ -31,7 +45,7 @@ export function puppet(simple:boolean) {
     return b
   }
   const root=bone(null)
-  function patch(joint:Joint,tint:number,columns:number,rows:number,at:(angle:number,t:number,row:number,column:number)=>number[],x=0,y=0,z=0,rx=0,ry=0,rz=0,blendWith?:Joint,travelFabric=false) {
+  function patch(joint:Joint,tint:number,columns:number,rows:number,at:(angle:number,t:number,row:number,column:number)=>number[],x=0,y=0,z=0,rx=0,ry=0,rz=0,blendWith?:Joint,travelFabric=false,closedEnds=false) {
     if(simple)columns=Math.min(columns,columns>=16?12:7)
     const base=vertices.length/3,shade=new T.Color(tint)
     matrix.makeRotationFromEuler(new T.Euler(rx,ry,rz)).setPosition(x,y,z)
@@ -47,7 +61,8 @@ export function puppet(simple:boolean) {
       if(i&&j){
         const k=base+j*(columns+1)+i
         const surface=travelFabric?gear:u?tailoring:indices
-        surface.push(k-columns-2,k-columns-1,k,k,k-1,k-columns-2)
+        if(!closedEnds||j>1)surface.push(k-columns-2,k-columns-1,k)
+        if(!closedEnds||j<rows)surface.push(k,k-1,k-columns-2)
       }
     }
   }
@@ -55,7 +70,7 @@ export function puppet(simple:boolean) {
     patch(joint,tint,n,simple?3:6,(a:number,t:number)=>{
       const r=sin(t*PI)
       return [w*r*sin(a),-h*cos(t*PI),d*r*cos(a)]
-    },x,y,z,rx,ry,rz)
+    },x,y,z,rx,ry,rz,undefined,false,simple)
   }
   // Profile rows run from low to high: y, x radius, z radius, z offset, shade.
   function loft(joint:Joint,tint:number,profile:number[][],n=12,x=0,y=0,z=0,rx=0) {
@@ -68,7 +83,7 @@ export function puppet(simple:boolean) {
     patch(joint,tint,4,3,(a:number,_t:number,j:number)=>{
       const radius=j===0||j===3?0:1
       return [Math.sign(sin(a+PI/4))*w*radius/2,(j<2?-.5:.5)*h,Math.sign(cos(a+PI/4))*d*radius/2]
-    },x,y,z,rx,ry,rz)
+    },x,y,z,rx,ry,rz,undefined,false,simple)
   }
   function finish() {
     const geo=new T.BufferGeometry()
@@ -82,9 +97,11 @@ export function puppet(simple:boolean) {
     geo.setAttribute('skinIndex',new T.Uint16BufferAttribute(joints,4))
     geo.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4))
     geo.computeVertexNormals()
-    const model=new T.SkinnedMesh(geo,[new T.MeshPhongMaterial({
+    const skin=new T.MeshPhongMaterial({
       vertexColors:true,specular:0x101212,shininess:16,emissive:0x0a1011
-    }),textile,travel])
+    })
+    const fabrics=simple?(softwareFabrics??=[twoJointMaterial(textile.clone()),twoJointMaterial(travel.clone())]):[textile,travel]
+    const model=new T.SkinnedMesh(geo,[simple?twoJointMaterial(skin):skin,...fabrics])
     model.add(root)
     model.bind(new T.Skeleton(bones))
     model.boundingSphere=new T.Sphere(new T.Vector3(0,.9,0),1.14)

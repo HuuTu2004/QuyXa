@@ -8,6 +8,8 @@ const pi=Math.PI
 export function house(scene:T.Scene,m:Palette,simple:boolean){
   const {put,group,box,rod,ball,panel,floor,mesh,pipe}=kit(scene,simple)
   const shell=group(0,0,0),middle=group(0,rise,0),upper=group(0,rise*2,0)
+  const suiteWindows=new T.Group()
+  const windowSections:T.Group[]=[]
   const facade=simple?group(0,0,0):shell
   const door=lit(0xbfae96,paintedWood()),r=rand(189)
   const lamps:T.Vector3[]=[]
@@ -174,7 +176,11 @@ export function house(scene:T.Scene,m:Palette,simple:boolean){
   wall(middle,4.59,-2,6)
   for(const z of rooms.slice(1))wall(middle,4.59,z+2,6)
   windowAt(middle,-7.46,-6.11,pi/2,true)
-  for(const z of rooms)windowAt(middle,7.46,z,-pi/2,false)
+  for(const z of rooms){
+    const parent=simple?group(0,0,0,suiteWindows):middle
+    if(simple)windowSections.push(parent)
+    windowAt(parent,7.46,z,-pi/2,false)
+  }
   windowAt(middle,0,-29.81,0,false)
   const leaves=[-1,1].map(s=>{
     const g=group(s*.98,rise,-29.47)
@@ -284,5 +290,32 @@ export function house(scene:T.Scene,m:Palette,simple:boolean){
   const fog=scene.fog=new T.FogExp2(bg,.034)
   for(const p of [shell,middle,upper])batch(p)
   if(facade!==shell)batch(facade)
-  return {shell,facade,middle,upper,entry,elderDoor,doors,leaves,gate,knob,pilot,drip,leak,sky,sun,bg,fog,lamps,lamp,fill}
+
+  // The suite walls block the other windows once the player enters a room.
+  // Keep one draw per material and select that room's part of the index buffer.
+  const windowRanges=new Map<T.Material,{start:number;count:number}[]>()
+  const totals=new Map<T.Material,number>()
+  for(const [index,section] of windowSections.entries())section.traverse(object=>{
+    if(!(object instanceof T.Mesh)||Array.isArray(object.material))return
+    const {material,geometry}=object
+    const ranges=windowRanges.get(material)??[]
+    const start=totals.get(material)??0
+    const count=geometry.index!.count
+    const range=ranges[index]??={start,count:0}
+    range.count+=count
+    windowRanges.set(material,ranges)
+    totals.set(material,start+count)
+  })
+  const windowMeshes=batch(suiteWindows).children as T.Mesh<T.BufferGeometry,T.Material>[]
+  middle.add(suiteWindows)
+  let displayedSuite=-1
+  function showSuiteWindow(index:number){
+    if(displayedSuite===index)return
+    displayedSuite=index
+    for(const mesh of windowMeshes){
+      const range=windowRanges.get(mesh.material)?.[index]
+      mesh.geometry.setDrawRange(range?.start??0,index<0?Infinity:range?.count??0)
+    }
+  }
+  return {shell,facade,middle,upper,entry,elderDoor,doors,leaves,gate,knob,pilot,drip,leak,sky,sun,bg,fog,lamps,lamp,fill,showSuiteWindow}
 }

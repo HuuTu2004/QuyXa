@@ -3,7 +3,8 @@ import {flat,lit,kit,rand,batch,rainfall,step} from '../graphics/craft.ts'
 import {lettering,type Palette} from './materials.ts'
 import {studyX,pathLights,planters} from './layout.ts'
 import {landscape,greenery} from './foliage.ts'
-import {coachStop,transfer} from './finale.ts'
+import {coachStop} from './finale.ts'
+import {gateLine,gateTiming,type Gate} from './gate.ts'
 const pi=Math.PI
 export function garden(scene:T.Scene,m:Palette,camera:T.PerspectiveCamera,simple:boolean){
   const {box,mesh,panel,group,rod,floor,ball,pipe}=kit(scene,simple)
@@ -164,6 +165,40 @@ export function garden(scene:T.Scene,m:Palette,camera:T.PerspectiveCamera,simple
     yard.add(batch(group))
     return {group,bounds:new T.Box3().setFromObject(group)}
   })
+  const ward=group(0,0,gateLine,yard)
+  const bronze=lit(0xb28a4d,null,{emissive:0x4c2a13,shininess:43,specular:0xf4c383})
+  box(slate,0,.019,0,2.84,.026,.253,0,ward)
+  for(const z of [-.051,.051])box(bronze,0,.036,z,2.72,.012,.025,0,ward)
+  for(const x of [-1.22,-.61,0,.61,1.22]){
+    const knot=box(bronze,x,.036,0,.131,.012,.131,0,ward)
+    knot.rotation.y=pi/4
+  }
+  const wardGlow=flat(0xff9361,m.glow,{transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending})
+  floor(wardGlow,0,.046,0,3.1,.72,ward)
+
+  const handprint=group(1.835,1.15,22.282,yard)
+  const soot=flat(0x3d211b)
+  ball(soot,0,0,0,.104,.127,.005,handprint).rotation.z=-.23
+  for(const [x,y,length,slant] of [[-.105,.041,.098,-.21],[-.07,.132,.151,-.04],[-.012,.154,.179,.009],[.046,.144,.153,.035],[.095,.104,.102,.041]]){
+    rod(soot,[x,y,0],[x+slant,y+length,0],.021,.009,handprint)
+  }
+  handprint.rotation.z=-.39
+  batch(handprint)
+
+  const lantern=group(-1.63,.98,22.39,yard)
+  const oil=flat(0xffcc88,null,{toneMapped:false})
+  const lanternPool=flat(0xffb65d,m.glow,{transparent:true,opacity:.58,depthWrite:false,blending:T.AdditiveBlending})
+  floor(lanternPool,0,-.941,0,2.18,2.4,lantern)
+  box(slate,0,-.19,0,.42,.072,.261,0,lantern)
+  rod(bronze,[0,-.15,0],[0,-.093,0],.094,.074,lantern)
+  ball(oil,0,-.015,0,.05,.11,.05,lantern)
+  for(const x of [-.06,.06])rod(m.iron,[x,-.12,0],[x,.105,0],.011,.011,lantern)
+  rod(bronze,[0,.08,0],[0,.137,0],.085,.024,lantern)
+  pipe(m.iron,[[-.053,.093,0],[-.043,.179,0],[.038,.181,0],[.058,.094,0]],.012,lantern,12)
+  panel(lanternPool,0,.01,.05,.62,.72,lantern)
+  const lampLight=new T.PointLight(0xffb766,1.86,4.15)
+  lampLight.position.set(.02,.075,.07)
+  lantern.add(lampLight)
   const facade=group(0,0,10,yard)
   villa(facade,true)
   batch(facade)
@@ -256,27 +291,57 @@ export function garden(scene:T.Scene,m:Palette,camera:T.PerspectiveCamera,simple
     for(const z of [0,span*2])box(cream,0,2.077,z,.087,1.29,.065,0,hinge)
     return batch(hinge)
   })
-  function showCoach(visible:boolean,age?:number){
-    let x=coachStop.x,z=coachStop.z+1.74,yaw=0
-    let open=1
-    if(age!==undefined&&age<transfer.arrive){
-      const exit=step(age,transfer.depart,transfer.gone)
-      x-=13*exit
-      z+=6.5*exit
-      yaw=1.56*step(exit,0,.73)
-      open=1-step(age,.12,.62)
-      visible&&=age<transfer.gone
-    }else if(age!==undefined){
-      const enter=step(age,transfer.arrive,transfer.stop)
-      x+=15*(1-enter)
-      z+=5.4*(1-enter)
-      yaw=1.53*(1-enter)
-      open=step(age,4.37,transfer.stop)
+  const real=coach.clone()
+  scene.add(real)
+  const realLeaves=leaves.map(leaf=>real.children[coach.children.indexOf(leaf)])
+  const roadLights=group(0,0,11.79,yard)
+  const stillBeam=flat(0xffbd73,m.glow,{transparent:true,opacity:.82,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide})
+  for(const side of [-1,1]){
+    ball(beam,side*.93,.82,0,.106,.104,.041,roadLights)
+    panel(stillBeam,side*.93,.82,.031,1.95,1.72,roadLights)
+    floor(stillBeam,side*.93,.031,2.4,.72,4.72,roadLights)
+  }
+  const wet=group(0,0,0,real)
+  const runoff=flat(0xc5e7de,m.glow,{transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide})
+  const wash=flat(0xffca8c,m.glow,{transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide})
+  floor(wash,0,.031,-3.41,3.8,6.4,wet)
+  const sprays=[-1,1].map(side=>{
+    const edge=group(side*1.42,.055,-.41,wet)
+    for(let i=0;i<4;i++){
+      const fan=panel(runoff,side*(i*.095+.14),.225-i*.044,-.06+i*.063,.32+i*.14,.34-i*.037,edge)
+      fan.rotation.set(-.42,side*.71,side*(.49+.1*i))
     }
-    coach.visible=visible
-    coach.position.set(x,0,z)
-    coach.rotation.y=yaw
-    for(const [i,leaf] of leaves.entries())leaf.rotation.y=(i===0?-1:1)*open*1.38
+    floor(runoff,side*.48,0,-.22,1.79,.82,edge)
+    return batch(edge)
+  })
+
+  function showCoach(visible:boolean,gate?:Gate,lampPlanned=gate?.lamp??false){
+    const age=gate?.age??0
+    const leaving=step(gate?.lureExit??0,0,1),arriving=step(gate?.realApproach??0,0,1)
+    coach.visible=visible&&!lampPlanned&&leaving<1
+    coach.position.set(coachStop.x-13.4*leaving,0,coachStop.z+1.74+4.68*leaving)
+    coach.rotation.y=1.18*step(leaving,0,.77)
+    const closes=gate?step(age,gate.lureLeavesAt,gate.lureLeavesAt+.39):0
+    for(const [i,leaf] of leaves.entries())leaf.rotation.y=(i===0?-1:1)*(1-closes)*1.38
+    real.visible=visible&&!!gate&&age>=gate.approachAt
+    real.position.set(coachStop.x+17*(1-arriving),0,coachStop.z+1.74+5.6*(1-arriving))
+    real.rotation.y=1.53*(1-arriving)
+    const opens=gate?step(age,gate.stopAt-.47,gate.stopAt):0
+    for(const [i,leaf] of realLeaves.entries())leaf.rotation.y=(i===0?-1:1)*opens*1.38
+    const brake=gate?step(age,gate.stopAt-1.7,gate.stopAt-.39)*(1-step(age,gate.stopAt,gate.stopAt+.73)):0
+    wet.visible=real.visible&&brake>.005
+    wash.opacity=brake*.71
+    runoff.opacity=brake*.76
+    for(const [i,spray] of sprays.entries()){
+      spray.scale.x=.73+.7*brake
+      spray.rotation.z=(i===0?-1:1)*brake*.18
+    }
+    const signal=gate?.lampLit?step(age,gateTiming.lamp,gateTiming.lamp+.33):0
+    lantern.visible=visible&&signal>0
+    lampLight.intensity=signal*3.6
+    roadLights.visible=visible&&!!gate?.distantLure
+    handprint.visible=visible&&age>=.63
+    wardGlow.opacity=visible&&gate ? .61*(1-step(age,.38,1.64)) : .05
   }
   const drizzle=group(0,0,18)
   const rain=rainfall(drizzle,1850,21,12,15,.38)

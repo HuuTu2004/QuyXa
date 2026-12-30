@@ -1,14 +1,16 @@
 import * as T from 'three'
 import {clamp,flat,kit,lerp,lit,rainfall,step} from '../graphics/craft.ts'
-import {disposeTree} from '../core/screen.ts'
+import {sit} from '../graphics/cast.ts'
+import {disposeTree,type SceneRenderer} from '../core/screen.ts'
 import {bearing} from '../audio/spatial.ts'
 import {cabin} from '../intro/bus/cabin.ts'
 import {cockpit} from '../intro/bus/cockpit.ts'
 import {glow} from '../intro/bus/geometry.ts'
 import {highway} from '../intro/bus/road.ts'
 import {busMaterials} from '../intro/bus/materials.ts'
-import {coachEntrance,jadeInHand,rearviewTrace,tiedThread,tornTicket} from './ride-props.ts'
+import {coachEntrance,jadeInHand,rearSeatTrace,rearviewTrace,tiedThread,tornTicket} from './ride-props.ts'
 import {coachSound,endingTime,falseRide,trueRide} from './finale.ts'
+import {gateTiming} from './gate.ts'
 import type {Story} from './story.ts'
 
 const {PI, sin, cos, atan2}=Math
@@ -27,10 +29,12 @@ export function ride(facade:T.Group,gardenGate:T.Group,shade:T.Group,jewel:T.Gro
   const materials=busMaterials()
   const passengers=cabin(scene,materials,simple,true)
   const originalSeats=passengers.map(passenger=>passenger.model.position.clone())
-  const {charm,wheel,windshield}=cockpit(scene,materials)
+  const mirrorScale=1.62
+  const {charm,wheel,windshield}=cockpit(scene,materials,mirrorScale)
   const travel=highway(scene,materials)
   const door=coachEntrance(scene,materials)
-  const mirror=rearviewTrace(scene)
+  const mirror=rearviewTrace(scene,mirrorScale)
+  const cushion=rearSeatTrace(scene)
   const stone=jadeInHand(camera,jewel,materials)
   const ticket=tornTicket(scene,passengers[1])
   const thread=tiedThread(scene,passengers[0],passengers[1])
@@ -43,6 +47,13 @@ export function ride(facade:T.Group,gardenGate:T.Group,shade:T.Group,jewel:T.Gro
   const ground=kit(grounds,true)
   ground.floor(lit(0x152529),0,-.762,-13.1,30,22)
   ground.box(lit(0x141718),0,.81,-20.02,2.37,2.95,.18)
+  const puddle=new T.Group()
+  grounds.add(puddle)
+  const stillWater=flat(0x628581,materials.glow,{transparent:true,opacity:.63,depthWrite:false})
+  const wetRoad=flat(0xf5ce96,materials.glow,{transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending})
+  ground.floor(stillWater,3.64,-.754,.96,3.74,5.12,puddle)
+  ground.floor(stillWater,3.1,-.751,1.49,2.84,2.45,puddle)
+  const wash=ground.floor(wetRoad,3.241,-.746,0,3.05,3.9,puddle)
   for(const s of [-1,1]){
     ground.rod(lit(0x312c22),[s*1.61,-.72,-12.3],[s*1.61,.56,-12.3],.051,.034)
     ground.ball(flat(0xe6a562),s*1.61,.585,-12.3,.12,.15,.12)
@@ -78,7 +89,9 @@ export function ride(facade:T.Group,gardenGate:T.Group,shade:T.Group,jewel:T.Gro
   const sweep=new T.PointLight(0xffbd75,0,11)
   const rear=new T.PointLight(0xe5c18c,0,4.8)
   const reflection=glow(scene,materials.glow,[.98,1.41,-2.04],0xff2712,.71,0)
-  const beam=[0,1].map(i=>glow(scene,materials.glow,[4.1,.95,8+i*.6],0xffc377,.98,0))
+  const windowLight=kit(scene,true).panel(flat(0xffcf8c,materials.glow,{transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending}),1.03,1.38,-2.08,.52,1.02)
+  const beam=[0,1].map(i=>glow(scene,materials.glow,[4.1,.95,8+i*.6],0xffc377,.92,0))
+  const glint=glow(passengers[3].neck,materials.glow,[.102,-.041,-.024],0xffd67a,.104,0)
   scene.add(room,light,ceiling,rear,sweep)
 
   let yaw=0,pitch=-.11,looking=true,sawVoice=false,aisle=false
@@ -89,8 +102,23 @@ export function ride(facade:T.Group,gardenGate:T.Group,shade:T.Group,jewel:T.Gro
   const approaching={x:4.1,y:.95,z:11}
   const pale=new T.Color(0xb4d4d0),red=new T.Color(0xd46a4c)
   const ghost=headPosition(ghostSeat)
+  const actorMotion=new T.Vector3()
 
   function headPosition(seat:T.Vector3){return {x:seat.x,y:1.24,z:seat.z}}
+  function walkToSeat(passenger:typeof passengers[number],seat:T.Vector3,progress:number,reduced:boolean){
+    const {model,hip,legs}=passenger
+    const across=step(progress,0,.29),along=step(progress,.18,.81),sitDown=step(progress,.77,1)
+    actorMotion.set(lerp(1.57,.02,across),0,lerp(-1.51,seat.z,along)).lerp(seat,sitDown)
+    model.position.copy(actorMotion)
+    model.rotation.y=-.9*(1-across)+Math.PI*along*(1-sitDown)
+    hip.position.y=lerp(.92,.53,sitDown)/model.scale.y
+    for(const {s,thigh,shin,foot} of legs){
+      const stride=reduced?0:.43*sin(progress*31)*s*(1-sitDown)
+      thigh.rotation.x=lerp(stride,thigh.rotation.x,sitDown)
+      shin.rotation.x=lerp(-Math.max(0,stride),shin.rotation.x,sitDown)
+      foot.rotation.x*=sitDown
+    }
+  }
   function listener(){
     const {x,y,z}=camera.position
     return {x,y,z,yaw:camera.rotation.y}
@@ -121,14 +149,15 @@ export function ride(facade:T.Group,gardenGate:T.Group,shade:T.Group,jewel:T.Gro
       return panAt(headPosition(passengers[id].model.position))*.8
     },
     update(s:Story,aspect:number,reduced:boolean,dt:number){
-      const {age}=s,normal=s.ending==='normal',hidden=s.ending==='hidden'
-      const falseCoach=!s.won,committed=s.ending==='false'
+      const {gate}=s,normal=s.ending==='normal',hidden=s.ending==='hidden',committed=s.ending==='false'
+      const pending=s.ending===undefined&&gate?.boarded==='real'
+      const falseCoach=!normal&&!hidden&&!pending
+      const age=s.ending===undefined?gate?.boardAge??s.age:s.age
       const t=reduced?0:age
       const rollsAt=falseCoach?falseRide.departure:trueRide.departure
-      const drivingAge=Math.max(0,(falseCoach?Math.min(age,falseRide.stop):age)-rollsAt)
+      const drivingAge=pending?0:Math.max(0,(falseCoach?Math.min(age,falseRide.stop):age)-rollsAt)
       const movement=step(drivingAge,0,1.45)
       const collapse=committed?step(age,falseRide.death,falseRide.death+1.13):0
-      const approach=falseCoach?step(age,falseRide.engine,falseRide.departure):0
       const alive=1-collapse
       if(camera.aspect!==aspect){
         camera.aspect=aspect
@@ -136,9 +165,9 @@ export function ride(facade:T.Group,gardenGate:T.Group,shade:T.Group,jewel:T.Gro
         camera.updateProjectionMatrix()
       }
 
-      let height=1.47,z=falseCoach?1.97:hidden?3.14:3.52
+      let height=1.47,z=falseCoach?1.97:3.34
       let roll=.006*sin(t*6)*movement
-      looking=falseCoach?age<falseRide.death:age<endingTime[hidden?'hidden':'normal']
+      looking=pending||(falseCoach?age<falseRide.death:age<endingTime[hidden?'hidden':'normal'])
       option=undefined
       if(falseCoach){
         if(committed&&age>=falseRide.aisle){
@@ -174,47 +203,83 @@ export function ride(facade:T.Group,gardenGate:T.Group,shade:T.Group,jewel:T.Gro
       camera.updateMatrixWorld()
 
       const fadeLight=committed?step(age,falseRide.aisle,falseRide.stare+.61):0
-      const headlight=approach*(1-step(age,falseRide.departure-.24,falseRide.departure+.95))
-      approaching.z=lerp(11,-1.5,approach)
-      sweep.position.set(3.11,1.04,approaching.z)
+      const approach=step(age,falseRide.engine,falseRide.nearHorn)
+      const stays=1-step(age,falseRide.latch+.31,falseRide.departure+.13)
+      const headlight=falseCoach?step(age,falseRide.engine+.18,falseRide.nearHorn-.26)*stays:0
+      approaching.x=lerp(4.32,2.57,approach)
+      approaching.z=lerp(6.8,-5.91,approach)
+      sweep.position.set(approaching.x,1.04,approaching.z)
       sweep.intensity=headlight*6.75
       for(const [i,lamp] of beam.entries()){
-        lamp.position.set(approaching.x+i*.13,approaching.y,approaching.z+i*.59)
-        lamp.material.opacity=headlight*headlight*.76
+        lamp.position.set(approaching.x+i*.6,approaching.y,approaching.z+i*.51)
+        lamp.material.opacity=headlight*headlight*.84
         lamp.visible=headlight>.035
       }
+      wash.position.z=approaching.z
+      wetRoad.opacity=headlight*.59
+      const glare=step(age,falseRide.farHorn-.25,falseRide.nearHorn-.52)
+      windowLight.position.x=lerp(1.02,-.23,glare)
+      windowLight.material.opacity=headlight*(.29+.61*glare)*(1-step(age,falseRide.nearHorn-.02,falseRide.voice+.08))
+      windowLight.visible=windowLight.material.opacity>.001
       light.position.set(-.22,1.82,z)
       light.color.copy(pale).lerp(red,.15+.42*fadeLight)
-      light.intensity=(normal||hidden?4.45:3.65+2.1*fadeLight)*alive
+      light.intensity=(falseCoach?3.65+2.1*fadeLight:4.45)*alive
       const blink=committed&&!reduced?step(age,14.34,14.87)*(1-step(age,15.08,15.6)):0
       ceiling.intensity=(2.45-.64*fadeLight-1.46*blink)*alive
       room.intensity=(1.13-.37*fadeLight)*alive
+      const seatPress=falseCoach?step(age,falseRide.voice,falseRide.mirror):0
       if(falseCoach){
         rear.position.set(-.64,1.91,3.08)
-        rear.intensity=step(age,falseRide.voice+.21,falseRide.reveal+.25)*(1-.7*fadeLight)*2.6*alive
+        rear.intensity=seatPress*(1-.7*fadeLight)*3.2*alive
       }else if(normal){
         rear.position.set(.64,1.59,1.71)
         rear.intensity=2.1*step(age,3.96,4.63)*(1-.7*step(age,trueRide.window-.18,trueRide.window+1.56))
       }else{
         const dipped=step(age,trueRide.knock-.06,trueRide.knock+.42)
         rear.position.set(.29,1.47-.57*dipped,2.45)
-        rear.intensity=(2.2-.91*dipped)*step(age,trueRide.thread-.64,trueRide.thread+.4)
+        rear.intensity=hidden?(2.2-.91*dipped)*step(age,trueRide.thread-.64,trueRide.thread+.4):0
       }
-      const trace=step(age,falseRide.voice+.23,falseRide.voice+.76)*(1-step(age,falseRide.aisle-.48,falseRide.aisle))
-      mirror(falseCoach?.91*trace:0)
+      const trace=seatPress*(1-step(age,falseRide.aisle-.48,falseRide.aisle))
+      mirror(.96*trace)
+      cushion(falseCoach,seatPress)
+      glint.visible=falseCoach&&seatPress>0
+      glint.material.opacity=seatPress*(.72-.41*fadeLight)*alive
 
+      const gateAge=gate?.age??0
+      const leftBehind=normal&&!!gate?.rescued&&!gate.seated&&age<2.3
       for(const [i,passenger] of passengers.entries()){
         const {model,hip,chest,neck}=passenger
-        model.visible=i===1||s.rescued&&i===0||committed||falseCoach&&i===3&&age>=falseRide.voice+.24
+        const comingToStep=i===0&&(leftBehind||pending&&!!gate?.rescued&&gateAge>=2.53)
+        model.visible=i===1||i===0&&hidden||comingToStep||committed||i===3&&seatPress>.03
         model.position.copy(originalSeats[i])
-        hip.position.y=.53/model.scale.y
+        model.rotation.y=0
         if(!model.visible)continue
+        sit(passenger,.53)
         // The same rear seat is visible while turning around and in the final aisle shot.
-        if(i===3)model.position.copy(ghostSeat)
-        if(i===1&&(normal||hidden))model.position.copy(rightSeat)
-        if(i===0&&hidden)model.position.copy(leftSeat)
+        if(i===3){
+          model.position.copy(ghostSeat)
+          hip.position.y-=.064*seatPress/model.scale.y
+        }
+        if(i===1&&!falseCoach)model.position.copy(rightSeat)
+        if(i===0&&(hidden||comingToStep))model.position.copy(leftSeat)
         if(i===2&&committed)model.position.copy(leftSeat)
         if(i===4&&committed)model.position.copy(rightSeat)
+        if(i===1&&!s.ending&&age<gateTiming.boarding){
+          walkToSeat(passenger,falseCoach?originalSeats[i]:rightSeat,age/gateTiming.boarding,reduced)
+        }
+        if(comingToStep){
+          const entering=gate?.companionProgress??0
+          if(entering===0){
+            const toDoor=step(gateAge,2.53,gateTiming.companion)
+            model.position.set(lerp(3.4,1.78,toDoor),-.65,lerp(-6.18,-1.51,toDoor)-drivingAge*4.2)
+            model.rotation.y=Math.PI*.45
+            hip.position.y=.92/model.scale.y
+            for(const {thigh,shin} of passenger.legs){
+              thigh.rotation.x=0
+              shin.rotation.x=0
+            }
+          }else if(entering<1)walkToSeat(passenger,leftSeat,entering,reduced)
+        }
         const turn=atan2(model.position.x-camera.position.x,model.position.z-camera.position.z)
         const stareOrder=[.59,.25,.36,0,.47,.73]
         const stare=committed?step(age,falseRide.stare+stareOrder[i],falseRide.stare+.97+stareOrder[i]):0
@@ -222,16 +287,19 @@ export function ride(facade:T.Group,gardenGate:T.Group,shade:T.Group,jewel:T.Gro
         const listens=hidden?step(age,trueRide.knock-.05,trueRide.knock+.47):0
         const lean=normal&&i===1?step(age,5.68,6.55)*(1-step(age,7.49,8.48)):0
         const emptySeats=normal&&i===1?.69*step(age,1.15,3.26)*(1-step(age,3.73,4.7)):0
-        chest.rotation.set(-.098+.13*relief-.31*lean+.018*cos(t*2.4+i),turn*stare*.37,0)
-        neck.rotation.set(-.113-.28*listens+.16*stare,turn*stare*.63-1.15*emptySeats,i===3?-.19*step(age,8.3,11.42):.13*stare)
+        chest.rotation.set(-.098+.13*relief-.31*lean+.018*cos(t*2.4+i),turn*stare*.37,i===3?.042*seatPress:0)
+        neck.rotation.set(-.113-.28*listens+.16*stare,turn*stare*.63-1.15*emptySeats,i===3?-.19*seatPress:.13*stare)
         if(hidden)neck.rotation.x-=.39*step(age,3.77,5.35)*(1-step(age,8.12,9.42))
       }
       ticket(age,normal)
-      thread(age,hidden,grip)
-      door(1-step(age,.08,.76),Number(s.canStepOff),committed)
-      const parked=1-step(age,falseRide.departure,falseRide.departure+2.35)
+      thread(age,hidden,grip,s.shelter.rescue==='stairs')
+      const ingress=pending?.62+.38*step(age,.06,gateTiming.boarding):1-step(age,.08,falseRide.exit)
+      const open=normal||hidden?1-step(age,.08,trueRide.departure):ingress
+      door(open,Number(s.canStepOff),committed?1:gate?.latchProgress??0)
+      const parked=1-step(drivingAge,0,2.35)
       const comingBack=committed?step(age,falseRide.house-.74,falseRide.stop):0
-      grounds.visible=falseCoach&&(parked>.02||comingBack>.01)
+      grounds.visible=parked>.02||comingBack>.01
+      puddle.visible=falseCoach&&comingBack===0
       grounds.position.set(comingBack>0?lerp(4,0,comingBack):-13*(1-parked),0,
         comingBack>0?lerp(-15,3.6,comingBack):-12.7*(1-parked))
       windshield.opacity=lerp(.58,.37,comingBack)
@@ -242,7 +310,7 @@ export function ride(facade:T.Group,gardenGate:T.Group,shade:T.Group,jewel:T.Gro
       const heat=suspense*(reduced?.92:.91+.09*sin(t*7.2))
       const pulse=normal?step(age,trueRide.pulse-.38,trueRide.pulse)*(1-step(age,trueRide.pulse,trueRide.pulse+.55)):0
       const ready=step(age,trueRide.pulse-1.15,trueRide.pulse-.35)*(1-step(age,13,14.35))
-      stone(falseCoach?(.42+.56*step(heat,0,.7))*alive:normal?.92*ready:0,heat,t,reduced?0:pulse)
+      stone(falseCoach?(.42+.43*step(heat,0,.7))*alive:normal?.92*ready:0,heat*.8,t,reduced?0:pulse)
       reflection.material.opacity=heat*.27
       wheel.rotation.z=.23*sin(t*1.77)*movement
       charm.rotation.z=.096*sin(t*3.1)*movement
@@ -252,7 +320,7 @@ export function ride(facade:T.Group,gardenGate:T.Group,shade:T.Group,jewel:T.Gro
         windowRain(dt)
       }
     },
-    draw(s:Story,renderer:T.WebGLRenderer,reduced:boolean){
+    draw(s:Story,renderer:SceneRenderer,reduced:boolean){
       const talking=s.voice?.speaker??''
       for(const [i,{model,face}] of passengers.entries()){
         if(!model.visible)continue

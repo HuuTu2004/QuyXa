@@ -5,6 +5,7 @@ import {deathFrame,deathSounds} from '../core/death.ts'
 import {dubbing} from '../audio/dubbing.ts'
 import {panePan} from '../audio/spatial.ts'
 import {createPlanView} from '../core/planView.ts'
+import {clipSoftwarePointLighting} from '../graphics/softwareLighting.ts'
 import {createViewport,disposeTree} from '../core/screen.ts'
 import {createLetter} from './letter.ts'
 import {createBoarding} from './boarding.ts'
@@ -17,7 +18,7 @@ import {createOpeningAudio} from './soundscape.ts'
 import type {Controls} from '../core/controls.ts'
 import {clamp,step,lerp} from '../graphics/craft.ts'
 import {hornAt} from './lettering.ts'
-import {brakeAt,breaksAt,cues,curtainUp,dodgeOpen,endRide,enterHallAt,impacts,letterLine,letterLineAt,standSeconds,swerveAt,swipeAt} from './direction.ts'
+import {brakeAt,breaksAt,busDialogue,cues,curtainUp,dodgeOpen,endRide,enterHallAt,impacts,letterLine,letterLineAt,standSeconds,swerveAt,swipeAt} from './direction.ts'
 import {captureAt,escapeSeconds,retryAt,roomTime,runAt,turnAway,windowHits} from './windowTiming.ts'
 
 const {sin,cos,hypot,PI,exp,atan2,min,max}=Math
@@ -30,7 +31,7 @@ type Location=[(name:string,camera:T.PerspectiveCamera,software:boolean)=>Stage,
 const places:Record<Place,Location>={
   letter:[createLetter,'wake'],
   street:[createBoarding,'street'],
-  bus:[(_name,_camera,software)=>createBus(software),'aisle'],
+  bus:[(_name,camera,software)=>createBus(camera,software),'aisle'],
   villa:[createVilla,'villa']
 }
 const walks:Partial<Record<Phase,[number,number,string,string]>>={
@@ -42,9 +43,12 @@ const walks:Partial<Record<Phase,[number,number,string,string]>>={
 }
 
 export function createScene({screen,name,audio,settings,go}: SceneContext): GameScene {
-  const sound=createOpeningAudio(audio),dub=dubbing(audio,'introVi')
+  const sound=createOpeningAudio(audio),dub=dubbing(audio,'introVi',true)
   const biteSound=attackAudio(audio)
   const letterLineEnd=letterLineAt+max(3,dub.duration(letterLine)+.19)
+  const lineLength=(text:string)=>max(.85,dub.duration(text)||text.length/16)
+  const finalBoardingLine=busDialogue.aisle!.at(-1)!
+  const talkEnds=finalBoardingLine.at+lineLength(finalBoardingLine.text)
   let reborn=false
   const done=()=>go('hall')
   const {renderer}=screen,canvas=renderer.domElement
@@ -62,7 +66,7 @@ export function createScene({screen,name,audio,settings,go}: SceneContext): Game
   let initialTarget:Stage['target']
   type Pose={x:number;z:number;yaw:number;pitch:number;eye:number}
   let x:number,z:number,yaw:number,pitch:number,eye:number,roll:number
-  let readAt:number,duckAt:number,escapedAt:number,from:Pose
+  let readAt:number,duckAt:number,escapedAt:number,steering=0,from:Pose
   function eyes(aperture=1,blur=0){
     lids.hidden=aperture>=1
     if(!lids.hidden)lids.style.setProperty('--open',aperture.toFixed(3))
@@ -86,13 +90,14 @@ export function createScene({screen,name,audio,settings,go}: SceneContext): Game
     if(!stage||id!==place){
       releaseScene()
       stage=create(name,camera,screen.software)
+      if(screen.software&&screen.backend==='webgl')clipSoftwarePointLighting(stage.scene)
       initialTarget=stage.target
     }
     place=id
     stage.target=initialTarget
     ;[x,eye,z,yaw,pitch]=stage.spawn
     roll=t=pace=foot=leaving=0
-    escapedAt=0
+    escapedAt=steering=0
     duckAt=readAt=Infinity
     section.hidden=false
     section.dataset.scene=id
@@ -106,12 +111,18 @@ export function createScene({screen,name,audio,settings,go}: SceneContext): Game
     next.disabled=true
   }
   function turn(dx:number,dy:number){
-    if(leaving||(!walks[phase]&&phase!=='assault'&&phase!=='stop'&&phase!=='knock'))return
+    if(leaving||(!walks[phase]&&phase!=='assault'&&phase!=='swerve'&&phase!=='stop'&&phase!=='knock'))return
     if(Math.abs(dx)+Math.abs(dy)>.007)auto=false
     yaw+=dx;pitch=clamp(pitch+dy,-1.29,1.25)
   }
   const distance=()=>hypot(stage.target[0]-x,stage.target[1]-z)
   const near=()=>{const walk=walks[phase];return !!walk&&distance()<=walk[0]+.03}
+  const canSteer=()=>phase==='assault'&&age>=swerveAt
+  function steer(direction:number){
+    steering=direction
+    change('swerve')
+    sound.play('swerve',direction*.36)
+  }
   function action(){
     if(leaving)return ''
     const walk=walks[phase]
@@ -119,6 +130,7 @@ export function createScene({screen,name,audio,settings,go}: SceneContext): Game
     if(phase==='wake'&&age>=curtainUp)return 'Ngồi dậy'
     if(phase==='reading'&&age>=hornAt+.84)return 'Hạ thư'
     if(phase==='assault'&&dodgeOpen(age)&&duckAt===Infinity)return 'Cúi xuống!'
+    if(canSteer())return 'Bẻ lái!'
     if(phase==='stop')return 'Xuống xe'
     return ''
   }
@@ -131,7 +143,10 @@ export function createScene({screen,name,audio,settings,go}: SceneContext): Game
       case 'reading':sound.play('paper');change('intrusion');break
       case 'exit':escapedAt=age;sound.play('door');change('outside');break
       case 'street':sound.play('brakes');change('board');break
-      case 'assault':duckAt=age;sound.play('fabric');break
+      case 'assault':
+        if(canSteer())steer(-1)
+        else {duckAt=age;sound.play('fabric')}
+        break
       case 'stop':sound.play('door');leave('villa');break
       case 'villa':sound.play('knock');change('knock');break
     }
@@ -167,7 +182,7 @@ export function createScene({screen,name,audio,settings,go}: SceneContext): Game
       sound.footstep(sprint?.91:.54)
       foot=sprint?.28:.49
     }
-    if(phase==='aisle'&&near())change('assault')
+    if(phase==='aisle'&&near()&&age>=talkEnds)change('assault')
   }
   function wake(){
     const focus=step(t,.41,1.87)
@@ -186,16 +201,17 @@ export function createScene({screen,name,audio,settings,go}: SceneContext): Game
   function ride(danger:number){
     const reduced=settings.reduced
     const moving=1-step(danger,brakeAt,endRide)
-    const duck=duckAt===Infinity?0:step(danger-duckAt,0,.265)*(1-step(danger,swipeAt+.79,swerveAt+.84))
+    const duck=duckAt===Infinity?0:step(danger-duckAt,0,.265)*(1-step(danger,swipeAt+.17,swerveAt))
     let vibration=0
     for(const strike of impacts){
+      if(strike===swerveAt&&!steering)continue
       const gap=danger-strike
       if(gap>=0&&gap<.37)vibration+=exp(-gap*9)*(strike>=breaksAt?1:.32)
     }
     const swipe=duckAt===Infinity&&danger>=swipeAt&&danger<swipeAt+.48
     if(!reduced){
       roll=(.012*sin(t*2.67)+.003*sin(t*39))*moving+.049*vibration*sin(t*51)
-      roll+=.085*sin(4.9*(danger-swerveAt))*step(danger,swerveAt,swerveAt+.18)*(1-step(danger,swerveAt+.36,swerveAt+1.48))
+      roll+=steering*.132*sin(4.9*(danger-swerveAt))*step(danger,swerveAt,swerveAt+.18)*(1-step(danger,swerveAt+.36,swerveAt+1.48))
       if(swipe)roll+=.051*cos(t*13)
       eyes(1,swipe?3.5:0)
     }
@@ -206,7 +222,7 @@ export function createScene({screen,name,audio,settings,go}: SceneContext): Game
     viewport.adapt(dt)
     const motion=settings.reduced?0:1
     const sit=phase==='wake'||phase==='rise'?wake():1
-    const danger=phase==='assault'?age:phase==='stop'?endRide:-1
+    const danger=phase==='assault'?min(age,swerveAt):phase==='swerve'?swerveAt+age:phase==='stop'?endRide:-1
     const duck=place==='bus'?ride(danger):0
     const board=phase==='board'?step(age,0,1.79):0
     const knock=phase==='knock'?age:-1
@@ -220,7 +236,17 @@ export function createScene({screen,name,audio,settings,go}: SceneContext): Game
     if(zoom!==camera.zoom){camera.zoom=zoom;camera.updateProjectionMatrix()}
     camera.position.set(x,eye+motion*(.006*sin(1.73*t)+.023*sin(pace)*min(1,foot*7)+.037*impact*sin(55*t)),z)
     camera.rotation.set(pitch+motion*(.002*cos(t*1.53)+.039*impact),yaw,roll+motion*(.003*sin(t*1.3)+.044*impact*cos(61*t)),'YXZ')
-    const crawler=stage.update(t,dt,settings.reduced,{sit,read,lower,exitTime,board,danger,duck,intrusion,knock})
+    const lines=busDialogue[phase]
+    let line
+    if(lines){
+      for(const candidate of lines)if(age>=candidate.at)line=candidate
+      if(line&&age>=line.at+lineLength(line.text))line=undefined
+    }
+    const speaker=line?.passenger??-1
+    const source=stage.seats?.[speaker]
+    const words=line?.text??(!reborn&&phase==='reading'&&age>=letterLineAt&&age<letterLineEnd?letterLine:'')
+    const mouth=dub.speak(words,line??words,!!source,source?panePan({x,z,yaw},source)*.84:0)
+    const crawler=stage.update(t,dt,settings.reduced,{sit,read,lower,exitTime,board,danger,duck,intrusion,knock,speaker,mouth,steering})
     sound.listen({x,z,yaw,phase,t,read,exitTime,board,danger,duck,crawler,intrusion,knock})
     planView.draw(stage.plan,camera.position,yaw)
     renderer.render(stage.scene,camera)
@@ -228,9 +254,7 @@ export function createScene({screen,name,audio,settings,go}: SceneContext): Game
     const prompt=action()
     write(label,prompt)
     next.hidden=next.disabled=!prompt
-    const words=!reborn&&phase==='reading'&&age>=letterLineAt&&age<letterLineEnd?letterLine:''
-    write(subtitle,words)
-    dub.speak(words)
+    write(subtitle,line?line.speaker+' · '+words:words)
     section.classList.toggle('duck',phase==='assault'&&!!prompt)
     section.classList.toggle('hit',phase==='caught'&&age>=captureAt||phase==='assault'&&age>=swipeAt&&age<swipeAt+.48&&duckAt===Infinity)
     let caught=0
@@ -300,7 +324,9 @@ export function createScene({screen,name,audio,settings,go}: SceneContext): Game
       if(age>=length)leave(outside?'street':'bus')
     }else if(phase==='assault'){
       if(age>=swipeAt&&age-dt<swipeAt)sound.play(duckAt===Infinity?'scare':'swish',-.18)
-      if(age>=endRide)change('stop')
+      if(canSteer()&&Math.abs(controls.right)>.15)steer(Math.sign(controls.right))
+    }else if(phase==='swerve'){
+      if(age>=endRide-swerveAt)change('stop')
     }else if(phase==='knock'&&age>=enterHallAt)leave(null)
   }
   function update(dt:number,controls:Controls){

@@ -27,8 +27,14 @@ export function voiceLines(){
     }
   })
   walk(parse('intro/direction.ts'),node=>{
-    if(!ts.isStringLiteral(node)||!/[.!?…]$/.test(node.text))return
-    lines.intro[node.text.replace(/^… /,'')]=''
+    if(ts.isVariableDeclaration(node)&&node.name.getText()==='letterLine'&&ts.isStringLiteral(node.initializer)){
+      lines.intro[node.initializer.text]=''
+    }
+    if(ts.isObjectLiteralExpression(node)){
+      const fields=new Map(node.properties.filter(ts.isPropertyAssignment).map(property=>[property.name.getText(),property.initializer]))
+      const speaker=fields.get('speaker'),line=fields.get('text')
+      if(speaker&&line&&ts.isStringLiteral(speaker)&&ts.isStringLiteral(line))lines.intro[line.text]=speaker.text
+    }
   })
   walk(parse('lobby/hall.ts'),node=>{
     if(ts.isStringLiteral(node)&&node.text.startsWith('Lại là chậu lửa'))lines.estate[node.text]=''

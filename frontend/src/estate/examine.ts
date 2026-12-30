@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {kit,clamp,flat} from '../graphics/craft.ts'
-import {disposeTree} from '../core/screen.ts'
+import {disposeTree,type SceneRenderer} from '../core/screen.ts'
 import {radial} from '../graphics/textures.ts'
 import type {Props} from './objects.ts'
 import type {Story,Target} from './story.ts'
@@ -65,7 +65,7 @@ export function examination(props:Props){
       rotation.rotation.y-=1.37*dx
       rotation.rotation.x=clamp(rotation.rotation.x-1.37*dy,-Math.PI,Math.PI)
     },
-    draw(renderer:T.WebGLRenderer,t:number){
+    draw(renderer:SceneRenderer,t:number){
       const ratio=innerWidth/innerHeight
       if(ratio!==camera.aspect){camera.aspect=ratio;camera.updateProjectionMatrix()}
       camera.position.z=1.08

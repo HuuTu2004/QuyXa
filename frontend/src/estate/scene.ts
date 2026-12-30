@@ -11,7 +11,9 @@ import {ride} from './ride.ts'
 import {lastNames} from './last-names.ts'
 import {outcomes} from './branches.ts'
 import {Story,type Target} from './story.ts'
-import {badEnding,endingTime,falseRide,transfer,trueRide} from './finale.ts'
+import {badEnding,endingTime,falseRide,trueRide} from './finale.ts'
+import {gateLine} from './gate.ts'
+import {shelterPlaces} from './shelter.ts'
 import type {RoomAction} from './rooms.ts'
 import {posture} from './posture.ts'
 import {collapse} from './collapse.ts'
@@ -54,7 +56,8 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
   const scene=new T.Scene()
   const camera=new T.PerspectiveCamera(68,1,.034,78)
   scene.add(camera)
-  const viewport=createViewport(screen,camera,68,84)
+  // Start the CPU rasterizer with room for the yard and its eight characters.
+  const viewport=createViewport(screen,camera,68,84,.375)
   let sounds:ReturnType<typeof estateAudio>
   let seatListener:Listener|undefined
   const dub=dubbing(audio,'estateVi')
@@ -65,7 +68,7 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
   const p=story.p
   const pose=posture(camera,story)
   const {update:world,solids,inspect,voicePan,facade,gardenGate,jewel,shade}=buildWorld(scene,camera,sounds!.step,screen.software)
-  if(screen.software)softwareLighting(scene)
+  if(screen.software&&screen.backend==='webgl')softwareLighting(scene)
   const root=el('estate'),mark=el('estateMark'),button=el('estateAct'),guide=el('estateGuide')
   const taps=el('estateTaps'),ending=el('estateEnding'),warning=el('estateWarning'),fadeLayer=el('estateFade')
   const clock=el('estateClock'),time=el('estateTime'),location=el('estatePlace'),cue=el('estateCue')
@@ -75,13 +78,13 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
   const look=el('estateLook'),lookText=look.querySelector('span')!
   const arrow=guide.querySelector('i')!,hint=guide.querySelector('span')!,verb=button.querySelector('span')!
   let guideOn=false,run=false,bob=0,pace=0,foot=0,low=0,idle=0,previous=story.act
-  let priorCycle=story.cycle
+  let priorRevision=story.revision
   let route:{floor:ReturnType<typeof plan>;from:Place;to:Target;goal:ReturnType<typeof nextCorner>}|undefined
   let focus:Target|undefined,selected:Target['id']|undefined
   const options:Target[]=[]
   let roomOptions:RoomAction[]=[]
   const other=el('estateOther'),alt=el('estateAlt'),crouch=el('estateCrouch')
-  const alternate=alt.querySelector('span')!,stance=crouch.querySelector('span')!
+  const alternate=alt.querySelector('span')!,otherAction=other.querySelector('span')!,stance=crouch.querySelector('span')!
   const direction=new T.Vector3(),pos=new T.Vector3(),aim=new T.Vector3(),inFrame=new T.Vector3()
   root.hidden=false
   function state(key:string,value:string){
@@ -109,7 +112,7 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
       pos.set(x,rise*level+h,z)
       aim.copy(pos).sub(camera.position).normalize()
       const aligned=direction.dot(aim)
-      const near=distance<range&&abs(height-floor)<1.02
+      const near=distance<range&&abs(height-floor)<1.02&&(id!=='flask'||story.canFillCup)
       if(story.act==='drink'&&(id==='rest'||id==='spill')){
         inFrame.copy(pos).project(camera)
         if(abs(inFrame.x)>1.04||abs(inFrame.y)>1||inFrame.z>1)continue
@@ -133,7 +136,6 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
     const choice=options.find(t=>t.id===selected)
     if(choice)focus=point=choice
     else selected=undefined
-    hide(other,options.length<2)
     if(!point||!focus&&!guideOn||story.fatal||story.escaped||story.act==='grab'){
       hide(mark,true)
       return
@@ -152,10 +154,10 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
     state('cut',String(cut))
     state('coach',String(s.onCoach))
     state('chase',String(s.chasing))
-    state('sending',String(s.branch.sending))
-    hide(taps,!s.branch.sending)
+    state('sending',String(s.sending))
+    hide(taps,!s.sending)
     state('danger',String(s.danger))
-    hide(ending,!epilogue||end==='false')
+    hide(ending,!epilogue)
     text(ending,epilogue?.kind??'')
     text(warning,over?'':s.warning)
     hide(look,over||!inspect.opened&&!inspect.available(s,focus))
@@ -179,23 +181,36 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
     }
     fadeLayer.style.opacity=String(opacity)
     state('over',String(over))
-    state('falling',String(dead))
+    state('falling',String(dead&&!s.canRecover))
     text(time,'Ngày '+s.day+' / 5　·　'+s.stage)
     text(location,place(p))
     text(cue,s.cue)
     text(clock,s.chasing&&!dead&&s.seconds<=9?Math.ceil(s.seconds)+' s':'')
     const line=s.voice
     const name=line?.speaker.endsWith(' · ghế sau')?coach?.sawVoice?'Vương Vũ Ngưng':'Giọng phía sau':line?.speaker??''
-    text(speaker,epilogue?.title??name)
-    text(words,epilogue?end==='false'?'':epilogue.line:line?.words??'')
+    text(speaker,epilogue?.title??(dead?'Lần này dừng ở đây':name))
+    text(words,epilogue?.line??(dead?s.failure:line?.words??''))
     const {view,crouched}=s.rooms
     state('pose',view?.kind??(crouched?'low':'standing'))
     let action=roomOptions[0]?.verb??focus?.verb??''
-    if(dead||cut)action=s.canStepOff?'Xuống xe':coach?.inspectAction??''
-    else if(epilogue)action=end==='false'?'':s.won?'Về đại sảnh':'Trùng sinh'
-    const second=roomOptions[1]?.verb??''
+    if(s.act==='transfer'&&!s.ready)action=''
+    let second=roomOptions[1]?.verb??''
+    let third=!over&&!s.sending&&options.length>1?'Đổi mục tiêu':''
+    if(s.sending){action='Rời song';second=''}
+    if(dead||s.ending){
+      action=s.canRecover?s.retryLabel:s.canLeave?'Về đại sảnh':coach?.inspectAction??''
+      second=s.canRecover?'Trùng sinh về sân':''
+    }else if(s.onCoach){
+      action=s.canDepart?s.rescued&&!s.gate?.seated?'Ra hiệu chạy · Ấu Bình còn ở trụ':'Ra hiệu chạy':
+        !s.realCoach&&s.canStepOff?'Xuống xe':''
+      second=s.realCoach&&s.canStepOff?'Xuống xe':''
+      third=s.gate?.canPullAubinh?'Đỡ Ấu Bình lên xe':''
+      if(s.gate?.companionBoarding&&!line)text(words,'Ấu Bình đang bước qua bậc xe.')
+    }
     hide(alt,!second)
     text(alternate,second)
+    hide(other,!third)
+    text(otherAction,third)
     hide(crouch,s.trapped||s.carrying)
     pressed(crouch,crouched)
     text(stance,crouched?'Đứng':'Cúi')
@@ -216,7 +231,7 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
         const access=s.access,floor=plan(p.level,access)
         if(route?.floor!==floor||route.to.level!==main.level||route.to.x!==main.x||route.to.z!==main.z||
            route.from.x!==p.x||route.from.z!==p.z){
-          route={floor,from:{level:p.level,x:p.x,z:p.z},to:main,goal:nextCorner(p,main,access)}
+          route={floor,from:{level:p.level,x:p.x,z:p.z},to:main,goal:nextCorner(p,main.id==='flask'?shelterPlaces.fill:main,access)}
         }
         const {goal}=route
         const angle=atan2(goal.x-p.x,p.z-goal.z)+p.yaw
@@ -226,12 +241,12 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
   }
   function use(){
     if(book.opened)return book.close()
-    if(story.onCoach||story.ending){
+    if(story.fatal||story.onCoach||story.ending){
       if(story.won&&!story.canLeave&&coach?.inspect())return
-      if(story.canStepOff)seatListener=undefined
+      if(!story.ending&&!story.realCoach&&story.canStepOff){seatListener=undefined;return story.stepOffCoach()}
       return story.use()
     }
-    if(story.branch.sending)return
+    if(story.sending)return story.use(story.targets().find(t=>t.id==='cancelSignal'))
     if(inspect.opened)return inspect.close()
     selected=undefined
     const first=roomOptions[0]
@@ -243,17 +258,22 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
       if(book.opened)return
       if(story.onCoach)return coach?.turn(dx,dy)
       if(inspect.opened)return inspect.turn(dx,dy)
-      if(story.trapped||story.branch.sending||pose.turn(dx,dy))return
+      if(story.trapped||story.sending||pose.turn(dx,dy))return
       if(abs(dx)+abs(dy)>.003)idle=0
       p.yaw+=dx;p.pitch=clamp(p.pitch+dy,-1.38,1.27)
     },
     use,
-    suspend:dub.pause,
+    suspend(){dub.pause();story.persistProgress()},
     action(key){
-      if(story.fatal||story.ending||story.onCoach)return
+      if(story.fatal||story.ending){if(key==='KeyQ')story.recover(true);return}
+      if(story.onCoach){
+        if(key==='KeyQ'&&story.canStepOff){seatListener=undefined;story.stepOffCoach()}
+        if(key==='KeyT')story.pullAubinh()
+        return
+      }
       if(key==='KeyJ'&&story.chasing)return
       if(!inspect.opened&&book.action(key)){dub.pause();return}
-      if(story.branch.sending){
+      if(story.sending){
         const id=key==='Digit1'?'short':key==='Digit2'?'long':undefined
         if(id)story.use(story.targets().find(t=>t.id===id))
         return
@@ -292,10 +312,11 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
       }
       const ox=p.x,oz=p.z
       const fast=!s.rooms.crouched&&(input.run||run||(s.chasing||!!s.branch.hunt)&&settings.mobile)
-      if(!s.trapped&&!s.rooms.view&&!s.branch.sending&&s.blackout<.71){
+      if(!s.trapped&&!s.rooms.view&&!s.sending&&s.blackout<.71){
         const {forward,right}=input
         const speed=(s.rooms.crouched?1.33:s.carrying?1.95:fast?5.16:2.76)*dt/max(1,hypot(forward,right))
         move(p,(cos(p.yaw)*right-sin(p.yaw)*forward)*speed,(-cos(p.yaw)*forward-sin(p.yaw)*right)*speed,s.access,solids)
+        if(s.act==='transfer'&&p.z<gateLine)p.z=gateLine
       }
       const dist=hypot(p.x-ox,p.z-oz)
       if(fast&&dist>.001)s.branch.sprint(s,dist)
@@ -308,8 +329,8 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
       }
       seatListener=s.onCoach?coach?.listener():undefined
       s.update(dt,solids)
-      if(priorCycle!==s.cycle){
-        priorCycle=s.cycle
+      if(priorRevision!==s.revision){
+        priorRevision=s.revision
         guideOn=run=false
         route=undefined
         bob=pace=foot=low=idle=0
@@ -323,7 +344,7 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
         const stopped=s.ending==='false'?step(s.age,falseRide.house,falseRide.stop):0
         const living=s.ending==='false'?1-step(s.age,falseRide.death,falseRide.title):1
         const moving=step(s.age,s.won?trueRide.departure:falseRide.departure,s.won?2.4:11.6)*(1-stopped)
-        const approach=s.won?0:step(s.age,falseRide.engine,falseRide.departure)*(1-step(s.age,falseRide.departure,falseRide.departure+1.15))
+        const approach=s.realCoach?0:step(s.age,falseRide.engine,falseRide.nearHorn)*(1-step(s.age,falseRide.mirror,falseRide.latch))
         sounds.coach(living,moving,approach,coach.approachPan)
         sounds.weather((.91-.79*step(s.age,.04,1.6))*living,false,true)
         s.mouth=line?dub.speak(line.words,line,line.speaker.endsWith(' · ghế sau'),coach.voicePan(line.speaker)):dub.speak('')
@@ -337,8 +358,8 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
         return
       }
       if(coach){coach.dispose();coach=undefined}
-      const waiting=s.act==='transfer'
-      const arriving=waiting?step(s.age,transfer.depart,transfer.stop-.3)*(1-step(s.age,transfer.stop,transfer.stop+1.8)):0
+      const gate=s.act==='transfer'?s.gate:undefined
+      const arriving=gate?step(gate.age,gate.approachAt,gate.stopAt-.3)*(1-step(gate.age,gate.stopAt,gate.stopAt+1.8)):0
       sounds.coach(0,0,arriving,.78*cos(p.yaw))
       idle=dist>.004||s.voice?0:idle+dt
       if(idle>14.5)s.prompt()
@@ -385,10 +406,11 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
     },
     pause:{
       title:'Huyết Môn I',
-      description:'Tiến độ lưu theo tên trên máy này. Khi bị giết, bạn sẽ tỉnh lại ở ngày đầu tiên. C để cúi, E và Q để chọn thao tác khi nhìn vào cửa hoặc giường. R tìm đường, J đọc sổ, T đổi mục tiêu.',
+      description:'Tiến độ lưu theo tên trên máy này. Sau khi thất bại, có thể thử lại từ mốc gần nhất hoặc trùng sinh về sân. C để cúi, E và Q tương tác, R tìm đường, J đọc sổ, T đổi mục tiêu.',
       leave:'Về trình đơn'
     },
     dispose(){
+      story.persistProgress()
       dub.pause();book.close();coach?.dispose();finalDoor?.dispose();fall.dispose();debug.dispose();root.hidden=true;inspect.dispose();disposeTree(scene)
     }
   }

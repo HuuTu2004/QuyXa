@@ -43,6 +43,33 @@ const profile=[
 ]
 const gaussian=(x:number,r:number)=>exp(-((x/r)**2))
 
+// At a small projected size, sample the existing mesh more sparsely. Keep
+// the original texture coordinates, normals and expression morph targets.
+function projectedDetail(mesh:T.Mesh,indices:number[],columns:number,rows:readonly number[]){
+  const detailed=indices.length
+  for(let j=1;j<rows.length;j++)for(let i=2;i<=columns;i+=2){
+    const a=rows[j-1]*(columns+1)+i-2,b=rows[j]*(columns+1)+i-2
+    indices.push(a,a+2,b+2,b+2,b,a)
+  }
+  const {geometry}=mesh
+  const reduced=indices.length-detailed
+  geometry.setIndex(indices)
+  geometry.setDrawRange(0,detailed)
+  geometry.userData.projectedDetail={detailed,reduced}
+  const position=new T.Vector3(),buffer=new T.Vector2()
+  let near=true
+  mesh.onBeforeRender=(renderer,_scene,camera)=>{
+    position.setFromMatrixPosition(mesh.matrixWorld).applyMatrix4(camera.matrixWorldInverse)
+    const {elements}=mesh.matrixWorld
+    const scale=Math.hypot(elements[4],elements[5],elements[6])
+    const height=.27*scale*camera.projectionMatrix.elements[5]*renderer.getDrawingBufferSize(buffer).y*.5
+    const next=position.z>=0||height>-position.z*(near?21:27)
+    if(next===near)return
+    near=next
+    geometry.setDrawRange(near?0:detailed,near?detailed:reduced)
+  }
+}
+
 export function makeFace(parent:T.Object3D,index:number,simple=false){
   const [cx,eyes,lips,chin,radius,width,length,jawWidth]=faces[index]
   const top=Math.floor(index/4)*362+5
@@ -100,6 +127,7 @@ export function makeFace(parent:T.Object3D,index:number,simple=false){
   geometry.morphAttributes.position=[new T.Float32BufferAttribute(jaw,3),new T.Float32BufferAttribute(lid,3)]
   geometry.computeVertexNormals()
   const head=new T.Mesh(geometry,skin)
+  if(simple)projectedDetail(head,indices,segments,[0,2,4,6,7,8,9,10,12,14,16,18,20,22,24,26,28,30,32,34])
   parent.add(head)
   head.add(hairCap(index,width,length,simple))
   const expression=head.morphTargetInfluences!
@@ -145,5 +173,7 @@ function hairCap(index:number,width:number,length:number,simple:boolean){
   geo.setAttribute('position',new T.Float32BufferAttribute(v,3))
   geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
   geo.computeVertexNormals()
-  return new T.Mesh(geo,hairMaterial)
+  const hair=new T.Mesh(geo,hairMaterial)
+  if(simple)projectedDetail(hair,ix,columns,[0,2,4,6,7])
+  return hair
 }

@@ -268,7 +268,7 @@ export function objects(scene:T.Scene,m:Palette,props:Props,simple:boolean){
   table(study,2.531,-16.55,1.51,.88,.697)
   const supplies=group(2.51,.705,-16.6,office)
   put(props.plain.clone(),-.283,0,0,supplies)
-  jug(supplies,.23,0,0,.44)
+  jug(supplies,-.364,0,-.42,.44)
   for(let j=0;j<3;j++)box(m.linen,.16,.048+j*.099,.2,.289,.095,.194,.03,supplies)
   box(m.linen,2.61,.118,-14.05,1.9,.226,1.039,.081,study)
   box(blue,2.53,.235,-14.05,1.41,.149,.81,.062,study)

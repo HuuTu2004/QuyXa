@@ -56,27 +56,37 @@ test('peeking under a closed door can be cancelled, returns to the same stance a
   assert.equal(s.rooms.view,undefined)
   assert.equal(s.act,'shutter')
 })
-test('getting up from the first vigil does not stop footsteps, opening on a shadow is lethal',()=>{
+test('the first vigil starts at the window, can be watched from anywhere in A, and gives one safe door attempt',()=>{
   const vigil=()=>{
     const s=game('window',2.91,-4,Math.PI/2)
     s.use(s.targets().find(t=>t.id==='window'))
-    wait(s,5)
-    assert.equal(s.bladeZ,-4)
-    choose(s,'peek')
-    assert.ok(s.listening)
-    choose(s,'leave')
+    wait(s,1)
     assert.ok(s.listening&&!s.rooms.view)
     return s
   }
+  const standing=vigil()
+  wait(standing,8.6)
+  assert.equal(standing.day,2)
+  assert.ok(!standing.fatal&&!standing.rooms.view)
+  const watching=vigil()
+  wait(watching,3.4)
+  assert.ok(watching.bladeZ< -4)
+  choose(watching,'peek')
+  assert.ok(watching.age>5&&watching.rooms.view)
+  choose(watching,'leave')
+  assert.ok(watching.listening&&!watching.rooms.view)
+  wait(watching,5)
+  assert.equal(watching.day,2)
+  const retreat=vigil()
+  choose(retreat,'toggleDoor')
+  assert.ok(retreat.doorHeld&&!retreat.fatal&&!retreat.rooms.open(0))
+  wait(retreat,8)
+  assert.equal(retreat.day,2)
   const rush=vigil()
   choose(rush,'toggleDoor')
+  assert.ok(!rush.fatal)
+  choose(rush,'toggleDoor')
   assert.ok(rush.fatal)
-  const safe=vigil()
-  wait(safe,6)
-  assert.ok(safe.bladeZ< -20)
-  choose(safe,'toggleDoor')
-  assert.ok(!safe.fatal)
-  assert.equal(safe.day,2)
 })
 
 test('lying down, looking around and getting up are safe. Closing your eyes wakes something in that very bed',()=>{
@@ -237,12 +247,35 @@ test('the second vigil clears the door arc, allows a glance and still respects t
   }
   const early=vigil()
   choose(early,'toggleDoor')
+  assert.ok(!early.fatal&&early.doorHeld&&!early.rooms.open(0))
+  choose(early,'toggleDoor')
   assert.ok(early.fatal)
   const ready=vigil()
+  choose(ready,'toggleDoor')
+  assert.ok(!ready.fatal&&ready.doorHeld)
   wait(ready,7)
+  assert.ok(ready.quiet&&!ready.doorHeld)
   choose(ready,'toggleDoor')
   assert.equal(ready.act,'ascent')
   assert.ok(!ready.fatal&&ready.rooms.open(0))
+})
+
+test('the knife crossing time at B is stable for the same run seed and varies between seeds',()=>{
+  function whenQuiet(seed){
+    const s=game('switch',.92,-3.47,-Math.PI/2)
+    s.branch.seed=seed
+    s.use(s.targets().find(t=>t.id==='light'))
+    wait(s,.81)
+    s.use(s.targets().find(t=>t.id==='door'))
+    wait(s,1.31)
+    assert.equal(s.act,'listen')
+    for(let i=0;i<200&&!s.quiet;i++)wait(s,.05)
+    assert.ok(s.quiet&&s.age>=6.3&&s.age<8.36)
+    return s.age
+  }
+  const first=whenQuiet(5)
+  assert.equal(whenQuiet(5),first)
+  assert.ok(whenQuiet(248)>first+1)
 })
 
 test('the main entrance can be reopened from outside and the sickroom can be checked from the corridor',()=>{

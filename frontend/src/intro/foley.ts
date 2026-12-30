@@ -63,7 +63,7 @@ export type Effect =
   | CommonEffect | 'knock'
   | 'splinter' | 'pursuit' | 'scramble' | 'grab'
   | 'ink' | 'fabric' | 'horn' | 'roof' | 'gasp'
-  | 'rattle' | 'crawl' | 'reach'
+  | 'rattle' | 'crawl' | 'reach' | 'verge'
   | 'scrape' | 'glass' | 'shatter' | 'silence' | 'swish' | 'swerve'
   | 'brakes'
 
@@ -171,6 +171,9 @@ export function playEffect(sound:HorrorSound,scene:Mix,name:Effect,pan:number) {
     case 'reach':
       sample('claws',{offset:1.54,length:1.51,rate:.75,gain:.42},mouth)
       line(.03,.7,.063,1640,351,'bandpass',.09,.05)
+      break
+    case 'verge':
+      sample('claws',{offset:.61,length:1.24,rate:.71,gain:.22},sound.filter(out,'lowpass',1640,.37))
       break
     case 'scrape':{
       const speed=.85+Math.random()*.27

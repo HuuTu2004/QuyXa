@@ -1,5 +1,6 @@
 import type {HorrorSound} from './audio/sound.ts'
 import type {Controls} from './core/controls.ts'
+import {selectWebGLContext,WebGLUnavailableError} from './core/renderQuality.ts'
 import type {Screen} from './core/screen.ts'
 import type {Settings} from './ui/preferences.ts'
 
@@ -59,7 +60,7 @@ export type SceneId = keyof typeof scenes
 // One screen per page, one scene at a time. An import may finish after pagehide
 // or a later transition. Never let that import mount a scene or reopen a socket.
 export function createSceneHost(canvas: HTMLCanvasElement, shared: Omit<SceneContext, 'screen' | 'name'>) {
-  let screen: Screen | undefined
+  let screen: Promise<Screen> | undefined
   let current: GameScene | undefined
   let generation = 0
 
@@ -74,19 +75,30 @@ export function createSceneHost(canvas: HTMLCanvasElement, shared: Omit<SceneCon
     }
   }
 
+  function openScreen() {
+    return screen??=(async()=>{
+      let context
+      try{
+        context=selectWebGLContext(canvas)
+      }catch(error){
+        if(!(error instanceof WebGLUnavailableError))throw error
+      }
+      const {createScreen}=await import('./core/screen.ts')
+      return createScreen(canvas,shared.settings,context)
+    })().catch(error=>{
+      screen=undefined
+      throw error
+    })
+  }
+
   async function open(id: SceneId, name: string) {
     close()
     const ticket = generation
     try {
-      const [module, renderer] = await Promise.all([
-        scenes[id].load(),
-        screen ? undefined : import('./core/screen.ts')
-      ])
+      const [activeScreen,module] = await Promise.all([openScreen(),scenes[id].load()])
       if (ticket !== generation) return false
-      if (renderer) screen = renderer.createScreen(canvas, shared.settings)
-      if (!screen) throw new Error('Missing renderer')
       current = module.createScene({
-        ...shared, name, screen,
+        ...shared, name, screen:activeScreen,
         go(next) {
           if (current && ticket === generation) shared.go(next)
         }

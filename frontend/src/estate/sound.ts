@@ -9,7 +9,7 @@ import {seatKnockPattern} from './finale.ts'
 
 export type Noise='footfalls'|'rustle'|'long'|'short'|'bell'|'falseBell'|'latch'|'door'|'cut'|'wind'|'bang'|'paper'|'attack'|'cry'|'sigh'|'horn'|'knock'|'drop'|'snap'|'crockery'
   |'coachDoor'|'coachLatch'|'coachBrake'|'farHorn'|'nearHorn'|'seat'|'seatKnocks'|'ticket'
-  |'pursuerStep'|'pursuerClose'|'weakBell'|'faintBell'|'bellDrop'|'strike'|AttackSound
+  |'pursuerStep'|'pursuerClose'|'gateScrape'|'weakBell'|'faintBell'|'bellDrop'|'strike'|AttackSound
 export function estateAudio(s:HorrorSound,p:Pose,camera:Camera,seatListener:()=>Listener|undefined){
   function listener():Listener & {y:number}{
     const seat=seatListener()
@@ -95,6 +95,10 @@ export function estateAudio(s:HorrorSound,p:Pose,camera:Camera,seatListener:()=>
           s.samples.play('claws',out,{gain:.16,length:.39,rate:.91})
           s.layer(out,.025,.43,.14,728,245,'bandpass',.055,.10)
         }
+        break
+      case 'gateScrape':
+        s.samples.play('claws',out,{gain:.46,length:.68,rate:.84})
+        s.layer(out,.036,.73,.2,2760,1430,'bandpass',.08,.18,2.3)
         break
       case 'weakBell':case 'faintBell':case 'bellDrop':
         if(kind==='bellDrop')s.knock(out,0,.23,.91)

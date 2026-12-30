@@ -160,7 +160,7 @@ test('the living cook walks from the kitchen to her side of the mirror during th
 
 for(const rescued of [false,true])test('survivors reach the coach '+(rescued?'with Ấu Bình':'without Ấu Bình'),()=>{
   const {s,cast,run,use}=rehearsal('offer',2,4.53,4.15)
-  if(rescued)s.found.add('bind')
+  if(rescued)s.shelter.rescue='thread'
   run(1)
   use('rest')
   const go=(id,speed,bodies)=>{
@@ -172,14 +172,18 @@ for(const rescued of [false,true])test('survivors reach the coach '+(rescued?'wi
   run(7.3,(_,b)=>{if(s.p.z<8.61)go('pendant',2.21,b)})
   assert.ok(s.feeding)
   use('pendant')
-  run(16,(c,b)=>{
+  run(24,(c,b)=>{
     assert.ok(!s.fatal,s.failure)
     assert.equal(c.actors.filter(a=>a.alive).length,rescued?2:1)
-    go('bus',3.55,b)
+    if(s.chasing)go('gate',3.55,b)
   })
-  const bus=s.targets().find(t=>t.id==='bus')
+  assert.equal(s.act,'transfer')
+  const bus={level:0,x:.08,z:23.72}
   assert.ok(near(cast.friend,bus,1.8))
-  if(rescued)assert.ok(near(cast.actors[0],bus,1.8))
+  if(rescued){
+    const actor=cast.actors[0]
+    assert.ok(near(actor,bus,1.8),'Ấu Bình at '+[actor.level,actor.x,actor.z]+' after '+s.gate.age+' seconds at the gate')
+  }
 })
 
 test('spoken hints yield to story lines and cannot skip a task or repeat on demand',()=>{

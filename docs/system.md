@@ -160,7 +160,7 @@ Khi thêm một map nhiều người chơi có luật riêng, cần mở rộng 
 
 ## Đồ họa và âm thanh
 
-[Bộ chọn WebGL 2](../frontend/src/core/renderQuality.ts) ưu tiên GPU hiệu năng cao và thử lại ở chế độ tương thích nếu trình duyệt từ chối yêu cầu đầu. [createViewport](../frontend/src/core/screen.ts) đọc mật độ điểm ảnh, kích thước màn hình và thanh **Độ nét 3D**. Mốc 100% giới hạn ở 3.686.400 pixel cho máy tính, 2.359.296 pixel cho thiết bị cảm ứng và 518.400 pixel khi dựng bằng phần mềm. Mức 150% có thể tăng tổng số pixel lên 2,25 lần. **Tự chỉnh đồ họa · Mục tiêu 60 FPS** bật mặc định. Khi nhiều khung hình vượt ngân sách, game ưu tiên giảm hiệu ứng phụ rồi mới hạ độ nét, và tăng độ nét dần sau khi tốc độ ổn định. Khi dựng bằng phần mềm, game tắt bản đồ bóng đổ và dùng [phép tính ánh sáng rút gọn cho hai biệt thự](../frontend/src/graphics/softwareLighting.ts).
+[Bộ chọn WebGL 2](../frontend/src/core/renderQuality.ts) yêu cầu trình duyệt ưu tiên GPU hiệu năng cao. Nếu trình duyệt từ chối, [bộ dựng CPU](../frontend/src/graphics/cpu/) dùng WebAssembly để vẽ tam giác 3D có texture và bộ đệm độ sâu, rồi trình bày kết quả lên canvas. Khi cả hai cách tạo đồ họa đều lỗi, game hiện thông báo. [createViewport](../frontend/src/core/screen.ts) đọc mật độ điểm ảnh, kích thước màn hình và thanh **Độ nét 3D**. Mốc 100% giới hạn ở 3.686.400 pixel cho máy tính, 2.359.296 pixel cho thiết bị cảm ứng, 518.400 pixel khi trình duyệt cấp WebGL phần mềm và 230.400 pixel với bộ dựng CPU của game. Mức 150% có thể tăng tổng số pixel lên 2,25 lần. **Tự chỉnh đồ họa · Mục tiêu 60 FPS** bật mặc định. Khi nhiều khung hình vượt ngân sách, game ưu tiên giảm hiệu ứng phụ rồi mới hạ độ nét, và tăng độ nét dần sau khi tốc độ ổn định. WebGL phần mềm dùng [phép tính ánh sáng rút gọn cho hai biệt thự](../frontend/src/graphics/softwareLighting.ts).
 
 [Chi tiết nhân vật](ART.md) mô tả các bảng chất liệu. [rig.ts](../frontend/src/graphics/rig.ts) tạo khung xương và nhóm bề mặt. Tay áo, đầu gối và vạt áo nhận ảnh hưởng từ hai xương ở vùng nối. Khi đi bộ, góc hông và gối được tính từ vị trí cổ chân và độ dốc cầu thang. [craft.ts](../frontend/src/graphics/craft.ts) ghép mesh tĩnh theo vật liệu và thuộc tính đỉnh tương thích. Để các bộ phận chuyển động như bản lề và tay chân ở nhóm riêng.
 
@@ -169,7 +169,7 @@ Khi thêm một map nhiều người chơi có luật riêng, cần mở rộng 
 | Thời điểm trên bản web | Mã và âm thanh được tải |
 |---|---|
 | Mở menu | Giao diện và ảnh nền, chưa tải renderer hay MP3 |
-| Bắt đầu | Nạp mẫu môi trường và hiệu ứng của phần mở đầu, cùng `intro-vi` cho câu đọc thư |
+| Bắt đầu | Nạp mẫu môi trường và hiệu ứng của phần mở đầu, cùng `intro-vi` cho lá thư và đoạn đối đáp trên xe |
 | Tới biệt thự | Tải gói sảnh, `keeper`, `rain`, `veil` và `wood` |
 | Qua cửa | Giải mã `estate-vi` và các hiệu ứng của biệt thự. Khi trở về, lời cuối dùng lại bộ đệm `estate-vi` |
 

@@ -4,7 +4,7 @@ import {batch, glow, sides} from './geometry.ts'
 import {rand as seeded,kit,flat,batch as combine} from '../../graphics/craft.ts'
 
 const {PI}=Math
-export function highway(scene:T.Scene,m:BusMaterials,repeatLandmark=false) {
+export function highway(scene:T.Object3D,m:BusMaterials,repeatLandmark=false) {
   const {box,finish}=batch(scene)
   const roadMap=paint(512,512,(c,w,h,r)=>{
     c.fillStyle='#192f32';c.fillRect(0,0,w,h)
