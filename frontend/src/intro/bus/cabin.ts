@@ -4,7 +4,7 @@ import {basic, paint, metalTint, leatherTint, dark, type BusMaterials} from './m
 import {batch, glow, sides} from './geometry.ts'
 
 const {PI}=Math
-export function cabin(scene:T.Scene,m:BusMaterials) {
+export function cabin(scene:T.Scene,m:BusMaterials,simple=false) {
   const passengers:ReturnType<typeof actor>[]=[]
   const b=batch(scene), {add,box,ball,rod,plane,pipe,finish}=b
   const steel=m.metal, body=0x68766e
@@ -75,7 +75,7 @@ export function cabin(scene:T.Scene,m:BusMaterials) {
       const variant=i*2+(s>0?1:0)
       if([0,1,2,4,5,7].includes(variant)){
         const id=[0,1,2,4,5,7].indexOf(variant)
-        const person=actor(id,true)
+        const person=actor(id,true,simple)
         passengers[id]=person
         person.model.position.set(x+(id%2?.048:-.065),0,z-.129)
         sit(person,.53)

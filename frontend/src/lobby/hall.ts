@@ -4,7 +4,6 @@ import * as T from 'three'
 import {softwareLighting} from '../graphics/softwareLighting.ts'
 import {createPlanView} from '../core/planView.ts'
 import {dubbing} from '../audio/dubbing.ts'
-import {bearing} from '../audio/spatial.ts'
 import {createBloodDoor} from './blooddoor.ts'
 import {createViewport,disposeTree} from '../core/screen.ts'
 import {createCrowd} from './crowd.ts'
@@ -19,7 +18,7 @@ import {warning,cues,duration,threshold} from './dialogue.ts'
 import {salon} from './salon.ts'
 import {hud,type Prompt} from './hud.ts'
 import type {GameScene,SceneContext} from '../scenes.ts'
-import {createHallAudio,guestStep} from './soundscape.ts'
+import {createHallAudio} from './soundscape.ts'
 import {play} from '../audio/effects.ts'
 import type {Controls} from '../core/controls.ts'
 
@@ -35,18 +34,18 @@ export function returnToHall(context:SceneContext){
 }
 
 export function createScene({screen,name,audio:sound,settings,online,go}:SceneContext,returned=false,rescued=false):GameScene{
-  createHallAudio(sound)
+  const guestStep=createHallAudio(sound)
   const stage=createBloodDoor(screen.software)
   const camera=new T.PerspectiveCamera(66,1,.035,35)
   const viewport=createViewport(screen,camera)
   const walker=createWalker(),p=walker.pose
   const section=$('hall'),tags=$('guestNames')
   const planView=createPlanView(section)
-  const manor=buildManor(stage),fire=salon(stage,sound)
-  const host=keeper(stage.scene),companions=arrivals(stage.scene)
+  const manor=buildManor(stage,screen.software),fire=salon(stage,sound,screen.software)
+  const host=keeper(stage.scene),companions=arrivals(stage.scene,screen.software)
   if(screen.software)softwareLighting(stage.scene)
   const speech=warning(sound),show=hud()
-  const epilogue=returned?dubbing(sound,'estateVi'):null
+  const epilogue=returned?dubbing(sound,'estateVi',false):null
   let time=0,yaw=-.495,pitch=-.117,foot=0,phase=0,bob=0,lastLook=-10
   let chapter:Chapter='fireside',age=0,voice=0,auto=true,upstairs=false
   const landing=hall.flights.at(-1)!.to
@@ -59,8 +58,7 @@ export function createScene({screen,name,audio:sound,settings,online,go}:SceneCo
       state==='offline'?'Ngoại tuyến':state==='joining'?'Đang kết nối':'Mất kết nối · Đang thử lại'
   }
   const crowd=online?createCrowd(stage.scene,tags,screen.software||settings.mobile,(position,stride)=>{
-    const {pan,dist}=bearing({...p,yaw},position)
-    guestStep(sound,pan,dist,stride)
+    guestStep?.({x:p.x,y:floorHeight(p.z),z:p.z,yaw},position,stride)
   }):null
   const network=crowd?connectHall(name,walker,crowd,{
     status,
@@ -203,8 +201,8 @@ export function createScene({screen,name,audio:sound,settings,online,go}:SceneCo
     const speaking=chapter==='fireside'||chapter==='inscription'
     const speaker=speaking?speech.cue.role:''
     const dim=reduced||!speaking?1:1-.37*step(voice,44,46)*(1-step(voice,48.7,50.22))
-    stage.update(time,reduced,chapter==='opening'?step(age,.49,3.03):chapter==='epilogue'||chapter==='crossing'?1:0)
     manor(animation,p.z,dim)
+    if(stage.upper.visible)stage.update(time,reduced,chapter==='opening'?step(age,.49,3.03):chapter==='epilogue'||chapter==='crossing'?1:0)
     fire(time,p.z,reduced)
     host(animation,camera.position,chapter==='fireside'?voice:0,speaker==='host'?speech.mouth:0,dim)
     const progress=speaking?voice:chapter==='stairs'?threshold:duration

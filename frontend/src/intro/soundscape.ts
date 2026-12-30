@@ -44,7 +44,7 @@ export function createOpeningAudio(sound:HorrorSound) {
 }
 
 function setup(sound:HorrorSound,scene:Mix) {
-  const {name, bed:mix, left, right} = scene
+  const {name, mix, left, right} = scene
   if (name === 'bus') {
     const pan = sound.at(.82, .36, mix)
     const air = sound.filter(pan, 'lowpass', 2950, -.6)

@@ -5,9 +5,10 @@ import {rise,rooms,studyX,studyScale} from './layout.ts'
 import {lettering,type Palette} from './materials.ts'
 
 const pi=Math.PI
-export function house(scene:T.Scene,m:Palette){
-  const {put,group,box,rod,ball,panel,floor,mesh,pipe}=kit(scene)
+export function house(scene:T.Scene,m:Palette,simple:boolean){
+  const {put,group,box,rod,ball,panel,floor,mesh,pipe}=kit(scene,simple)
   const shell=group(0,0,0),middle=group(0,rise,0),upper=group(0,rise*2,0)
+  const facade=simple?group(0,0,0):shell
   const door=lit(0xbfae96,paintedWood()),r=rand(189)
   const lamps:T.Vector3[]=[]
   function uv(o:T.Mesh,u:number,v:number){
@@ -123,13 +124,13 @@ export function house(scene:T.Scene,m:Palette){
   }
   for(const s of [-1,1]){
     wall(shell,s*7.59,3,14,pi/2)
-    wall(shell,s*4.46,10,6.49)
+    wall(facade,s*4.46,10,6.49)
     windowAt(shell,s*7.44,6.2,-s*pi/2,false)
     if(s<0)windowAt(shell,s*4.5,-3.84,0,false)
     fixture(shell,s*4.5,1.19)
   }
   fixture(shell,0,8.06)
-  frame(shell,0,10,2.43)
+  frame(facade,0,10,2.43)
   const entry=hinge(-1.18,10,2.36,0,0)
   for(const i of [0,1]){
     const p=i===0?shell:middle
@@ -282,5 +283,6 @@ export function house(scene:T.Scene,m:Palette){
   scene.background=bg
   const fog=scene.fog=new T.FogExp2(bg,.034)
   for(const p of [shell,middle,upper])batch(p)
-  return {shell,middle,upper,entry,elderDoor,doors,leaves,gate,knob,pilot,drip,leak,sky,sun,bg,fog,lamps,lamp,fill}
+  if(facade!==shell)batch(facade)
+  return {shell,facade,middle,upper,entry,elderDoor,doors,leaves,gate,knob,pilot,drip,leak,sky,sun,bg,fog,lamps,lamp,fill}
 }

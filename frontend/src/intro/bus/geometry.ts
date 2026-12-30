@@ -15,8 +15,11 @@ export function batch(parent:T.Object3D) {
     g.setAttribute('color',new T.BufferAttribute(colors,3))
     g.applyQuaternion(new T.Quaternion().setFromEuler(new T.Euler(...angle)))
     g.translate(...xyz)
+    // Rounded boxes already have separate vertices. Index those so the rest
+    // of the batch can keep reusing shared vertices across triangles.
+    if(!g.index)g.setIndex(Array.from({length:g.attributes.position.count},(_,i)=>i))
     if(!layers.has(m))layers.set(m,[])
-    layers.get(m)!.push(g.index?g.toNonIndexed():g)
+    layers.get(m)!.push(g)
   }
   const box=(p:XYZ,d:XYZ,m:T.Material,t?:number,r=0,a?:XYZ)=>add(r?new RoundedBoxGeometry(...d,1,r):new T.BoxGeometry(...d),p,m,t,a)
   const ball=(p:XYZ,d:XYZ,m:T.Material,t?:number,a?:XYZ)=>add(new T.SphereGeometry(1,12,9).scale(...d),p,m,t,a)

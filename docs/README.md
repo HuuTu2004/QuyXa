@@ -18,6 +18,8 @@ Sau cuộc trò chuyện, nhân vật tự đi lên cầu thang. Nhấn **E** đ
 
 **C** để cúi hoặc đứng lên. Nhìn về cửa hay giường gần mình. **E** chọn thao tác đầu, **Q** chọn thao tác bên cạnh. Khi cúi, thao tác nhìn qua khe cửa hoặc chui xuống gầm giường sẽ được ưu tiên. Bạn vẫn có thể xoay đầu khi nằm hay nấp. Trên điện thoại, vuốt để nhìn và chạm vào tên thao tác. Thử lắng nghe xem tiếng bước chân có khớp với bóng trên sàn không.
 
+[Nhìn qua khe cửa](khe-cua.jpg) · [Nấp dưới gầm giường](gam-giuong.jpg)
+
 Bấm **J** để đọc sổ tay. Hãy để ý tiếng chuông và giọng người bên kia cửa. Qua mỗi lượt, manh mối về người sống và chuyến xe có thể đổi chỗ. Sổ lưu riêng bốn kết thúc đã mở. [Xem cách mở từng kết và luật chơi theo ngày](huyet-mon-01-phan-nhanh.md) nếu muốn đọc lời giải.
 
 Phần này chơi đơn. Trò chơi lưu những bước đã hoàn thành theo tên trên máy. Nếu bạn rời giữa lượt, lần sau qua cửa sẽ tiếp tục từ một bước an toàn. Khi bị giết, bạn mất toàn bộ tiến độ của lượt đó và tỉnh dậy ở sân vào ngày đầu. Nhân vật vẫn nhớ giây phút bị bắt. Nếu bị bắt trong căn hộ mở đầu, bạn tỉnh lại trên sofa. Tên và cài đặt được giữ nguyên.

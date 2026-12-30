@@ -36,9 +36,15 @@ function place({level,x,z}:Place){
   }
   return inStudy(x,z)?'Thư phòng':'Tầng ba'
 }
-function text(id:string,value:string){
-  const node=el(id)
+function text(node:HTMLElement,value:string){
   if(node.textContent!==value)node.textContent=value
+}
+function hide(node:HTMLElement,hidden:boolean){
+  if(node.hidden!==hidden)node.hidden=hidden
+}
+function pressed(node:HTMLElement,value:boolean){
+  const state=String(value)
+  if(node.getAttribute('aria-pressed')!==state)node.setAttribute('aria-pressed',state)
 }
 
 export function createScene({screen,name,settings,audio,go}:SceneContext):GameScene{
@@ -53,25 +59,34 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
   let coach:ReturnType<typeof ride>|undefined
   const p=story.p
   const pose=posture(camera,story)
-  const {update:world,solids,inspect,voicePan}=buildWorld(scene,camera,sounds!.step)
+  const {update:world,solids,inspect,voicePan}=buildWorld(scene,camera,sounds!.step,screen.software)
   if(screen.software)softwareLighting(scene)
   const root=el('estate'),mark=el('estateMark'),button=el('estateAct'),guide=el('estateGuide')
+  const taps=el('estateTaps'),ending=el('estateEnding'),warning=el('estateWarning'),fadeLayer=el('estateFade')
+  const clock=el('estateClock'),time=el('estateTime'),location=el('estatePlace'),cue=el('estateCue')
+  const speaker=el('estateName'),words=el('estateWords'),helpText=el('estateHelp')
+  const sprint=el('estateSprint'),hintToggle=el('estateHint')
   const debug=createPlanView(root),fall=collapse(root,camera,solids)
   const look=el('estateLook'),lookText=look.querySelector('span')!
   const arrow=guide.querySelector('i')!,hint=guide.querySelector('span')!,verb=button.querySelector('span')!
   let guideOn=false,run=false,bob=0,pace=0,foot=0,low=0,still=0,idle=0,previous=story.act
   let priorCycle=story.cycle
+  let route:{floor:ReturnType<typeof plan>;from:Place;to:Target;goal:ReturnType<typeof nextCorner>}|undefined
   let focus:Target|undefined,selected:Target['id']|undefined
-  let options:Target[]=[],roomOptions:RoomAction[]=[]
+  const options:Target[]=[]
+  let roomOptions:RoomAction[]=[]
   const other=el('estateOther'),alt=el('estateAlt'),crouch=el('estateCrouch')
   const alternate=alt.querySelector('span')!,stance=crouch.querySelector('span')!
   const direction=new T.Vector3(),pos=new T.Vector3(),aim=new T.Vector3()
   root.hidden=false
+  function state(key:string,value:string){
+    if(root.dataset[key]!==value)root.dataset[key]=value
+  }
   function locate(targets:Target[]){
-    camera.updateMatrixWorld()
     camera.getWorldDirection(direction)
+    const height=elevation(p),floor=p.level*rise
     let best=-Infinity,point:Target|undefined
-    focus=undefined;options=[]
+    focus=undefined;options.length=0
     for(const target of targets){
       const {x,z,level,h,range,id}=target
       if(p.level!==level||id==='nap')continue
@@ -89,7 +104,7 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
       pos.set(x,rise*level+h,z)
       aim.copy(pos).sub(camera.position).normalize()
       const aligned=direction.dot(aim)
-      const near=distance<range&&abs(elevation(p)-level*rise)<1.02
+      const near=distance<range&&abs(height-floor)<1.02
       if(near&&aligned>.5)options.push(target)
       const score=aligned-.046*distance+(near?1:0)+(target.optional?0:.078)
       if(score<best||aligned<(near?.21:.69))continue
@@ -104,76 +119,82 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
     }
     if(roomOptions.length){
       focus=point=selected=undefined
-      options=[]
+      options.length=0
     }
     const choice=options.find(t=>t.id===selected)
     if(choice)focus=point=choice
     else selected=undefined
-    other.hidden=options.length<2
-    mark.hidden=!point||story.fatal||story.escaped||story.act==='grab'
-    if(!point||mark.hidden)return
+    hide(other,options.length<2)
+    if(!point||story.fatal||story.escaped||story.act==='grab'){
+      hide(mark,true)
+      return
+    }
     pos.set(point.x,point.level*rise+point.h,point.z).project(camera)
-    mark.hidden=abs(pos.x)>.98||abs(pos.y)>.95||pos.z>1
+    hide(mark,abs(pos.x)>.98||abs(pos.y)>.95||pos.z>1)
     mark.style.left=(pos.x+1)*50+'%';mark.style.top=(1-pos.y)*50+'%'
     mark.classList.toggle('near',!!focus)
   }
   function hud(targets:Target[]){
     const s=story,dead=s.fatal,end=s.ending,over=dead||!!end
     const epilogue=end&&outcomes[end],cut=!!end&&s.age<(s.won?5.62:6)
-    if(end&&!cut)root.dataset.end=end
-    else delete root.dataset.end
-    root.dataset.cut=String(cut)
-    root.dataset.sending=String(s.branch.sending)
-    el('estateTaps').hidden=!s.branch.sending
-    root.dataset.danger=String(s.danger)
-    el('estateEnding').hidden=!epilogue||cut
-    text('estateEnding',epilogue?epilogue.kind+'　 ·　 '+s.endings.length+' / 4':'')
-    text('estateWarning',over?'':s.warning)
-    look.hidden=!inspect.opened&&!inspect.available(s,focus)
+    if(end&&!cut)state('end',end)
+    else if(root.hasAttribute('data-end'))delete root.dataset.end
+    state('cut',String(cut))
+    state('sending',String(s.branch.sending))
+    hide(taps,!s.branch.sending)
+    state('danger',String(s.danger))
+    hide(ending,!epilogue||cut)
+    text(ending,epilogue?epilogue.kind+'　 ·　 '+s.endings.length+' / 4':'')
+    text(warning,over?'':s.warning)
+    hide(look,!inspect.opened&&!inspect.available(s,focus))
     const label=inspect.opened?'Đặt xuống':'Xem gần'
-    if(lookText.textContent!==label)lookText.textContent=label
-    root.dataset.examining=String(!!inspect.opened)
+    text(lookText,label)
+    state('examining',String(!!inspect.opened))
     if(inspect.opened){
-      text('estateName',inspect.opened.title)
-      text('estateWords',settings.mobile?'Vuốt để xoay vật':'Di chuột hoặc dùng phím mũi tên để xoay vật')
-      text('estateHelp','')
+      text(speaker,inspect.opened.title)
+      text(words,settings.mobile?'Vuốt để xoay vật':'Di chuột hoặc dùng phím mũi tên để xoay vật')
+      text(helpText,'')
       return
     }
     const fade=dead?s.death!.fade:end?step(s.age,4.1,6)*.9:clamp(s.blackout,0,1)
-    el('estateFade').style.opacity=String(fade)
-    root.dataset.over=String(over)
-    root.dataset.falling=String(dead)
-    text('estateTime','Ngày '+s.day+' / 5　·　'+s.stage)
-    text('estatePlace',place(p))
-    text('estateCue',s.cue)
-    text('estateClock',s.chasing&&!dead?Math.ceil(s.seconds)+' s':'')
+    fadeLayer.style.opacity=String(fade)
+    state('over',String(over))
+    state('falling',String(dead))
+    text(time,'Ngày '+s.day+' / 5　·　'+s.stage)
+    text(location,place(p))
+    text(cue,s.cue)
+    text(clock,s.chasing&&!dead?Math.ceil(s.seconds)+' s':'')
     const line=s.voice
-    text('estateName',epilogue&&!cut?epilogue.title:line?.speaker??'')
-    text('estateWords',epilogue&&!cut?epilogue.line:line?.words??'')
+    text(speaker,epilogue&&!cut?epilogue.title:line?.speaker??'')
+    text(words,epilogue&&!cut?epilogue.line:line?.words??'')
     const {view,crouched}=s.rooms
-    const poseName=view?.kind??(crouched?'low':'standing')
-    if(root.dataset.pose!==poseName)root.dataset.pose=poseName
+    state('pose',view?.kind??(crouched?'low':'standing'))
     const action=dead||cut?'':end?s.won?'Về đại sảnh':'Trùng sinh':roomOptions[0]?.verb??focus?.verb??''
     const second=roomOptions[1]?.verb??''
-    alt.hidden=!second
-    if(alternate.textContent!==second)alternate.textContent=second
-    crouch.hidden=s.trapped||s.carrying
-    crouch.setAttribute('aria-pressed',String(crouched))
-    const postureLabel=crouched?'Đứng':'Cúi'
-    if(stance.textContent!==postureLabel)stance.textContent=postureLabel
-    button.hidden=!action
-    if(verb.textContent!==action)verb.textContent=action
-    el('estateSprint').setAttribute('aria-pressed',String(run))
-    el('estateHint').setAttribute('aria-pressed',String(guideOn))
+    hide(alt,!second)
+    text(alternate,second)
+    hide(crouch,s.trapped||s.carrying)
+    pressed(crouch,crouched)
+    text(stance,crouched?'Đứng':'Cúi')
+    hide(button,!action)
+    text(verb,action)
+    pressed(sprint,run)
+    pressed(hintToggle,guideOn)
     const help=settings.mobile?'Vuốt để nhìn quanh　·　Cần trái để đi':'WASD   Di chuyển　　 Chuột   Nhìn quanh　　 Shift   Chạy　　 C   Cúi　　 E / Q   Tương tác　　 Esc   Tạm dừng'
-    text('estateHelp',over||view?'':!s.stored?'Trình duyệt đang chặn lưu tiến độ.':s.time<15?help:'')
-    const main=targets.find(t=>t.id==='bind')??targets.find(t=>!t.optional)
-    guide.hidden=over||!!view||!s.intent||!(guideOn||s.chasing||s.branch.hunt||still>24||s.time<6&&!s.voice)
+    text(helpText,over||view?'':!s.stored?'Trình duyệt đang chặn lưu tiến độ.':s.time<15?help:'')
+    const intent=s.intent
+    hide(guide,over||!!view||!intent||!(guideOn||s.chasing||s.branch.hunt||still>24||s.time<6&&!s.voice))
     if(!guide.hidden){
-      if(hint.textContent!==s.intent)hint.textContent=s.intent
-      arrow.hidden=!main||s.act==='wind'||s.closed||s.branch.loop||s.chasing&&p.level===0&&p.z>19.5
+      text(hint,intent)
+      const main=targets.find(t=>t.id==='bind')??targets.find(t=>!t.optional)
+      hide(arrow,!main||s.act==='wind'||s.closed||s.branch.loop||s.chasing&&p.level===0&&p.z>19.5)
       if(main&&!arrow.hidden){
-        const goal=nextCorner(p,main,s.access)
+        const access=s.access,floor=plan(p.level,access)
+        if(route?.floor!==floor||route.to.level!==main.level||route.to.x!==main.x||route.to.z!==main.z||
+           route.from.x!==p.x||route.from.z!==p.z){
+          route={floor,from:{level:p.level,x:p.x,z:p.z},to:main,goal:nextCorner(p,main,access)}
+        }
+        const {goal}=route
         const angle=atan2(goal.x-p.x,p.z-goal.z)+p.yaw
         arrow.style.transform='rotate('+(angle-.7854)+'rad)'
       }
@@ -257,6 +278,7 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
       if(priorCycle!==s.cycle){
         priorCycle=s.cycle
         guideOn=run=false
+        route=undefined
         bob=pace=foot=low=still=idle=0
         selected=undefined
       }
@@ -276,8 +298,9 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
       camera.rotation.set(p.pitch+shake*.076*sin(s.time*29),p.yaw,.005*sway*cos(pace)+shake*.045*sin(s.time*43),'YXZ')
       pose.apply(dt,reduced)
       fall.frame(s,reduced)
-      const rain=!s.storm?0:p.z>9?.91:s.closed?.22:.41
-      sounds.weather(s.fatal?rain*(1-step(s.deadTime,1.49,5.82)):rain)
+      const outside=p.z>9
+      const rain=!s.storm?0:outside?.91:s.closed?.22:.41
+      sounds.weather(s.fatal?rain*(1-step(s.deadTime,1.49,5.82)):rain,outside,s.closed)
       const line=s.voice
       const waking=s.cycle>0&&s.act==='welcome'&&s.age<1.06
       s.mouth=line&&!waking?dub.speak(line.words,line,line.speaker.includes(' · '),voicePan(s)):dub.speak('')
@@ -297,7 +320,7 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
           camera.lookAt(-5.12+.81*down,4.54-.91*down,-6.42+.79*down)
         }
       }
-      world(s,dt,reduced,sway)
+      world(s,dt,reduced,sway,viewport.detailReduced)
       const targets=s.targets()
       locate(targets)
       hud(targets)

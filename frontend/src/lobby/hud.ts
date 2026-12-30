@@ -11,20 +11,22 @@ export interface Prompt {
 }
 export function hud(){
   const section=$('hall')
-  function text(id:string,value=''){
-    const e=$(id)
+  const floorName=$('floorName'),hallLine=$('hallLine'),speaker=$('speaker'),hallVerb=$('hallVerb')
+  const use=$('hallUse'),restart=$('replay'),alternate=$('hallAlternate'),shade=$('hallShade')
+  function text(e:HTMLElement,value=''){
     if(e.textContent!==value)e.textContent=value
   }
   return ({floor,line,verb,label,replay,talking,end,fade=0}:Prompt)=>{
-    text('floorName',floor)
-    text('hallLine',line)
-    text('speaker',label)
-    text('hallVerb',verb)
-    $('hallUse').hidden=!verb
-    $('replay').hidden=!replay
-    text('hallAlternate',end?'Ở lại Quỷ Xá':'Nghe lại')
-    if(section.dataset.dialogue!==String(!!talking))section.dataset.dialogue=String(!!talking)
-    if(section.dataset.end!==String(!!end))section.dataset.end=String(!!end)
-    $('hallShade').style.opacity=String(fade)
+    text(floorName,floor)
+    text(hallLine,line)
+    text(speaker,label)
+    text(hallVerb,verb)
+    if(use.hidden!==!verb)use.hidden=!verb
+    if(restart.hidden!==!replay)restart.hidden=!replay
+    text(alternate,end?'Ở lại Quỷ Xá':'Nghe lại')
+    const dialogue=String(!!talking),ended=String(!!end),opacity=String(fade)
+    if(section.dataset.dialogue!==dialogue)section.dataset.dialogue=dialogue
+    if(section.dataset.end!==ended)section.dataset.end=ended
+    if(shade.style.opacity!==opacity)shade.style.opacity=opacity
   }
 }

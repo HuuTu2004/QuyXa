@@ -6,8 +6,20 @@ const clamp = (value:number, min = 0, max = 1) => Math.min(max, Math.max(min, va
 interface Channel {
   mix: GainNode
   bed: GainNode
+  voice: GainNode
+  sources: Set<Source>
+}
+
+type MixLevels = {dialogue:number; ambience:number; effects:number}
+const buses = ['dialogue', 'ambience', 'effects'] as const
+type Buses = Record<keyof MixLevels, GainNode>
+interface SceneChannel extends Channel {
+  fade: GainNode
+  duck: GainNode
   reverb: ConvolverNode
-  sources: Source[]
+  levels: Buses
+  sends: Buses
+  voices: Set<AudioBufferSourceNode>
 }
 
 type Destination = AudioNode | AudioParam
@@ -21,10 +33,13 @@ export class HorrorSound {
   private context?:AudioContext
   private master!:GainNode
   private scene!:GainNode
-  private limiter!:DynamicsCompressorNode
+  private ui!:GainNode
   private air!:AudioBuffer
-  private channel?:Channel
-  get active(){ return this.channel }
+  private channel?:SceneChannel
+  private levels:MixLevels={dialogue:1,ambience:1,effects:1}
+  private targets=new WeakMap<AudioParam,{value:number;lag:number}>()
+  private roomSends=new WeakMap<StereoPannerNode,GainNode>()
+  get active():Channel|undefined{ return this.channel }
   private impulse!:AudioBuffer
   samples!:Samples
   get ready(){return !!this.context}
@@ -39,7 +54,7 @@ export class HorrorSound {
     try {
       if (!this.context || this.ctx.state === 'closed') {
         this.context = new Context()
-        this.samples = new Samples(this.ctx)
+        this.samples = new Samples(this.ctx, (source,end,dispose) => this.track(source,end,dispose))
         this.build()
       }
       if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {})
@@ -55,13 +70,30 @@ export class HorrorSound {
     if (this.ready) this.smooth(this.master.gain, this.volume, .012)
   }
 
+  setMixLevels(levels:MixLevels) {
+    for (const bus of buses) this.levels[bus] = clamp(levels[bus])
+    if (this.ready) this.smooth(this.ui.gain, .68 * this.levels.effects, .025)
+    const channel = this.channel
+    if (!channel) return
+    for (const bus of buses) {
+      this.smooth(channel.levels[bus].gain, this.levels[bus], .025)
+      this.smooth(channel.sends[bus].gain, this.levels[bus], .025)
+    }
+    this.updateDuck(channel)
+  }
+
   pause(value:boolean) {
+    if (value === this.muted) return
     this.muted = value
     if (this.ready) this.smooth(this.scene.gain, value ? 0 : 1, .025)
   }
 
   smooth(param:AudioParam, value:number, lag = .08) {
+    const previous = this.targets.get(param)
+    if (previous?.lag === lag && (previous.value === value ||
+      (value !== 0 && previous.value !== 0 && Math.abs(previous.value - value) < Math.max(.001, .0015 * Math.abs(value))))) return
     param.setTargetAtTime(value, this.ctx.currentTime, lag)
+    this.targets.set(param, {value, lag})
   }
 
   gain(out:Destination, value:number) {
@@ -84,14 +116,15 @@ export class HorrorSound {
   private build() {
     const ctx = this.ctx
     this.master = this.gain(ctx.destination, this.volume)
-    this.limiter = ctx.createDynamicsCompressor()
-    this.limiter.threshold.value = -13
-    this.limiter.knee.value = 8
-    this.limiter.ratio.value = 10
-    this.limiter.attack.value = .002
-    this.limiter.release.value = .18
-    this.limiter.connect(this.master)
-    this.scene = this.gain(this.limiter, this.paused ? 0 : 1)
+    const limiter = ctx.createDynamicsCompressor()
+    limiter.threshold.value = -12
+    limiter.knee.value = 8
+    limiter.ratio.value = 12
+    limiter.attack.value = .002
+    limiter.release.value = .15
+    limiter.connect(this.master)
+    this.scene = this.gain(this.filter(limiter, 'highpass', 28, .707), this.paused ? 0 : 1)
+    this.ui = this.gain(limiter, .68 * this.levels.effects)
     this.channel = undefined
 
     const rate = ctx.sampleRate
@@ -120,28 +153,79 @@ export class HorrorSound {
     const bus=this.ctx.createStereoPanner()
     bus.pan.value=clamp(pan,-1,1)
     bus.connect(output)
-    if(wet && this.channel)bus.connect(this.gain(this.channel.reverb,wet))
+    const channel = this.channel
+    if (wet && channel) {
+      const category = output === channel.voice ? 'dialogue' : output === channel.bed ? 'ambience' : 'effects'
+      const send = this.gain(channel.sends[category], wet * (category === 'dialogue' ? .62 : 1))
+      bus.connect(send)
+      this.roomSends.set(bus, send)
+    }
     return bus
   }
 
-  loop(out:AudioNode, time = this.ctx.currentTime, buffer = this.air, duration?:number) {
+  releasePanner(panner:StereoPannerNode) {
+    panner.disconnect()
+    this.roomSends.get(panner)?.disconnect()
+    this.roomSends.delete(panner)
+  }
+
+  private track(source:AudioScheduledSourceNode, endsAt=Infinity, disconnect=()=>source.disconnect()) {
+    const channel = this.channel
+    let disposed = false
+    const tracked = {
+      stop: (time:number) => source.stop(Math.min(time, endsAt)),
+      dispose() {
+        if (disposed) return
+        disposed = true
+        channel?.sources.delete(tracked)
+        disconnect()
+      }
+    }
+    channel?.sources.add(tracked)
+    source.addEventListener('ended', tracked.dispose, {once:true})
+  }
+
+  private updateDuck(channel:SceneChannel) {
+    const playing = channel.voices.size > 0 && this.levels.dialogue > 0
+    this.smooth(channel.duck.gain, playing ? .61 : 1, playing ? .035 : .22)
+  }
+
+  trackVoice(source:AudioBufferSourceNode, endsAt=Infinity, disconnect=()=>source.disconnect()) {
+    const channel = this.channel
+    if (!channel || channel.voices.has(source)) return
+    channel.voices.add(source)
+    this.updateDuck(channel)
+    const release = () => {
+      if (channel.voices.delete(source) && this.channel === channel) this.updateDuck(channel)
+    }
+    this.track(source, endsAt, () => {disconnect();release()})
+    return release
+  }
+
+  private noise(out:AudioNode, time:number, buffer:AudioBuffer, duration?:number, cleanup?:()=>void) {
     const source = this.ctx.createBufferSource()
     source.buffer = buffer
     source.loop = true
     source.connect(out)
     source.start(time, buffer === this.air ? rand(0, 4) : 0)
-    if (duration === undefined) this.channel?.sources.push(source)
-    else source.stop(time + duration)
+    const end = duration === undefined ? Infinity : time + duration
+    if (Number.isFinite(end)) source.stop(end)
+    this.track(source, end, () => {source.disconnect();cleanup?.()})
     return source
+  }
+
+  loop(out:AudioNode, time = this.ctx.currentTime, buffer = this.air, duration?:number) {
+    return this.noise(out, time, buffer, duration)
   }
 
   modulate(out:Destination, hz:number, amount:number, type:OscillatorType = 'sine') {
     const source = this.ctx.createOscillator()
     source.type = type
     source.frequency.value = hz
-    source.connect(this.gain(out, amount))
+    const level = this.gain(out, amount)
+    source.connect(level)
     source.start(this.ctx.currentTime)
-    this.channel?.sources.push(source)
+    this.track(source, Infinity, () => {source.disconnect();level.disconnect()})
     return source
   }
 
@@ -158,12 +242,13 @@ export class HorrorSound {
     node.frequency.setValueAtTime(from, t)
     node.frequency.exponentialRampToValueAtTime(to, t + length)
     if (node instanceof BiquadFilterNode) {
-      this.loop(node, t, this.air, length)
+      this.noise(node, t, this.air, length, () => {node.disconnect();env.disconnect()})
     } else {
       if(!noise)node.type = type
       node.connect(env)
       node.start(t)
       node.stop(t + length)
+      this.track(node, t + length, () => {node.disconnect();env.disconnect()})
     }
     return node
   }
@@ -214,21 +299,43 @@ export class HorrorSound {
 
   click() {
     if (!this.ready) return
-    this.layer(this.limiter, 0, .062, .138, 1800, 610, 'bandpass')
-    this.layer(this.limiter, 0, .062, .043, 327, 142, 'triangle')
+    this.layer(this.ui, 0, .062, .138, 1800, 610, 'bandpass')
+    this.layer(this.ui, 0, .062, .043, 327, 142, 'triangle')
   }
 
-  // The channel is the owner of long-running loops, even those still decoding.
+  // One fade per scene keeps dry sound, dialogue and room reflections in sync.
   begin(wet: number): Channel {
     this.stop(.104)
-    const mix = this.gain(this.scene, 0)
-    const bed = this.gain(mix, 1)
-    const reverb = this.ctx.createConvolver()
+    const ctx = this.ctx
+    const fade = this.gain(this.scene, 0)
+    const duck = this.gain(fade, 1)
+    const levels = {
+      dialogue: this.gain(fade, this.levels.dialogue),
+      ambience: this.gain(duck, this.levels.ambience),
+      effects: this.gain(fade, this.levels.effects)
+    }
+    const bed = this.gain(levels.ambience, 1)
+    const voiceCompressor = ctx.createDynamicsCompressor()
+    voiceCompressor.threshold.value = -21
+    voiceCompressor.knee.value = 10
+    voiceCompressor.ratio.value = 2.15
+    voiceCompressor.attack.value = .009
+    voiceCompressor.release.value = .115
+    voiceCompressor.connect(levels.dialogue)
+    const presence = this.filter(voiceCompressor, 'peaking', 2450, .95)
+    presence.gain.value = 1.8
+    const voice = this.gain(this.filter(presence, 'highpass', 86, .707), 1)
+    const reverb = ctx.createConvolver()
     reverb.normalize = false
     reverb.buffer = this.impulse
-    reverb.connect(this.gain(bed, wet))
-    this.smooth(mix.gain, .8, .04)
-    this.channel = {mix, bed, reverb, sources: []}
+    reverb.connect(this.gain(fade, Math.min(.74, .73 * wet)))
+    const sends = {
+      dialogue: this.gain(reverb, this.levels.dialogue),
+      ambience: this.gain(reverb, this.levels.ambience),
+      effects: this.gain(reverb, this.levels.effects)
+    }
+    this.smooth(fade.gain, .8, .04)
+    this.channel = {mix:levels.effects, bed, voice, reverb, sources:new Set(), fade, duck, levels, sends, voices:new Set()}
     return this.channel
   }
 
@@ -236,8 +343,24 @@ export class HorrorSound {
     const channel = this.channel
     if (!channel) return
     this.channel = undefined
-    this.smooth(channel.mix.gain, 0, fade)
-    const end = this.ctx.currentTime + fade * 6
-    for (const source of channel.sources) source.stop(end)
+    const ctx = this.ctx
+    const now = ctx.currentTime
+    this.smooth(channel.fade.gain, 0, fade)
+    const end = now + fade * 6
+    const sources = [...channel.sources]
+    for (const source of sources) source.stop(end)
+    channel.sources.clear()
+    const release = ctx.createConstantSource()
+    release.offset.value = 0
+    release.connect(channel.fade)
+    release.addEventListener('ended', () => {
+      // A disconnected browser graph can stop dispatching individual ended events.
+      for (const source of sources) source.dispose?.()
+      release.disconnect()
+      channel.fade.disconnect()
+      channel.reverb.disconnect()
+    }, {once:true})
+    release.start(now)
+    release.stop(end)
   }
 }

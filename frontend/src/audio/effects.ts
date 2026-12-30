@@ -3,10 +3,14 @@ import {whisper,scream} from './voices.ts'
 import type {Clip,Playback} from './samples.ts'
 
 export type Effect = 'door' | 'paper' | 'whisper' | 'scare'
+type Door = 'wood' | 'metal' | 'heavy'
 
-export function play(sound: HorrorSound, name: Effect, pan=0, door:'wood'|'metal'|'heavy'='wood') {
-  if (!sound.active) return
-  const out = sound.at(pan, name==='whisper' ? .24 : .58, sound.active.mix)
+export function play(sound: HorrorSound, name: Effect, pan=0, door:Door='wood') {
+  const channel=sound.active
+  if(channel)playThrough(sound,name,sound.at(pan,name==='whisper'?.24:.58,channel.mix),door)
+}
+
+export function playThrough(sound:HorrorSound,name:Effect,out:AudioNode,door:Door='wood') {
   const sample = (key:Clip, options:Playback) => sound.samples.play(key, out, options)
   switch (name) {
     case 'door':

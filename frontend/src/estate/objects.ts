@@ -8,8 +8,8 @@ import {dressRooms} from './dressing.ts'
 
 const pi=Math.PI
 export type Props=ReturnType<typeof tableware> & ReturnType<typeof heirlooms>
-export function objects(scene:T.Scene,m:Palette,props:Props){
-  const {put,box,group,rod,mesh,panel,floor,ball,pipe}=kit(scene)
+export function objects(scene:T.Scene,m:Palette,props:Props,simple:boolean){
+  const {put,box,group,rod,mesh,panel,floor,ball,pipe}=kit(scene,simple)
   const ground=group(0,0,0),rooms=group(0,rise,0),attic=group(0,2*rise,0)
   const office=group(studyX,2*rise,-10),study=group(0,0,0,office)
   office.rotation.y=pi
@@ -275,7 +275,7 @@ export function objects(scene:T.Scene,m:Palette,props:Props){
   const cord=group(.76,1.96,-19.36,office)
   pipe(m.linen,[[0,.51,.026],[0,.16,0],[-.087,-.31,0],[-.095,-.85,.15]],.039,cord)
   box(m.red,-.08,-.93,.179,.32,.24,.039,0,cord)
-  dressRooms(ground,rooms,study,m)
+  dressRooms(ground,rooms,study,m,simple)
   for(const g of [ground,rooms,attic,study,cloth,supplies])batch(g)
   return {ground,rooms,attic,study:office,suites,lid,washing,freezer,tools,cutlery,insideLatch,victim,earring,ribbon,jade,cord,supplies,food,rice,cloth}
 }

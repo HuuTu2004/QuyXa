@@ -4,8 +4,8 @@ import {lettering,type Palette} from './materials.ts'
 import {studyX,pathLights,planters} from './layout.ts'
 import {landscape,greenery} from './foliage.ts'
 const pi=Math.PI
-export function garden(scene:T.Scene,m:Palette){
-  const {box,mesh,panel,group,rod,floor,ball,pipe}=kit(scene)
+export function garden(scene:T.Scene,m:Palette,camera:T.PerspectiveCamera,simple:boolean){
+  const {box,mesh,panel,group,rod,floor,ball,pipe}=kit(scene,simple)
   const yard=group(0,0,0),r=rand(143)
   const {stone,lawn}=landscape()
   const stucco=lit(0xbead8b,m.plaster.map)
@@ -73,16 +73,8 @@ export function garden(scene:T.Scene,m:Palette){
       box(slate,x+s*width*.5,.122,z,.165,.264,depth,0,yard)
     }
   }
-  const fish=[0,1,2,3,4].map(i=>{
-    const g=group(-5,.035,16)
-    ball(i%2?m.red:m.gilt,0,0,0,.061,.034,.19,g)
-    ball(m.white,0,.004,.199,.068,.022,.077,g)
-    return g
-  })
-  function villa(x:number,z:number,rotation:number){
-    const g=group(x,0,z,yard)
-    g.rotation.y=rotation
-    if(z===10){
+  function villa(g:T.Group,front:boolean){
+    if(front){
       box(stucco,0,4.98,-.18,15.26,3.73,.33,0,g)
       for(const [a,b] of [[-7.63,studyX-.948],[studyX+.948,7.63]]){
         box(stucco,(a+b)/2,8.369,-.18,b-a,3.043,.33,0,g)
@@ -100,13 +92,13 @@ export function garden(scene:T.Scene,m:Palette){
     for(const s of [-1,1]){
       box(stucco,4.44*s,1.63,.029,6.41,3.27,.2,0,g)
       for(const a of [2.94,5.91])for(const b of [1.9,5.25,8.44]){
-        if(z===10&&b>7&&s===1)continue
+        if(front&&b>7&&s===1)continue
         box(m.walnut,a*s,b,.19,1.8,2.35,.15,0,g)
         box(glass,a*s,b,.31,1.57,2.14,.13,0,g)
         box(m.walnut,a*s,b,.4,.067,2.15,.063,0,g)
         box(m.walnut,a*s,b+.37,.405,1.6,.062,.075,0,g)
         box(stucco,a*s,b-1.19,.36,2.06,.16,.44,0,g)
-        if(z===10){
+        if(front){
           box(m.plaster,a*s,b+1.19,.31,2.13,.14,.47,0,g)
           for(const t of [-1,1]){
             box(m.plaster,a*s+t*.88,b,.28,.115,2.37,.27,0,g)
@@ -129,7 +121,7 @@ export function garden(scene:T.Scene,m:Palette){
       }
       rod(stucco,[s*2.56,0,1.61],[s*2.56,3.18,1.61],.176,.127,g)
       for(const h of [.15,.36,2.94,3.14])box(m.plaster,s*2.56,h,1.61,.43,.154,.44,0,g)
-      if(z===10){
+      if(front){
         for(let i=0;i<12;i++){
           const a=i*pi/6
           rod(stucco,[s*2.56+.178*Math.sin(a),.32,1.61+.178*Math.cos(a)],[s*2.56+.123*Math.sin(a),2.9,1.61+.123*Math.cos(a)],.024,.02,g)
@@ -160,21 +152,64 @@ export function garden(scene:T.Scene,m:Palette){
       ball(m.bulb,1.48*s,2,.52,.101,.21,.108,g)
       panel(m.haze,1.48*s,2,.685,1.47,1.47,g)
     }
-    if(x!==0||rotation!==0)box(m.walnut,0,1.35,.35,2.4,2.7,.25,0,g)
+    if(!front)box(m.walnut,0,1.35,.35,2.4,2.7,.25,0,g)
   }
-  villa(0,10,0)
-  for(const x of [-16,0,16])villa(x,39,pi)
-  villa(-18,16,pi/2);villa(18,16,-pi/2)
-  for(const side of [-1,1])villa(16*side,-6,side*.21)
-  greenery(yard,m)
+  villa(group(0,0,10,yard),true)
+  greenery(yard,m,simple)
   batch(yard)
+  const fish=[0,1,2,3,4].map(i=>{
+    const g=group(-5,.035,16,yard)
+    ball(i%2?m.red:m.gilt,0,0,0,.061,.034,.19,g)
+    ball(m.white,0,.004,.199,.068,.022,.077,g)
+    return g
+  })
+
+  // The surrounding villas share geometry and draw calls. Submit only the
+  // instances whose bounds intersect the current camera frustum.
+  const template=new T.Group()
+  villa(template,false)
+  batch(template)
+  const bounds=new T.Box3().setFromObject(template)
+  const placements=[[-16,39,pi],[0,39,pi],[16,39,pi],[-18,16,pi/2],[18,16,-pi/2],[-16,-6,-.21],[16,-6,.21]].map(([x,z,angle])=>{
+    const matrix=new T.Matrix4().makeRotationY(angle).setPosition(x,0,z)
+    return {matrix,bounds:bounds.clone().applyMatrix4(matrix)}
+  })
+  const backdrop=group(0,0,0,yard)
+  const villas:T.InstancedMesh[]=[]
+  for(const part of template.children){
+    if(!(part instanceof T.Mesh))continue
+    const mesh=new T.InstancedMesh(part.geometry,part.material,placements.length)
+    mesh.frustumCulled=false
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+    backdrop.add(mesh)
+    villas.push(mesh)
+  }
+  const projection=new T.Matrix4(),frustum=new T.Frustum()
+  let visibleVillas=-1
+  function updateVillas(){
+    camera.updateWorldMatrix(true,false)
+    projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+    frustum.setFromProjectionMatrix(projection,camera.coordinateSystem,camera.reversedDepth)
+    let visible=0
+    for(let i=0;i<placements.length;i++)if(frustum.intersectsBox(placements[i].bounds))visible|=1<<i
+    if(visible===visibleVillas)return
+    visibleVillas=visible
+    backdrop.visible=!!visible
+    if(!visible)return
+    for(const mesh of villas){
+      let count=0
+      for(let i=0;i<placements.length;i++)if(visible&(1<<i))mesh.setMatrixAt(count++,placements[i].matrix)
+      mesh.count=count
+      mesh.instanceMatrix.needsUpdate=true
+    }
+  }
   function bus(fake:boolean){
     const coach=group(0,0,25.35)
     const jade=lit(0x215555),cream=lit(0xd7c2a3),beam=flat(fake?0x7ceaff:0xffe69a)
     box(cream,0,1.89,0,2.67,2.86,2.91,.18,coach)
     box(jade,0,.94,-.12,2.74,1,2.94,.112,coach)
     box(m.red,0,1.37,-1.59,2.62,.113,.05,0,coach)
-    const headlights=flat(fake?0x51cfff:0xffd291,m.glow,{transparent:true,opacity:.91,side:T.DoubleSide,blending:T.AdditiveBlending,depthWrite:false,fog:false})
+    const headlights=flat(fake?0x51cfff:0xffd291,m.glow,{transparent:true,opacity:.91,side:T.DoubleSide,forceSinglePass:true,blending:T.AdditiveBlending,depthWrite:false,fog:false})
     for(const s of [-1,1]){
       box(glass,.607*s,2.159,-1.488,1.145,1.19,.103,.04,coach)
       box(m.iron,1.54*s,2.04,-1.53,.22,.51,.24,0,coach)
@@ -193,14 +228,16 @@ export function garden(scene:T.Scene,m:Palette){
   const coach=bus(false),decoy=bus(true)
   const drizzle=group(0,0,18)
   const rain=rainfall(drizzle,1850,21,12,15,.38)
-  return {yard,coach,decoy,drizzle,update(t:number,dt:number){
-    if(drizzle.visible)rain(dt)
-    for(const f of fish)f.visible=yard.visible
-    if(yard.visible)for(const [i,f] of fish.entries()){
-      const a=t*.6+i*1.256
-      f.position.x=-5+1.68*Math.cos(a)
-      f.position.z=15.5+1.29*Math.sin(a)
-      f.rotation.y=-a+Math.sin(9*a)*.19
+  return {yard,coach,decoy,drizzle,update(t:number,dt:number,detailReduced:boolean){
+    if(drizzle.visible)rain(dt,detailReduced?.55:1)
+    if(yard.visible){
+      updateVillas()
+      for(const [i,f] of fish.entries()){
+        const a=t*.6+i*1.256
+        f.position.x=-5+1.68*Math.cos(a)
+        f.position.z=15.5+1.29*Math.sin(a)
+        f.rotation.y=-a+Math.sin(9*a)*.19
+      }
     }
   }}
 }

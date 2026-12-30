@@ -9,8 +9,8 @@ import type {HorrorSound} from '../audio/sound.ts'
 
 const {sin,cos,PI}=Math
 
-export function salon({scene,materials:m}:Mansion,sound:HorrorSound){
-  const {group,box,ball,rod,mesh,panel,put,floor}=kit(scene)
+export function salon({scene,materials:m}:Mansion,sound:HorrorSound,simple=false){
+  const {group,box,ball,rod,mesh,put,floor}=kit(scene,simple)
   const {brazier,sofa:centre,sofaLeft,sofaRight,bookshelf}=hall.fixtures
   const root=group(brazier.x,lobbyY,brazier.z)
   const room=group(0,0,0,root)
@@ -52,7 +52,7 @@ export function salon({scene,materials:m}:Mansion,sound:HorrorSound){
   // Bookshelves on the left, including the return along the far wall.
   const spines=[0x5b2e27,0x514333,0x264044,0x442127,0x694e36,0x36392f].map(c=>lit(c))
   for(let bay=0;bay<4;bay++){
-    const shelf=group(bookshelf.x-brazier.x-.069,0,bookshelf.z-brazier.z+(bay-1.5)*1.45,room)
+    const shelf=group(bookshelf.x-brazier.x-.069,0,bookshelf.z-brazier.z+(bay-1.5)*1.45,simple?root:room)
     shelf.rotation.y=PI/2
     box(black,0,1.95,-.114,1.5,3.9,.24,0,shelf)
     for(const s of [-1,1]){
@@ -72,14 +72,16 @@ export function salon({scene,materials:m}:Mansion,sound:HorrorSound){
       }
     }
     box(black,0,3.91,.17,1.6,.16,.49,0,shelf)
+    if(simple)batch(shelf)
   }
 
   // Open brass fire bowl. The coals, flame bodies and embers share one origin.
   floor(shadow,0,.036,0,1.72,1.61,room)
   const profile=[[.21,.063],[.292,.094],[.208,.147],[.217,.185],[.415,.243],[.481,.42],[.49,.444],[.463,.463],[.432,.446],[.359,.29],[.041,.17]]
-  mesh(new T.LatheGeometry(profile.map(([x,y])=>new T.Vector2(x,y)),36),patina,0,0,0,room)
+  const bowlSegments=simple?24:36
+  mesh(new T.LatheGeometry(profile.map(([x,y])=>new T.Vector2(x,y)),bowlSegments),patina,0,0,0,room)
   for(const [radius,y] of [[.29,.093],[.461,.37],[.487,.433]]){
-    mesh(new T.TorusGeometry(radius,.017,6,36),brass,0,y,0,room).rotation.x=PI/2
+    mesh(new T.TorusGeometry(radius,.017,simple?5:6,bowlSegments),brass,0,y,0,room).rotation.x=PI/2
   }
   for(let i=0;i<24;i++){
     const a=i*PI/12
@@ -103,13 +105,16 @@ export function salon({scene,materials:m}:Mansion,sound:HorrorSound){
       c.quadraticCurveTo(x,h*1.08,x-d,h*.84);c.fill()
     }
   })
-  const blaze=flat(0xffd694,flame,{transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending})
+  const blaze=flat(0xffd694,flame,{transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,blending:T.AdditiveBlending})
   const flames=Array.from({length:16},(_,i)=>{
     const a=i*2.4,r=.308*rng(),height=.241+.346*rng()
-    const o=panel(blaze,r*cos(a),.48,r*sin(a),.211+rng()*.19,1,root)
-    o.rotation.y=a
-    return {o,height}
+    return {a,x:r*cos(a),z:r*sin(a),width:.211+rng()*.19,height}
   })
+  const flameMesh=new T.InstancedMesh(new T.PlaneGeometry(1,1),blaze,flames.length)
+  flameMesh.boundingSphere=new T.Sphere(new T.Vector3(0,.7,0),1)
+  flameMesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  root.add(flameMesh)
+  const flameTransform=new T.Object3D()
   const flare=put(new T.Sprite(new T.SpriteMaterial({color:0xff7028,transparent:true,blending:T.AdditiveBlending,
     map:radial([[0,'#fffe'],[.19,'#fff7'],[1,'#fff0']]),depthWrite:false})),0,.68,.24,root)
   flare.scale.set(2.41,1.74,1)
@@ -119,25 +124,33 @@ export function salon({scene,materials:m}:Mansion,sound:HorrorSound){
   const positions=new T.BufferAttribute(v,3)
   sparks.setAttribute('position',positions)
   put(new T.Points(sparks,new T.PointsMaterial({color:0xffb659,size:.014,transparent:true,opacity:.86})),0,.529,0,root)
-  let nextPop=.47
+  let nextPop=.47,lastAnimation=-1
   return (time:number,z:number,still:boolean)=>{
     root.visible=z>19
     if(!root.visible)return
     const t=still?0:time
-    const shimmer=.65*sin(t*13)+.35*sin(t*24)
-    fire.intensity=5.1+.54*shimmer
-    flare.material.opacity=.42+.061*shimmer
-    flames.forEach(({o,height},i)=>{
-      o.scale.y=height*(.94+.225*sin(t*9+i)+.19*sin(16*t+i*1.19))
-      o.rotation.z=.19*sin(4*t+i)
-      o.position.y=.43+o.scale.y*.41
-    })
-    for(let i=0;i<v.length;i+=3){
-      v[i]=.29*sin(i*2+t*1.18)
-      v[i+1]=1.067*((i*.173+t*(.35+.17*sin(i)))%1)
-      v[i+2]=.22*cos(i*4.81+t)
+    if(t!==lastAnimation){
+      lastAnimation=t
+      const shimmer=.65*sin(t*13)+.35*sin(t*24)
+      fire.intensity=5.1+.54*shimmer
+      flare.material.opacity=.42+.061*shimmer
+      for(let i=0;i<flames.length;i++){
+        const {a,x,z,width,height}=flames[i]
+        const h=height*(.94+.225*sin(t*9+i)+.19*sin(16*t+i*1.19))
+        flameTransform.position.set(x,.43+h*.41,z)
+        flameTransform.rotation.set(0,a,.19*sin(4*t+i))
+        flameTransform.scale.set(width,h,1)
+        flameTransform.updateMatrix()
+        flameMesh.setMatrixAt(i,flameTransform.matrix)
+      }
+      flameMesh.instanceMatrix.needsUpdate=true
+      for(let i=0;i<v.length;i+=3){
+        v[i]=.29*sin(i*2+t*1.18)
+        v[i+1]=1.067*((i*.173+t*(.35+.17*sin(i)))%1)
+        v[i+2]=.22*cos(i*4.81+t)
+      }
+      positions.needsUpdate=true
     }
-    positions.needsUpdate=true
     if(sound.active&&time>=nextPop&&z>=25.25){
       nextPop=time+.09+rng()**2*.87
       const out=sound.at((rng()-.5)*.39,.32,sound.active.mix)

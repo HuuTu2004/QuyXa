@@ -3,8 +3,19 @@ import * as T from 'three'
 import {animateGuest,companionFactory} from '../graphics/companions.ts'
 import {radial} from '../graphics/textures.ts'
 
-const {sin,cos,hypot,abs,min,atan2}=Math
+const {sin,cos,hypot,abs,min,max,atan2}=Math
 export interface Member {slot:number; id:number; name:string}
+
+function stairsBlockLabel(a:T.Vector3,b:T.Vector3){
+  const near=min(a.z,b.z),far=max(a.z,b.z)
+  for(const {from,to} of hall.flights){
+    if(far<=from||near>=to)continue
+    const slope=(b.x-a.x)/(b.z-a.z)
+    if(near<from&&from<far&&abs(a.x+(from-a.z)*slope)>1.55)return true
+    if(near<to&&to<far&&abs(a.x+(to-a.z)*slope)>1.55)return true
+  }
+  return false
+}
 
 // Retain at most one avatar per server slot. A new occupant gets fresh motion
 // state even when a reconnect reuses an existing skeleton.
@@ -67,6 +78,8 @@ export function createCrowd(scene:T.Scene,container:HTMLElement,simple:boolean,o
     camera.updateMatrixWorld()
     visible.length=labels.length=0
     const mix=1-Math.exp(-dt*15)
+    const strideScale=1/max(.001,dt*1.9)
+    const eye=camera.position,width=innerWidth,height=innerHeight
     for(const g of guests.values()){
       if(!g.active||!g.placed)continue
       const body=g.rig.model
@@ -78,42 +91,37 @@ export function createCrowd(scene:T.Scene,container:HTMLElement,simple:boolean,o
       }
       body.position.y=floorHeight(body.position.z)
       const angle=g.yaw-body.rotation.y
-      body.rotation.y+=atan2(sin(angle),cos(angle))*mix
+      if(angle)body.rotation.y+=atan2(sin(angle),cos(angle))*mix
       const traveled=hypot(body.position.x-x,body.position.z-z)
       const previousPhase=g.phase
       g.phase+=traveled*3.9
-      g.stride+=(min(1,traveled/Math.max(.001,dt*1.9))-g.stride)*mix
+      g.stride+=(min(1,traveled*strideScale)-g.stride)*mix
       point.copy(body.position).applyMatrix4(camera.matrixWorldInverse)
       g.depth=-point.z
-      const distance=hypot(camera.position.x-body.position.x,camera.position.z-body.position.z)
+      const distanceSquared=(eye.x-body.position.x)**2+(eye.z-body.position.z)**2
       // Footfalls still reach a listener facing away from the guest.
-      if(distance<6&&g.stride>.13&&Math.floor(previousPhase/Math.PI)!==Math.floor(g.phase/Math.PI)){
+      if(distanceSquared<6**2&&g.stride>.13&&Math.floor(previousPhase/Math.PI)!==Math.floor(g.phase/Math.PI)){
         onStep?.(body.position,g.stride)
       }
-      body.visible=g.depth>-.45 && distance>.49
-      if(!body.visible){g.label.hidden=true;continue}
+      body.visible=g.depth>-.45&&distanceSquared>.49**2
+      if(!body.visible){
+        if(!g.label.hidden)g.label.hidden=true
+        continue
+      }
       const dzStep=.21*cos(body.rotation.y)
       const slope=(floorHeight(body.position.z-dzStep)-floorHeight(body.position.z+dzStep))/.42
       animateGuest(g.rig,t+g.slot,g.phase,g.stride,slope)
-      visible.push(g)
+      if(g.depth>=.3)visible.push(g)
+      else if(!g.label.hidden)g.label.hidden=true
     }
     visible.sort((a,b)=>a.depth-b.depth)
     for(const g of visible){
       point.copy(g.rig.model.position)
       point.y+=1.91
       point.project(camera)
-      const x=(1+point.x)*innerWidth*.5,y=(1-point.y)*innerHeight*.5
-      const hiddenByStairs=hall.flights.some(f=>{
-        const a=camera.position,b=g.rig.model.position
-        if(Math.max(a.z,b.z)<=f.from||Math.min(a.z,b.z)>=f.to)return false
-        for(const z of [f.from,f.to]){
-          const k=(z-a.z)/(b.z-a.z)
-          if(k>0&&k<1&&abs(a.x+(b.x-a.x)*k)>1.55)return true
-        }
-        return false
-      })
-      const hide=hiddenByStairs||g.depth<.3||y<60||y>innerHeight-55||x<55||x>innerWidth-55||
-        labels.some(other=>abs(other.px-x)<150&&abs(other.py-y)<33)
+      const x=(1+point.x)*width*.5,y=(1-point.y)*height*.5
+      const hide=y<60||y>height-55||x<55||x>width-55||
+        labels.some(other=>abs(other.px-x)<150&&abs(other.py-y)<33)||stairsBlockLabel(eye,g.rig.model.position)
       if(g.label.hidden!==hide)g.label.hidden=hide
       if(hide)continue
       labels.push(g)

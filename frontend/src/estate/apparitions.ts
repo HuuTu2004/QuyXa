@@ -7,7 +7,7 @@ import type {Palette} from './materials.ts'
 import type {Story} from './story.ts'
 
 const {sin,cos,PI,atan2}=Math
-export function apparitions(scene:T.Scene,m:Palette){
+export function apparitions(scene:T.Scene,m:Palette,simple:boolean){
   const {group,put,rod,box,mesh,ball,floor,pipe,panel}=kit(scene)
   const bronze=lit(0xc79041,null,{specular:0xd8b374,shininess:46})
   const silk=lit(0xc72a1b,null,{emissive:0x5d0905})
@@ -51,7 +51,7 @@ export function apparitions(scene:T.Scene,m:Palette){
   rod(m.ink,[0,.343,0],[.008,.386,0],.006,.004,candlestick)
   batch(candlestick)
   const flame=group(4.92,rise+1.24,-5.32)
-  const glow=flat(0x6fcaff,m.glow,{transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide})
+  const glow=flat(0x6fcaff,m.glow,{transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,forceSinglePass:true})
   ball(flat(0x69bdff),0,.042,0,.029,.073,.024,flame)
   ball(flat(0xd7ffff),0,.03,.01,.018,.045,.02,flame)
   panel(glow,0,.059,0,1.52,1.67,flame)
@@ -118,7 +118,7 @@ export function apparitions(scene:T.Scene,m:Palette){
     }
   }),{transparent:true,depthWrite:false})
   panel(tarnish,0,0,.243,4.14,1.73,frame)
-  const reflection=actor(0),twin=actor(0),elder=actor(7)
+  const reflection=actor(0,false,simple),twin=actor(0,false,simple),elder=actor(7,false,simple)
   scene.add(elder.model,twin.model)
   frame.add(reflection.model)
   reflection.model.scale.multiply(new T.Vector3(.83,.83,.06))

@@ -1,0 +1,77 @@
+const softwareRenderer = /swiftshader|llvmpipe|softpipe|lavapipe|software|microsoft basic render|\bwarp\b/i
+
+export function selectWebGLContext(canvas: Pick<HTMLCanvasElement, 'getContext'>) {
+  const options: WebGLContextAttributes = {alpha: false, antialias: false, powerPreference: 'high-performance'}
+  const preferred = canvas.getContext('webgl2', {...options, failIfMajorPerformanceCaveat: true})
+  const gl = preferred ?? canvas.getContext('webgl2', {...options, failIfMajorPerformanceCaveat: false})
+  if (!gl) throw new Error('WebGL 2 unavailable')
+
+  const debug = gl.getExtension('WEBGL_debug_renderer_info')
+  const unmasked = debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : null
+  // Treat a caveated context with hidden adapter details conservatively.
+  const software = softwareRenderer.test(unmasked || gl.getParameter(gl.RENDERER)) || (!preferred && !unmasked)
+  return {gl, software}
+}
+
+export function createRenderScale(software: boolean) {
+  const normalFloor = software ? .26 : .38
+  const minimum = software ? .22 : normalFloor
+  const targetMs = 1000 / 60
+  const deadlineMs = targetMs + .25
+  const lateMs = targetMs * 1.12
+  let scale = 1
+  let detailReduced = false
+  let elapsed = 0, frames = 0, overBudget = 0, late = 0
+  let recentMisses = 0, stableWindows = 0
+
+  function clearWindow() {
+    elapsed = frames = overBudget = late = 0
+  }
+
+  return {
+    get scale() { return scale },
+    get detailReduced() { return detailReduced },
+    reset(initialScale = 1) {
+      scale = Math.max(minimum, Math.min(1, initialScale))
+      detailReduced = false
+      recentMisses = stableWindows = 0
+      clearWindow()
+    },
+    sample(ms: number) {
+      if (!Number.isFinite(ms) || ms <= 0) return scale
+      // Count long frames without letting one stall represent a whole window.
+      elapsed += Math.min(ms, 125)
+      frames++
+      if (ms > deadlineMs) overBudget++
+      if (ms > lateMs) late++
+      if (elapsed < 500 || frames < 4) return scale
+
+      const mean = elapsed / frames
+      // Accumulate spaced-out misses while letting isolated stalls decay.
+      recentMisses = recentMisses * .8 + (mean > deadlineMs ? late : 0)
+      const missedRefreshes = late >= Math.max(2, frames * .05) && mean > targetMs
+      const slowCadence = overBudget >= frames * .6 && mean > deadlineMs
+      if (missedRefreshes || slowCadence || recentMisses >= 2.2) {
+        // Cut optional effects before softening the entire picture.
+        if (detailReduced) {
+          const step = Math.max(.68, Math.min(.94, Math.sqrt(targetMs / mean)))
+          // On the smallest buffers, take finer steps to retain readable detail.
+          scale = scale > normalFloor ? Math.max(normalFloor, scale * step) : Math.max(minimum, scale * .94)
+        }
+        detailReduced = true
+        recentMisses = stableWindows = 0
+      } else {
+        stableWindows = late === 0 && mean <= deadlineMs ? stableWindows + 1 : 0
+        const hasHeadroom = mean < targetMs * .85
+        // Probe slowly once the browser has held its cadence for several seconds.
+        if (stableWindows >= (hasHeadroom ? 3 : 12)) {
+          if (scale < 1) scale = Math.min(1, hasHeadroom ? scale * 1.12 : scale + .025)
+          else detailReduced = false
+          stableWindows = 0
+        }
+      }
+      clearWindow()
+      return scale
+    }
+  }
+}

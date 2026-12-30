@@ -17,12 +17,12 @@ import type {Story} from './story.ts'
 import {elderDoor} from './rooms.ts'
 import {swing,person,type Body} from './physics.ts'
 
-export function buildWorld(scene:T.Scene,camera:T.PerspectiveCamera,footstep:(a:Walker)=>void){
+export function buildWorld(scene:T.Scene,camera:T.PerspectiveCamera,footstep:(a:Walker)=>void,simple:boolean){
   const crew=new Crew()
   const m=palette(),props={...tableware(m),...heirlooms(m)}
-  const h=house(scene,m),gardenView=garden(scene,m),things=objects(scene,m,props)
-  const haunting=apparitions(scene,m)
-  const cast=people(scene,camera,m,props,crew)
+  const h=house(scene,m,simple),gardenView=garden(scene,m,camera,simple),things=objects(scene,m,props,simple)
+  const haunting=apparitions(scene,m,simple)
+  const cast=people(scene,camera,m,props,crew,simple)
   const solids:Body[]=[]
   const {group,rod,floor}=kit(scene)
   const slit=floor(m.pool,2.12,rise+.028,-4,2.44,1.681)
@@ -45,8 +45,9 @@ export function buildWorld(scene:T.Scene,camera:T.PerspectiveCamera,footstep:(a:
   const dayFog=new T.Color(0xd3d3bf),nightFog=new T.Color(0x0b161c)
   const dayWindow=new T.Color(0xf9f3e7),nightWindow=new T.Color(0x3d6074)
   let night=0,light=1,first=true
-  function update(s:Story,dt:number,reduced:boolean,stride:number){
+  function update(s:Story,dt:number,reduced:boolean,stride:number,detailReduced:boolean){
     const {p,act,age,time:t}=s,y=elevation(p)
+    const access=s.access
     const slow=first?1:1-Math.exp(-dt*2.84),snap=first?1:1-Math.exp(-dt*9.68)
     const nightTarget=s.night?1:act==='towel'||act==='care'||act==='second'?.57:s.day>1?.41:0
     night=lerp(night,nightTarget,slow)
@@ -56,45 +57,53 @@ export function buildWorld(scene:T.Scene,camera:T.PerspectiveCamera,footstep:(a:
     const scare=s.fatal||!!s.branch.hunt||s.ending==='bad'||act==='grab'
     const shudder=reduced?0:s.shake
     const visible=y<rise-.05||p.level===0||p.level===2&&inStudy(p.x,p.z)
-    gardenView.yard.visible=visible&&p.z>2.63&&(p.z>10||s.access.front||act==='welcome'||p.level===2||act==='evidence')
+    gardenView.yard.visible=visible&&p.z>2.63&&(p.z>10||access.front||act==='welcome'||p.level===2||act==='evidence')
     gardenView.decoy.visible=gardenView.coach.visible=visible&&s.day===5
     gardenView.coach.position.x=1.62*s.branch.busSide
     gardenView.decoy.position.x=-gardenView.coach.position.x
     gardenView.drizzle.visible=gardenView.yard.visible&&s.storm
-    gardenView.update(t,dt)
-    h.shell.visible=p.level===0||p.z> -2.41&&p.level===1
-    things.ground.visible=p.level===0&&act!=='welcome'
-    h.middle.visible=p.level===1||p.level===0&&act!=='welcome'||p.level===2
+    gardenView.update(t,dt,detailReduced)
+    const showGround=p.level===0||p.z> -2.41&&p.level===1
+    // From the approach, the closed front door and opaque walls hide the
+    // rooms. Keep the front wall and entry leaf while the interior is hidden.
+    const behindFacade=simple&&p.level===0&&p.z>10.5&&Math.abs(p.x)<5.8&&!access.front&&Math.abs(h.entry.rotation.y)<.008
+    h.facade.visible=showGround
+    h.shell.visible=showGround&&!behindFacade
+    things.ground.visible=p.level===0&&act!=='welcome'&&!behindFacade
+    h.middle.visible=p.level===1||p.level===0&&act!=='welcome'&&!behindFacade||p.level===2
     things.rooms.visible=p.level===1||p.level===0&&y>1.7
-    h.upper.visible=p.level===2||p.level===1&&p.z> -2.4&&s.access.gate
+    h.upper.visible=p.level===2||p.level===1&&p.z> -2.4&&access.gate
     things.attic.visible=things.study.visible=p.level===2
     for(const [i,room] of things.suites.entries()){
       room.visible=p.level===1&&Math.abs(p.z-rooms[i])<6||p.level===0&&y>1.49&&i===0
     }
     solids.length=0
     const guests=crew.actors.filter(a=>a.alive)
-    swing(p,solids,h.entry,0,2.36,s.access.front?Math.PI/2:0,snap,0,guests)
+    swing(p,solids,h.entry,0,2.36,access.front?Math.PI/2:0,snap,0,guests)
     s.rooms.ajar.clear()
     const gap=s.rooms.view?.kind==='gap'?s.rooms.view.index:undefined
     const passing=(i:number)=>crew.passing.has(i)&&gap!==i&&s.rooms.visitorDoor!==i
     const elderOpen=s.rooms.open(elderDoor)||passing(elderDoor)
+    h.elderDoor.visible=h.gate.visible=h.knob.visible=h.pilot.visible=h.middle.visible
     swing(p,solids,h.elderDoor,1,1.45,elderOpen?Math.PI:1.5*Math.PI,snap,0,guests)
     if(Math.abs(h.elderDoor.rotation.y-1.5*Math.PI)>.06)s.rooms.ajar.add(elderDoor)
     for(const [i,d] of h.doors.entries()){
-      const allow=i===0?!s.branch.latched&&(!s.closed||s.admitting):i!==rooms.length-1||s.access.lastRoom
+      const allow=i===0?!s.branch.latched&&(!s.closed||s.admitting):i!==rooms.length-1||access.lastRoom
       const open=s.rooms.open(i)||allow&&passing(i)
+      d.visible=h.middle.visible
       swing(p,solids,d,1,1.45,open?0:Math.PI/2,snap,0,guests)
       if(Math.abs(d.rotation.y-Math.PI/2)>.06)s.rooms.ajar.add(i)
     }
-    swing(p,solids,h.gate,1,2.32,s.access.gate?-1.574:0,snap,0,guests)
+    swing(p,solids,h.gate,1,2.32,access.gate?-1.574:0,snap,0,guests)
     ;(h.pilot.material as T.MeshBasicMaterial).color.set(s.dark?0x331208:0xe54021)
     h.knob.rotation.x=s.dark?.33:-.28
-    bolt.visible=!s.shutterOpen
+    bolt.visible=h.middle.visible&&!s.shutterOpen
     bolt.position.x=s.shutterOpen?.12:lerp(bolt.position.x,0,snap)
     trail.visible=s.day===2&&!s.since('second')&&p.level===1
     pool.visible=s.day===2&&p.level===1
     pool.scale.x=act==='second'?.28+.72*step(age,0,5):1
     for(const [i,leaf] of h.leaves.entries()){
+      leaf.visible=h.middle.visible
       const angle=s.shutterOpen?1.5+.116*Math.sin(t*4)+shudder*.39:0
       leaf.rotation.y=lerp(leaf.rotation.y,(i?-1:1)*-angle,snap)
     }
@@ -107,17 +116,19 @@ export function buildWorld(scene:T.Scene,camera:T.PerspectiveCamera,footstep:(a:
     slit.position.z=rooms[atDoor]??-4
     shadow.visible=visitor!==undefined||s.closed
     shadow.position.z=visitor??s.bladeZ
+    things.insideLatch.visible=h.middle.visible
     things.insideLatch.rotation.x=lerp(things.insideLatch.rotation.x,s.since('visit')?0:1.5,snap)
+    things.freezer.visible=things.ground.visible
     swing(p,solids,things.freezer,0,1.31,s.found.has('tray')||s.found.has('bag')?1.6:0,snap,-Math.PI/2,guests)
-    things.cloth.visible=act!=='care'
-    things.tools.visible=s.day===1;things.cutlery.visible=s.day===2
+    things.cloth.visible=things.rooms.visible&&act!=='care'
+    things.tools.visible=things.ground.visible&&s.day===1;things.cutlery.visible=things.rooms.visible&&s.day===2
     things.victim.visible=s.day===2&&p.level===1
     things.victim.position.set(s.since('second')?4.65:5.41,rise+(s.since('second')?1.29:.763),lastDoor+(s.since('second')?0:1.04))
     things.victim.rotation.z=s.since('second')?1.56:0
     if(things.victim.visible&&s.since('second'))solids.push(person(1,4.65,lastDoor))
     things.earring.visible=!s.since('second')&&!s.found.has('thread');things.ribbon.visible=s.since('second')
-    things.food.visible=s.day===2&&s.since('cook')&&!s.since('taste')
-    things.rice.visible=s.day===2&&s.since('cook')&&!s.since('feed')
+    things.food.visible=things.ground.visible&&s.day===2&&s.since('cook')&&!s.since('taste')
+    things.rice.visible=things.ground.visible&&s.day===2&&s.since('cook')&&!s.since('feed')
     crew.update(s,dt,solids,footstep)
     things.lid.visible=things.ground.visible
     things.lid.position.set(crew.stirring?-6.24:-5.3,crew.stirring?1.024:1.22,crew.stirring?3.13:2.79)
@@ -162,11 +173,11 @@ export function buildWorld(scene:T.Scene,camera:T.PerspectiveCamera,footstep:(a:
   }
   function voicePan(s:Story){
     const source=s.voiceSource
-    const listener={x:camera.position.x,z:camera.position.z,yaw:camera.rotation.y}
-    if(source)return .73*bearing(listener,source).pan
+    const {x,y,z}=camera.position,listener={x,y,z,yaw:camera.rotation.y}
+    if(source)return .73*bearing(listener,{x:source.x,y:rise*source.level+source.h,z:source.z}).pan
     const a=crew.actors[names.indexOf(s.voice?.speaker??'')]
     if(!a?.alive||a.level!==s.p.level)return 0
-    return .48*bearing(listener,a).pan
+    return .48*bearing(listener,{x:a.x,y:elevation(a)+1.57,z:a.z}).pan
   }
   return {update,solids,inspect:examination(props),voicePan}
 }

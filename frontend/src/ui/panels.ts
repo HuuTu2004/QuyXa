@@ -25,9 +25,11 @@ function guide(mobile:boolean){
 }
 function settings(o:Settings){
   return title('Quỷ Xá','Cài đặt')+
-    range('volume','Âm lượng',o.volume)+range('sensitivity','Độ nhạy',o.sensitivity)+range('brightness','Độ sáng',o.brightness)+
+    range('volume','Âm lượng tổng',o.volume)+range('dialogue','Lời thoại',o.dialogue)+
+    range('ambience','Âm nền',o.ambience)+range('effects','Hiệu ứng',o.effects)+
+    range('sensitivity','Độ nhạy',o.sensitivity)+range('brightness','Độ sáng',o.brightness)+
     range('resolution','Độ nét 3D',o.resolution)+
-    '<label class="row">Tự giảm độ nét khi giật<input id="adaptive" type="checkbox" '+(o.adaptive?'checked':'')+'></label>'+
+    '<label class="row">Tự chỉnh đồ họa · Mục tiêu 60 FPS<input id="adaptive" type="checkbox" '+(o.adaptive?'checked':'')+'></label>'+
     '<label class="row">Giảm rung và nhấp nháy<input id="reduced" type="checkbox" '+(o.reduced?'checked':'')+'></label>'+
     '<label class="row">Điều khiển cảm ứng<input id="mobile" type="checkbox" '+(o.mobile?'checked':'')+'></label>'+
     actions(button('back','Xong'),button('defaults','Mặc định','plain'))

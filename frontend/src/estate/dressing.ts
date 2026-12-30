@@ -36,8 +36,8 @@ function inkLandscape(){
   })
 }
 
-export function dressRooms(ground:T.Group,rooms:T.Group,attic:T.Group,m:Palette){
-  const {group,box,ball,rod,pipe,panel,mesh,floor}=kit(ground)
+export function dressRooms(ground:T.Group,rooms:T.Group,attic:T.Group,m:Palette,simple:boolean){
+  const {group,box,ball,rod,pipe,panel,mesh,floor}=kit(ground,simple)
   const r=rand(74674)
   const brass=m.gilt,ceramic=lit(0x71868a,null,{specular:0xc4d3cd,shininess:56})
   const steel=lit(0xb1ae9c,null,{specular:0xd6e1ec,shininess:33})

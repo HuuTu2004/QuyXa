@@ -19,14 +19,14 @@ const cast=[
   {hair:'part',skin:0xc28f75,h:1.046,w:1.036}
 ]
 
-export function actor(index:number,seated=false){
+export function actor(index:number,seated=false,simple=false){
   const {skin,h,w,hair}=cast[index]
-  const rig=puppet(false)
+  const rig=puppet(simple)
   const {box,oval,patch}=rig
   const {hip,chest,neck,legs,arms}=dress(rig,index,skin,seated)
   const brass=0xb3824a,black=0x151212
   const dark=hair==='silver'?0x817d74:index===0||index===3?0x311c16:0x171416
-  const face=makeFace(neck,index)
+  const face=makeFace(neck,index,simple)
   face.head.rotation.y=PI
   for(const s of [-1,1]){
     oval(neck,skin,s*.086,.018,.003,.014,.03,.018)

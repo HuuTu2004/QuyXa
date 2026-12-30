@@ -121,7 +121,7 @@ export function palette(){
       }
     })),
     bulb:flat(0xffd39a),pool:flat(0xffba6d,glow,{...layer,blending:T.AdditiveBlending,opacity:.43}),
-    haze:flat(0xffdf93,glow,{...layer,blending:T.AdditiveBlending,opacity:.29,side:T.DoubleSide}),
+    haze:flat(0xffdf93,glow,{...layer,blending:T.AdditiveBlending,opacity:.29,side:T.DoubleSide,forceSinglePass:true}),
     glow
   }
 }

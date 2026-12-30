@@ -40,18 +40,18 @@ function tieThread(wrist:T.Bone){
   pipe(silk,[[0,0,-.044],[.043,-.021,-.052],[.034,-.091,-.08],[.063,-.149,-.064]],.005,knot)
   return batch(knot)
 }
-export function arrivals(scene:T.Scene) {
-  const guests=createParty(scene,lobbyY+.009)
+export function arrivals(scene:T.Scene,simple=false) {
+  const guests=createParty(scene,lobbyY+.009,simple)
   const knots=guests.slice(0,2).map(({rig},i)=>tieThread(rig.arms[i].hand))
   const residents=[[-1.625,1.07],[-1.625,1.896],[1.625,1.43]].map(([x,z],i)=>{
-    const rig=actor(7+i,true)
+    const rig=actor(7+i,true,simple)
     sit(rig,.546)
     rig.model.position.set(keeperX+x,lobbyY,keeperZ+z)
     rig.model.rotation.y=Math.sign(x)*PI/2
     scene.add(rig.model)
     return rig
   })
-  const guide=actor(6)
+  const guide=actor(6,false,simple)
   const lantern=new T.PointLight(0xffc58e,2.55,3.87)
   lantern.position.set(keeperX,lobbyY+2.16,31.49)
   scene.add(guide.model,lantern)
@@ -61,22 +61,25 @@ export function arrivals(scene:T.Scene) {
     lantern.visible=ground
     for(const [i,rig] of residents.entries()){
       rig.model.visible=ground
+      if(!ground)continue
       rig.face.animate(t,0)
       rig.neck.rotation.x=-.26+.023*cos(t+i)
       rig.chest.rotation.x=-.16+.014*sin(t*1.63+i)
       rig.neck.rotation.y=.139*sin(.52*t+i*2.1)
     }
-    const moving=step(voice,3.04,6.14)
     guide.model.visible=ground
-    guide.model.position.set(guideX+moving*4.11,lobbyY+.005,guideZ-1.75*step(moving,.42,1))
-    guide.model.rotation.y=2.59+2.55*step(voice,2.84,3.85)+1.93*step(voice,5.32,6.28)
-    animateGuest(guide,t,voice*5.23,sin(moving*PI))
-    guide.neck.rotation.x=.068+.044*sin(t*1.96)
-    guide.face.animate(t,role==='guide'?mouth:0)
-    const beckon=step(voice,.39,1.29)*(1-step(voice,2.14,3.39))
-    guide.arms[0].shoulder.rotation.z-=.89*beckon
-    guide.arms[0].elbow.rotation.x+=.91*beckon
-    guide.arms[0].hand.rotation.z=-.36*beckon
+    if(ground){
+      const moving=step(voice,3.04,6.14)
+      guide.model.position.set(guideX+moving*4.11,lobbyY+.005,guideZ-1.75*step(moving,.42,1))
+      guide.model.rotation.y=2.59+2.55*step(voice,2.84,3.85)+1.93*step(voice,5.32,6.28)
+      animateGuest(guide,t,voice*5.23,sin(moving*PI))
+      guide.neck.rotation.x=.068+.044*sin(t*1.96)
+      guide.face.animate(t,role==='guide'?mouth:0)
+      const beckon=step(voice,.39,1.29)*(1-step(voice,2.14,3.39))
+      guide.arms[0].shoulder.rotation.z-=.89*beckon
+      guide.arms[0].elbow.rotation.x+=.91*beckon
+      guide.arms[0].hand.rotation.z=-.36*beckon
+    }
     const gather=step(voice,threshold,threshold+3.07)
     for(const [i,{body,rig}] of guests.entries()){
       const [x,z]=places[i]

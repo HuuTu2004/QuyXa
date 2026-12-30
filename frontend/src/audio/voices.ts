@@ -1,5 +1,72 @@
 import {rand, type HorrorSound} from './sound.ts'
 
+// Mouth shapes use 30 Hz peaks, cached per excerpt after decoding.
+const mouthRate=30
+const envelopes=new WeakMap<AudioBuffer,Map<string,Float32Array>>()
+
+export function voiceEnvelope(buffer:AudioBuffer,start:number,length:number){
+  let clips=envelopes.get(buffer)
+  if(!clips){clips=new Map();envelopes.set(buffer,clips)}
+  const key=`${start}/${length}`
+  const cached=clips.get(key)
+  if(cached)return cached
+  const samples=buffer.getChannelData(0),rate=buffer.sampleRate
+  const result=new Float32Array(Math.ceil(length*mouthRate))
+  const last=Math.min(samples.length,Math.round((start+length)*rate))
+  for(let frame=0;frame<result.length;frame++){
+    const time=start+frame/mouthRate
+    const end=Math.min(last,Math.round((time+.044)*rate))
+    let peak=0
+    for(let i=Math.round(time*rate);i<end;i+=8)peak=Math.max(peak,Math.abs(samples[i]))
+    result[frame]=peak
+  }
+  clips.set(key,result)
+  return result
+}
+
+export function voiceMouth(envelope:Float32Array|undefined,time:number,amount:number){
+  return Math.min(1,(envelope?.[Math.floor(time*mouthRate)]??0)*amount)
+}
+
+// Voice fades belong to the recording instance so a paused line can resume
+// while the old voice and its reflection finish fading out.
+export function playVoice(sound:HorrorSound,buffer:AudioBuffer,offset:number,length:number,
+  {pan=0,wet=.19,gain=1,distant=false}={}){
+  const channel=sound.active
+  const span=Math.min(length,buffer.duration-offset)
+  if(!channel||span<=0)return
+  const ctx=sound.ctx,startedAt=ctx.currentTime,end=startedAt+span
+  const fade=Math.min(.012,span/3)
+  const source=ctx.createBufferSource()
+  source.buffer=buffer
+  const speaker=sound.at(pan,wet,channel.voice)
+  const filter=distant?sound.filter(speaker,'lowpass',1920,.6):undefined
+  const volume=sound.gain(filter??speaker,0)
+  volume.gain.setValueAtTime(0,startedAt)
+  volume.gain.linearRampToValueAtTime(gain,startedAt+fade)
+  volume.gain.setValueAtTime(gain,end-fade)
+  volume.gain.linearRampToValueAtTime(0,end)
+  source.connect(volume)
+  source.start(startedAt,offset,span)
+  const release=sound.trackVoice(source,end,()=>{
+    source.disconnect()
+    volume.disconnect()
+    filter?.disconnect()
+    sound.releasePanner(speaker)
+  })
+  return {source,pan:speaker.pan,startedAt,stop(){
+    const now=ctx.currentTime
+    release?.()
+    if(now>=end)return
+    const stopAt=Math.min(end,now+.024)
+    const level=gain*Math.min(1,(now-startedAt)/fade,(end-now)/fade)
+    volume.gain.cancelScheduledValues(now)
+    volume.gain.setValueAtTime(level,now)
+    volume.gain.linearRampToValueAtTime(0,stopAt)
+    source.stop(stopAt)
+  }}
+}
+
 export function whisper(sound:HorrorSound, out:AudioNode) {
   sound.breathe(out, 0, .38, 1.25)
   sound.layer(out, .24, .42, .086, 3350, 2260, 'bandpass', .085, .025, 2.4)

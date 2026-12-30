@@ -13,14 +13,19 @@ import type {Story} from './story.ts'
 import {struggle} from './struggle.ts'
 
 const {sin,cos,atan2,hypot,PI}=Math
-export function people(scene:T.Scene,camera:T.PerspectiveCamera,m:Palette,props:Props,crew:Crew){
+export function people(scene:T.Scene,camera:T.PerspectiveCamera,m:Palette,props:Props,crew:Crew,simple:boolean){
   const {put,group,mesh,box,rod,ball,floor,pipe}=kit(scene)
-  const party:{rig:ReturnType<typeof actor>;body:T.Object3D}[]=createParty(scene,.02)
-  const host=actor(9),girl=actor(6),old=actor(7)
+  const party:{rig:ReturnType<typeof actor>;body:T.Object3D}[]=createParty(scene,.02,simple)
+  const host=actor(9,false,simple),girl=actor(6,false,simple),old=actor(7,false,simple)
   scene.add(host.model,girl.model,old.model)
   party.push({rig:host,body:host.model},{rig:girl,body:girl.model})
   const perform=party.map(({rig})=>performanceFor(rig))
-  const groupShadows=party.map(()=>floor(m.contact,0,.027,0,.92,1.375))
+  const groupShadows=new T.InstancedMesh(new T.PlaneGeometry(.92,1.375),m.contact,party.length)
+  const shadowTransform=new T.Matrix4().makeRotationFromEuler(new T.Euler(-PI/2,0,-.69))
+  groupShadows.count=0
+  groupShadows.frustumCulled=false
+  groupShadows.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  scene.add(groupShadows)
   const right=party[1].rig.arms[1].hand
   const amulet=put(props.jewel.clone(),0,-.14,-.032,right)
   amulet.scale.setScalar(.49)
@@ -244,19 +249,21 @@ export function people(scene:T.Scene,camera:T.PerspectiveCamera,m:Palette,props:
       blanket.rotation.y=upstairs?PI/2:0
       blanket.scale.z=upstairs?studyScale:1
     }
+    const playerHeight=elevation(p)
+    let shadowCount=0
     for(const [i,{body}] of party.entries()){
       const a=crew.actors[i],y=elevation(a),d=hypot(a.x-p.x,a.z-p.z)
-      const visible=a.alive&&Math.abs(y-elevation(p))<2.37&&d>.29&&d<16.6
+      const visible=a.alive&&Math.abs(y-playerHeight)<2.37&&d>.29&&d<16.6
       body.visible=visible&&(!s.fatal||i!==1)&&s.ending!=='bad'
-      const shadow=groupShadows[i]
-      shadow.visible=body.visible&&a.level===0&&a.z>10
       if(!body.visible)continue
       body.position.set(a.x,y+.017,a.z)
       body.rotation.y=a.yaw
-      shadow.position.set(a.x-.19,y+.027,a.z-.31)
-      shadow.rotation.z=-.69
+      if(a.level===0&&a.z>10)groupShadows.setMatrixAt(shadowCount++,shadowTransform.setPosition(a.x-.19,y+.027,a.z-.31))
       perform[i](a,t,dt,talk===names[i]?mouth:0,talk===names[i])
     }
+    groupShadows.visible=shadowCount>0
+    groupShadows.count=shadowCount
+    if(shadowCount)groupShadows.instanceMatrix.needsUpdate=true
     if(ladle.visible){
       const handle=right.localToWorld(new T.Vector3(0,-.092,0))
       const scoop=new T.Vector3(-5.3+.104*sin(t*4.32),1.229,2.79+.092*cos(t*4.32))

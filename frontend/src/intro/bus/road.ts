@@ -52,7 +52,9 @@ export function highway(scene:T.Scene,m:BusMaterials) {
         #include <colorspace_fragment>
       }`
   }))
-  horizon.position.y=1.05;scene.add(horizon)
+  horizon.position.y=1.05
+  horizon.renderOrder=1
+  scene.add(horizon)
   for(const s of sides) {
     box([s*4.96,-.224,0],[.092,.32,80],m.metal,0x9ab4ab)
     box([s*4.96,-.038,0],[.134,.054,80],m.unlit,0x4a7772)

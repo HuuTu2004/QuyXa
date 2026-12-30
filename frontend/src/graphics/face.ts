@@ -43,14 +43,14 @@ const profile=[
 ]
 const gaussian=(x:number,r:number)=>exp(-((x/r)**2))
 
-export function makeFace(parent:T.Object3D,index:number){
+export function makeFace(parent:T.Object3D,index:number,simple=false){
   const [cx,eyes,lips,chin,radius,width,length,jawWidth]=faces[index]
   const top=Math.floor(index/4)*362+5
   const beard=index===1
   const geometry=new T.BufferGeometry()
   const vertices:number[]=[],indices:number[]=[],tints:number[]=[],uv:number[]=[],jaw:number[]=[],lid:number[]=[]
   // Concentrate vertices around the front quarter of the face.
-  const segments=56
+  const segments=simple?24:56
   for(let j=0;j<profile.length;j++){
     const [y,r,forward,zc,bridge=0]=profile[j]
     const v=y>=38?eyes-(y-38)*1.32:y>=-43?lerp(eyes,lips,(38-y)/81):lerp(lips,chin,(-43-y)/47)
@@ -101,7 +101,7 @@ export function makeFace(parent:T.Object3D,index:number){
   geometry.computeVertexNormals()
   const head=new T.Mesh(geometry,skin)
   parent.add(head)
-  head.add(hairCap(index,width,length))
+  head.add(hairCap(index,width,length,simple))
   const expression=head.morphTargetInfluences!
   const period=3.14+(index*1.419)%2.32
   return {head,animate(time:number,speech:number){
@@ -112,11 +112,11 @@ export function makeFace(parent:T.Object3D,index:number){
 }
 
 const hairMaterial=new T.MeshPhongMaterial({vertexColors:true,shininess:22,specular:0x141311,side:T.DoubleSide})
-function hairCap(index:number,width:number,length:number){
+function hairCap(index:number,width:number,length:number,simple:boolean){
   const geo=new T.BufferGeometry()
   const v:number[]=[],rgb:number[]=[],ix:number[]=[]
   const tone=new T.Color(index===8?0x888381:index===3?0x291917:index===7?0x292327:0x171619)
-  const columns=80,rows=13
+  const columns=simple?32:80,rows=simple?7:13
   const short=index===4,flow=index===2||index===6,sidePart=index===10
   for(let j=0;j<=rows;j++)for(let i=0;i<=columns;i++){
     const q=j/rows,a=(i/columns-.5)*2*PI

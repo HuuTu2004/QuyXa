@@ -80,18 +80,27 @@ export function createFloorPlan(bounds:Bounds,fixtures:Record<string,Fixture>,ra
     return {points,costs}
   }
   let routes:ReturnType<typeof graph>|undefined
+  let destination:{x:number;z:number;remaining:number[]}|undefined
   function waypoint(p:Position,goal:Position){
     if(clear(p,goal))return goal
     const {points,costs}=routes??=graph()
-    const last=points.map(q=>clear(q,goal)?distance(q,goal):Infinity)
+    if(!destination||destination.x!==goal.x||destination.z!==goal.z){
+      // Nearby starts on an automatic walk reuse the same cost from each corner.
+      const last=points.map(q=>clear(q,goal)?distance(q,goal):Infinity)
+      const remaining=costs.map(row=>{
+        let best=Infinity
+        for(let j=0;j<last.length;j++)best=min(best,row[j]+last[j])
+        return best
+      })
+      destination={x:goal.x,z:goal.z,remaining}
+    }
     let next=p,best=Infinity
-    for(const [i,q] of points.entries()){
+    for(let i=0;i<points.length;i++){
+      const q=points[i]
       const first=distance(p,q)
-      if(first<.01||!clear(p,q))continue
-      for(let j=0;j<points.length;j++){
-        const total=first+costs[i][j]+last[j]
-        if(total<best){best=total;next=q}
-      }
+      const total=first+destination.remaining[i]
+      if(first<.01||total>=best||!clear(p,q))continue
+      best=total;next=q
     }
     return next
   }

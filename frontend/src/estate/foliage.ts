@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {kit,lit,rand,batch} from '../graphics/craft.ts'
+import {kit,lit,rand} from '../graphics/craft.ts'
 import {canvasMap} from '../graphics/textures.ts'
 import type {Palette} from './materials.ts'
 const {PI,sin,cos}=Math
@@ -88,9 +88,9 @@ export function landscape(){
   return {lawn:lit(0xb3c188,grass),stone:lit(0xffffff,stone,{specular:0x5a5650,shininess:28})}
 }
 
-export function greenery(yard:T.Group,m:Palette){
+export function greenery(yard:T.Group,m:Palette,simple:boolean){
   const r=rand(781162)
-  const {mesh,group,rod,floor,panel,pipe}=kit(yard)
+  const {mesh,group,rod,floor,panel,pipe}=kit(yard,simple)
   const bark=lit(0x4a3b2f,m.boards.map)
   const opts={side:T.DoubleSide,alphaTest:.43,shininess:1}
   const cluster=spray(),bloom=spray(true)
@@ -154,5 +154,4 @@ export function greenery(yard:T.Group,m:Palette){
     const leaf=mesh(new T.CircleGeometry(1,5),i%4?m.green:scatter,x,.012,z,trees)
     leaf.scale.set(.023,.067,1);leaf.rotation.set(-1.54,r()*.11,r()*6.28)
   }
-  batch(trees)
 }

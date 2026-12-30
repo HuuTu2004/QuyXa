@@ -100,7 +100,7 @@ export function playEffect(sound:HorrorSound,scene:Mix,name:Effect,pan:number) {
     case 'pursuit':
       if(scene.chase)sound.smooth(scene.chase.gain,0,.022)
       scene.chase=sound.gain(scene.mix,1)
-      sample('pursuit',{gain:.81,rate:.94},scene.chase)
+      sample('pursuit',{gain:.65,rate:.94},scene.chase)
       break
     case 'scramble':
       sample('claws',{offset:.53,gain:.79,rate:1.19,length:2.37})
@@ -151,8 +151,8 @@ export function playEffect(sound:HorrorSound,scene:Mix,name:Effect,pan:number) {
         scene.bed.gain.setTargetAtTime(1,now+.74,.2)
       }
       const pair=close
-        ? {offset:1.056,rate:.97,gain:1.47}
-        : {offset:.032,length:.86,rate:.91,gain:1.25}
+        ? {offset:1.056,rate:.97,gain:1.1}
+        : {offset:.032,length:.86,rate:.91,gain:1}
       if(sample('horn',pair,air))break
       // Preserve the two distinct attacks if decoding is slow or unavailable.
       for(const [t,d] of [[0,close?.23:.14],[close?.43:.29,.28]]){

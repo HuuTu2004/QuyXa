@@ -159,11 +159,11 @@ Khi thêm một map nhiều người chơi có luật riêng, cần mở rộng 
 
 ## Đồ họa và âm thanh
 
-[createViewport](../frontend/src/core/screen.ts) đọc mật độ điểm ảnh, kích thước màn hình và thanh **Độ nét 3D**. Mốc 100% giới hạn ở 3.686.400 pixel cho máy tính, 2.359.296 pixel cho thiết bị cảm ứng và 2.073.600 pixel khi dựng bằng phần mềm. Mức 150% có thể tăng tổng số pixel lên 2,25 lần. Chỉ khi người chơi bật **Tự giảm độ nét khi giật**, game mới điều chỉnh tỷ lệ theo thời gian dựng khung hình. Khi dựng bằng phần mềm, game tắt bản đồ bóng đổ và dùng [phép tính ánh sáng rút gọn cho hai biệt thự](../frontend/src/graphics/softwareLighting.ts).
+[Bộ chọn WebGL 2](../frontend/src/core/renderQuality.ts) ưu tiên GPU hiệu năng cao và thử lại ở chế độ tương thích nếu trình duyệt từ chối yêu cầu đầu. [createViewport](../frontend/src/core/screen.ts) đọc mật độ điểm ảnh, kích thước màn hình và thanh **Độ nét 3D**. Mốc 100% giới hạn ở 3.686.400 pixel cho máy tính, 2.359.296 pixel cho thiết bị cảm ứng và 518.400 pixel khi dựng bằng phần mềm. Mức 150% có thể tăng tổng số pixel lên 2,25 lần. **Tự chỉnh đồ họa · Mục tiêu 60 FPS** bật mặc định. Khi nhiều khung hình vượt ngân sách, game ưu tiên giảm hiệu ứng phụ rồi mới hạ độ nét, và tăng độ nét dần sau khi tốc độ ổn định. Khi dựng bằng phần mềm, game tắt bản đồ bóng đổ và dùng [phép tính ánh sáng rút gọn cho hai biệt thự](../frontend/src/graphics/softwareLighting.ts).
 
 [Chi tiết nhân vật](ART.md) mô tả các bảng chất liệu. [rig.ts](../frontend/src/graphics/rig.ts) tạo khung xương và nhóm bề mặt. Tay áo, đầu gối và vạt áo nhận ảnh hưởng từ hai xương ở vùng nối. Khi đi bộ, góc hông và gối được tính từ vị trí cổ chân và độ dốc cầu thang. [craft.ts](../frontend/src/graphics/craft.ts) ghép mesh tĩnh theo vật liệu và thuộc tính đỉnh tương thích. Để các bộ phận chuyển động như bản lề và tay chân ở nhóm riêng.
 
-[HorrorSound](../frontend/src/audio/sound.ts) giữ AudioContext và kênh âm thanh của cảnh. [Samples](../frontend/src/audio/samples.ts) tải và giải mã từng tệp, dùng lại bộ đệm trong phiên. Phần mở đầu phối âm tại [intro/soundscape.ts](../frontend/src/intro/soundscape.ts) và [foley.ts](../frontend/src/intro/foley.ts). Sảnh có [lobby/soundscape.ts](../frontend/src/lobby/soundscape.ts) riêng. Tiếng bước chân, nhịp tim và tiếng gõ có phần được tạo bằng Web Audio. Tổng hợp âm tại máy giảm dữ liệu truyền cho các hiệu ứng này và cần thời gian xử lý trên thiết bị.
+[HorrorSound](../frontend/src/audio/sound.ts) giữ AudioContext và trộn ba kênh **Lời thoại**, **Âm nền** và **Hiệu ứng**. Mỗi kênh có mức âm riêng trong Cài đặt. Khi phát thoại, bộ trộn hạ âm nền rồi đưa lên dần sau câu nói. Kênh thoại lọc tiếng trầm và cân đỉnh âm để tiếng nói rõ hơn trong cảnh nhiều hiệu ứng. [Samples](../frontend/src/audio/samples.ts) tải và giải mã từng tệp, dùng lại bộ đệm trong phiên và làm mượt điểm nối vòng lặp trên một bộ đệm riêng. Phần mở đầu phối âm tại [intro/soundscape.ts](../frontend/src/intro/soundscape.ts) và [foley.ts](../frontend/src/intro/foley.ts). Sảnh có [lobby/soundscape.ts](../frontend/src/lobby/soundscape.ts) riêng. Tiếng bước chân, nhịp tim và tiếng gõ có phần được tạo bằng Web Audio. Tổng hợp âm tại máy giảm dữ liệu truyền cho các hiệu ứng này và cần thời gian xử lý trên thiết bị.
 
 | Thời điểm trên bản web | Mã và âm thanh được tải |
 |---|---|
@@ -195,7 +195,7 @@ Khi thêm một map nhiều người chơi có luật riêng, cần mở rộng 
 | Sân, vị trí bắt đầu | 14,74 → 10,12 | 83,3 → 100,1 ms | 196 |
 | Hành lang | 9,82 → 12,44 | 116,6 → 100,0 ms | 150 |
 
-Cả 28 khoảng đo trong mỗi lượt đều dài hơn 50 ms. Sân chạy chậm hơn sau khi thêm chi tiết. Có thể bật **Tự giảm độ nét khi giật** khi chơi. Các số liệu trên chỉ phản ánh quá trình dựng hình bằng CPU. Chưa đo trên điện thoại hoặc GPU thực.
+Cả 28 khoảng đo trong mỗi lượt đều dài hơn 50 ms. Sân chạy chậm hơn sau khi thêm chi tiết. Đây là kết quả dựng hình bằng CPU trước khi bổ sung chế độ tự chỉnh đồ họa nhắm 60 FPS. Chưa đo trên điện thoại hoặc GPU thực.
 
 ### Khi cần thu lại lời thoại
 

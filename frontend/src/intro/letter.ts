@@ -1,7 +1,7 @@
 import {apartment,roomPlan} from './layout.ts'
 import type {Stage,Frame} from './stage.ts'
 import * as T from 'three'
-import {batch, step} from '../graphics/craft.ts'
+import {batch, fallingLines, step} from '../graphics/craft.ts'
 import {bleedingLetter,hornAt} from './lettering.ts'
 import {furnishApartment,plaster} from './apartment.ts'
 import { canvasMap,radial,distress,paintedWood,glass } from '../graphics/textures.ts'
@@ -107,11 +107,10 @@ export function createLetter(name:string,camera:T.PerspectiveCamera):Stage{
   for(let i=0;i<rainPos.length;i+=6){
     rainPos[i]=Math.random()*3.6-1.8;rainPos[i+3]=rainPos[i]+.007
     rainPos[i+1]=Math.random()*2.6+.45
+    rainPos[i+4]=rainPos[i+1]+.076
     rainPos[i+2]=rainPos[i+5]=-1.06-Math.random()*.56
   }
-  const rain=new T.BufferGeometry()
-  rain.setAttribute('position',new T.BufferAttribute(rainPos,3))
-  scene.add(new T.LineSegments(rain,new T.LineBasicMaterial({color:0x9ddddc,transparent:true,opacity:.34})))
+  const rain=fallingLines(scene,rainPos,.54,2.46,i=>1.9+i%13*.13,{color:0x9ddddc,transparent:true,opacity:.34})
   // Writing desk, blotter and envelope. The red thread crosses the actual paper.
   const {desk}=apartment
   box(wood,desk.x,.823,desk.z,desk.width,.09,desk.depth)
@@ -205,12 +204,7 @@ export function createLetter(name:string,camera:T.PerspectiveCamera):Stage{
       fire.visible=halo.visible=broken<.86
       halo.material.opacity=.67*flicker*(1-broken)
     }
-    for(let i=0;i<rainPos.length;i+=6){
-      rainPos[i+1]-=dt*(1.9+i%13*.13)
-      if(rainPos[i+1]<.54)rainPos[i+1]+=2.46
-      rainPos[i+4]=rainPos[i+1]+.076
-    }
-    rain.attributes.position.needsUpdate=true
+    rain(dt)
     envelope.visible=read<0
     letter(read,lower,reduced)
   }

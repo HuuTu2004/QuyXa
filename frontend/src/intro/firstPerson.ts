@@ -26,11 +26,11 @@ const write=(el:HTMLElement,value:string)=>{if(el.textContent!==value)el.textCon
 
 // Each entry owns one Three.js scene. Phases within a scene keep the same clock,
 // camera and audio context. Only player actions can open the letter or board.
-type Location=[(name:string,camera:T.PerspectiveCamera)=>Stage,Phase,number,string]
+type Location=[(name:string,camera:T.PerspectiveCamera,software:boolean)=>Stage,Phase,number,string]
 const places:Record<Place,Location>={
   letter:[createLetter,'wake',0,'Bức thư bí ẩn'],
   street:[createBoarding,'street',1,'Chuyến cuối lúc nửa đêm'],
-  bus:[createBus,'aisle',1,'Chuyến xe không người lái'],
+  bus:[(_name,_camera,software)=>createBus(software),'aisle',1,'Chuyến xe không người lái'],
   villa:[createVilla,'villa',2,'Biệt thự đen']
 }
 const walks:Partial<Record<Phase,[number,number,string,string]>>={
@@ -64,7 +64,7 @@ export function createScene({screen,name,audio,settings,go}: SceneContext): Game
   function eyes(aperture=1,blur=0){
     lids.hidden=aperture>=1
     if(!lids.hidden)lids.style.setProperty('--open',aperture.toFixed(3))
-    const filter=blur>.04?'blur('+blur.toFixed(2)+'px) '+(previousFilter==='none'?'':previousFilter):previousFilter
+    const filter=blur>.04&&!viewport.detailReduced?'blur('+blur.toFixed(2)+'px) '+(previousFilter==='none'?'':previousFilter):previousFilter
     if(canvas.style.filter!==filter)canvas.style.filter=filter
   }
   function change(id:Phase){
@@ -84,7 +84,7 @@ export function createScene({screen,name,audio,settings,go}: SceneContext): Game
     releaseScene()
     place=id;spoken='';complete=0
     const [create,initial,index,title]=places[id]
-    stage=create(name,camera)
+    stage=create(name,camera,screen.software)
     ;[x,eye,z,yaw,pitch]=stage.spawn
     roll=t=pace=foot=leaving=0
     escapedAt=0

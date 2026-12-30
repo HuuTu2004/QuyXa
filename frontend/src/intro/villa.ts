@@ -1,9 +1,10 @@
 import {villaPlan} from './layout.ts'
 import {createParty} from '../graphics/party.ts'
 import {animateGuest} from '../graphics/companions.ts'
-import {step} from '../graphics/craft.ts'
+import {fallingLines,step} from '../graphics/craft.ts'
 import type {Stage} from './stage.ts'
 import * as T from 'three'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {canvasMap,distress,radial,reflection,paintedWood,charm} from '../graphics/textures.ts'
 
 const {cos,sin,PI}=Math
@@ -69,12 +70,13 @@ function skyShell(scene:T.Scene,map:T.Texture) {
     fog:false,depthWrite:false,side:T.BackSide
   }))
   sky.frustumCulled=false
-  sky.renderOrder=-100
+  // The sky sits on the far plane, so opaque scenery can depth-cull its pixels.
+  sky.renderOrder=1
   scene.add(sky)
   return sky.material.uniforms.time
 }
 
-export function createVilla(_name:string,camera:T.PerspectiveCamera):Stage {
+export function createVilla(_name:string,camera:T.PerspectiveCamera,software=false):Stage {
   const scene=new T.Scene()
   scene.fog=new T.FogExp2(0x30575c,.022)
   let seed=79232
@@ -88,6 +90,7 @@ export function createVilla(_name:string,camera:T.PerspectiveCamera):Stage {
   const dark=unlit(0x070c0e),tree=unlit(0x040b0e),treesFar=unlit(0x0c1a1a)
   const red=unlit(0xff250c),ember=unlit(0x7b1206),brass=phong(0xb7894b,{specular:0x895727})
   const batch=new Map<string,{geo:T.BufferGeometry;mat:T.Material;list:T.Matrix4[]}>(),object=new T.Object3D()
+  let region=''
   const cube=new T.BoxGeometry(),rod=new T.CylinderGeometry(1,1,1,8)
   const taper=new T.CylinderGeometry(.52,1,1,4,1,true),spike=new T.ConeGeometry(1,1,6)
   const sphere=new T.SphereGeometry(1,12,9),plane=new T.PlaneGeometry()
@@ -98,7 +101,7 @@ export function createVilla(_name:string,camera:T.PerspectiveCamera):Stage {
     if(axis)object.quaternion.setFromUnitVectors(up,axis)
     else object.rotation.set(0,angle||0,0)
     object.updateMatrix()
-    const key=geo.id+'/'+mat.uuid
+    const key=geo.id+'/'+mat.uuid+'/'+region
     if(!batch.has(key))batch.set(key,{geo,mat,list:[]})
     batch.get(key)!.list.push(object.matrix.clone())
   }
@@ -330,12 +333,17 @@ export function createVilla(_name:string,camera:T.PerspectiveCamera):Stage {
   }
   for(let s of [-1,1]){
     for(let z of [4.22,8.19,13,18]) {
+      // Keep each roadside tree in its own culling volume.
+      region=`verge/${s}/${z}`
       const base=v(s*(7.25+rand()*2),0,z)
       for(let i=-1;i<=1;i++)branch(tree,base,2.84,.178,i*.214,6)
     }
     for(let i=0;i<28;i++){
-      branch(treesFar,v(s*(10+rand()*15),0,rand()*44-15),2.74,.21,rand()-.5,3)
+      const base=v(s*(10+rand()*15),0,rand()*44-15)
+      region=`forest/${s}/${Math.floor(base.z/10)}`
+      branch(treesFar,base,2.74,.21,rand()-.5,3)
     }
+    region=`garden/${s}`
     for(let i=0;i<61;i++){
       let p=v((2.86+rand()*8.86)*s,3.7+3.59*(i%3),-.394)
       for(let j=0;j<7;j++){
@@ -350,6 +358,7 @@ export function createVilla(_name:string,camera:T.PerspectiveCamera):Stage {
       beam(tree,p,p.clone().add(v(rand()-.5,.14+rand()*.48,rand()-.5)),.077,spike,.029)
     }
   }
+  region=''
   // The bus has vanished. The opposite embankment disappears into the mist.
   box(track,0,.001,17.92,50,.009,.054)
   box(slate,0,.097,19.54,57,.22,.4)
@@ -357,6 +366,7 @@ export function createVilla(_name:string,camera:T.PerspectiveCamera):Stage {
   box(slate,0,.998,21.13,57,.109,1.77)
   for(let i=0;i<57;i++){
     const x=i-28
+    region=`ridge/${Math.floor(i/10)}`
     branch(i%3===0?tree:treesFar,v(x,0,22+rand()*10),2.9+rand(),.22,rand()*.7-.35,i%3===0?5:4)
     box(treesFar,x,.46,33,1.1,2+rand()*4,.84)
     if(i%7===0){
@@ -369,6 +379,7 @@ export function createVilla(_name:string,camera:T.PerspectiveCamera):Stage {
       glow(x,1.03,20.63,13.27,3.8,0x7bb9ba,.36)
     }
   }
+  region=''
   // Rain hangs above a pool of backlight under a rusted signal.
   const rust=phong(0x9c5744,{map})
   const signal=unlit(0xff2907)
@@ -416,22 +427,32 @@ export function createVilla(_name:string,camera:T.PerspectiveCamera):Stage {
     const obj=glow(x,.57+rand()*.83,rand()*12-1,8+rand()*10,1.981+rand()*3.22,0x7bb9ba,.22)
     haze.push([obj,x])
   }
-  const coords=[]
-  for(let i=0;i<1250;i++){
+  const coords=new Float32Array(1250*6)
+  for(let i=0;i<coords.length;i+=6){
     const x=rand()*24-12,y=rand()*12,z=rand()*26-3
-    coords.push(x,y,z,x+.031,y-.09-rand()*.19,z-.012)
+    coords[i]=x;coords[i+1]=y;coords[i+2]=z
+    coords[i+3]=x+.031;coords[i+4]=y-.09-rand()*.19;coords[i+5]=z-.012
   }
-  const rainGeo=new T.BufferGeometry()
-  rainGeo.setAttribute('position',new T.Float32BufferAttribute(coords,3))
-  const rain=new T.LineSegments(rainGeo,new T.LineBasicMaterial({color:0x88cacc,transparent:true,opacity:.109,depthWrite:false}))
-  scene.add(rain)
+  const rain=fallingLines(scene,coords,0,12,()=>1,{color:0x88cacc,transparent:true,opacity:.109,depthWrite:false})
   for(const {geo,mat,list} of batch.values()){
+    // Bake static transforms for software rasterizers, which run instance
+    // transforms for every vertex without a GPU.
+    if(software){
+      const pieces=list.map(matrix=>geo.clone().applyMatrix4(matrix))
+      const geometry=pieces.length===1?pieces[0]:mergeGeometries(pieces)!
+      if(pieces.length>1)for(const piece of pieces)piece.dispose()
+      const mesh=new T.Mesh(geometry,mat)
+      mesh.matrixAutoUpdate=false
+      scene.add(mesh)
+      continue
+    }
     const inst=new T.InstancedMesh(geo,mat,list.length)
     list.forEach((m,i)=>inst.setMatrixAt(i,m))
+    inst.matrixAutoUpdate=false
     scene.add(inst)
   }
   batch.clear()
-  const guests=createParty(scene,.041)
+  const guests=createParty(scene,.041,software)
   // The entrance is still shut until the player knocks. Let the first
   // arrivals wait closest to the door, leaving a lane down the middle.
   const waiting=[[-1.42,4.13],[1.36,4.01],[1.55,2.93],[-1.47,2.87],[-1.24,1.88],[1.16,1.87]]
@@ -463,14 +484,7 @@ export function createVilla(_name:string,camera:T.PerspectiveCamera):Stage {
     backlight.material.opacity=.56+.19*sin(t*.572)
     sky.value=reduced?0:t
     for(let [obj,x] of haze)obj.position.x=x+(reduced?0:1.68*sin(.196*t+x))
-    const points=rainGeo.attributes.position
-    for(let i=0;i<points.count;i+=2){
-      let offset=-dt*(reduced?3:8)
-      if(points.getY(i)+offset<0)offset+=12
-      points.setY(i,points.getY(i)+offset)
-      points.setY(i+1,points.getY(i+1)+offset)
-    }
-    points.needsUpdate=true
+    rain(dt*(reduced?3:8))
   }
   update(0,0,false)
   const yaw=innerWidth<innerHeight?-.255:.04

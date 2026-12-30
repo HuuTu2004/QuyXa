@@ -1,6 +1,6 @@
 import {deathFrame,deathSounds,rebirth} from '../core/death.ts'
 import type {Body} from './physics.ts'
-import {move,elevation,lastDoor,shutterZ,study,studyX,rooms,plan,type Access,type Level,type Pose} from './layout.ts'
+import {move,elevation,lastDoor,shutterZ,study,studyX,rooms,plan,rise,type Access,type Level,type Pose} from './layout.ts'
 import type {Noise} from './sound.ts'
 
 import {Rooms,frontDoor} from './rooms.ts'
@@ -51,6 +51,7 @@ interface Save {doors?:[number,boolean][];act:Act;p:Pose;found:Spot[];cycle?:num
 const start:Pose={x:0,z:20.54,level:0,yaw:0,pitch:.09}
 type Footprint={x:number;y:number;z:number;t:number;yaw:number}
 type Voice={speaker:string;words:string;duration:number;source?:Spot}
+type PlayNoise=(n:Noise,x?:number,z?:number,y?:number)=>void
 const sources:Partial<Record<Echo,Spot>>={
   kitchen:'double',double:'cookFalse',doorA:'door',doorB:'door',decoyBell:'door',
   watched:'door',beg:'spill',reply:'letter',learn:'bell',forced:'elder',recover:'rest',
@@ -80,7 +81,7 @@ export class Story {
   friend?:Pick<Pose,'x'|'z'>
   private prompted=false
   private readonly key:string
-  private readonly sound:(n:Noise,x?:number,z?:number)=>void
+  private readonly sound:PlayNoise
   private checkpoint:Save
   readonly found=new Set<Spot>()
   private queue:Voice[]=[]
@@ -106,7 +107,7 @@ export class Story {
   private cueTime=0
   private readonly go:(rescued:boolean)=>void
 
-  constructor(name:string,sound:(p:Pose)=>(n:Noise,x?:number,z?:number)=>void,go:(rescued:boolean)=>void,voiceLength:(line:string)=>number=()=>0){
+  constructor(name:string,sound:(p:Pose)=>PlayNoise,go:(rescued:boolean)=>void,voiceLength:(line:string)=>number=()=>0){
     this.voiceLength=voiceLength
     this.key='qx-estate-v1:'+name
     this.sound=sound(this.p)
@@ -265,10 +266,10 @@ export class Story {
   }
   noise(n:Noise,id?:Spot,cue=''){
     const s=id&&this.location(id)
-    this.noiseAt(n,s?.x,s?.z,cue)
+    this.noiseAt(n,s?.x,s?.z,cue,s?rise*s.level+s.h:undefined)
   }
-  noiseAt(n:Noise,x?:number,z?:number,cue=''){
-    this.sound(n,x,z)
+  noiseAt(n:Noise,x?:number,z?:number,cue='',y?:number){
+    this.sound(n,x,z,y)
     if(cue){this.lastCue=cue;this.cueTime=2.36}
     if(n==='bang'||n==='attack')this.startle=.42
   }

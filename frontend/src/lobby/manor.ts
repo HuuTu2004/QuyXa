@@ -8,9 +8,9 @@ const {PI,cos,sin}=Math
 export type Mansion=ReturnType<typeof createBloodDoor>
 
 // Two flights in line keep the far red seam visible through the moon gates.
-export function buildManor({scene,upper,materials:m}:Mansion){
+export function buildManor({scene,upper,materials:m}:Mansion,simple=false){
   const {brass,patina,black,panel,iron,moon,shadow}=m
-  const {box,mesh,group,rod,panel:picture,floor,put,pipe}=kit(scene)
+  const {box,mesh,group,rod,panel:picture,floor,put,pipe}=kit(scene,simple)
   const rnd=rand(17)
   const carpet=lit(0xd8a79e,runner(),{specular:0x070304})
   const silk=lit(0x9b7774,m.silk.map)
@@ -18,9 +18,9 @@ export function buildManor({scene,upper,materials:m}:Mansion){
   const floorSigns=['TẦNG I','TẦNG II','TẦNG III'].map(t=>flat(0xffcf8f,plaque(t)))
   const halo=m.haloMat
   const sphere=(o:T.Object3D,mat:T.Material,x:number,y:number,z:number,r:number,h=r)=>
-    mesh(new T.SphereGeometry(1,9,6).scale(r,h,r),mat,x,y,z,o)
+    mesh(new T.SphereGeometry(1,simple?7:9,simple?4:6).scale(r,h,r),mat,x,y,z,o)
   function ring(o:T.Object3D,mat:T.Material,x:number,y:number,z:number,r:number,d:number,angle=PI*2){
-    return mesh(new T.TorusGeometry(r,d,6,44,angle),mat,x,y,z,o)
+    return mesh(new T.TorusGeometry(r,d,simple?5:6,simple?28:44,angle),mat,x,y,z,o)
   }
   function lantern(o:T.Object3D,x:number,y:number,z:number,top:number){
     const l=group(x,y,z,o)
@@ -167,7 +167,7 @@ export function buildManor({scene,upper,materials:m}:Mansion){
     }
     // The flight is continuous in simulation, with eighteen individually edged treads.
     const n=18,d=(end-start)/n,r=hall.rise/n
-    const flight=group(0,0,0,o)
+    const flight=group(0,0,0,room)
     for(let k=0;k<n;k++){
       const z=end-(k+.5)*d,y=(k+.5)*r
       box(black,0,y-.14,z,3.86,.28,d+.001,0,flight)
@@ -226,6 +226,7 @@ export function buildManor({scene,upper,materials:m}:Mansion){
       sphere(arm,brass,.62,-.25,0,.037,.099)
     }
     batch(crown)
+    batch(flight)
     batch(o)
     const candle=put(new T.PointLight(0xffa662,9,7.4),-.53,3.14,mid+.27,room)
     const cold=put(new T.PointLight(0x8ad7ff,8,7.65),.55,3.13,end-1.48,room)
@@ -242,13 +243,18 @@ export function buildManor({scene,upper,materials:m}:Mansion){
   return (time:number,z:number,dim:number)=>{
     upper.visible=z<20.5
     dust.visible=z>10
-    dust.position.y=.27*sin(.49*time)
-    dust.position.x=.32*sin(time*.27)
-    rooms.forEach(({room,candle,cold,crown},i)=>{
+    if(dust.visible){
+      dust.position.y=.27*sin(.49*time)
+      dust.position.x=.32*sin(time*.27)
+    }
+    const flicker=1+.032*sin(12*time)
+    for(let i=0;i<rooms.length;i++){
+      const {room,candle,cold,crown}=rooms[i]
       room.visible=i?z>12.2:z>5.7&&z<27.2
-      candle.intensity=(i?10.7:7.12)*(1+.032*sin(12*time))*dim
+      if(!room.visible)continue
+      candle.intensity=(i?10.7:7.12)*flicker*dim
       cold.intensity=(i?13.9:9)*dim
       crown.rotation.z=.033*sin(time*1.8+i)
-    })
+    }
   }
 }

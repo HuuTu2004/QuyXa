@@ -11,14 +11,45 @@ import {highway, destination} from './road.ts'
 import {cabin} from './cabin.ts'
 import {cockpit} from './cockpit.ts'
 
-export function createBus():Stage{
+function bakeSeatedPose(model:T.SkinnedMesh){
+  model.updateMatrixWorld(true)
+  const {geometry,material}=model
+  const {position,normal}=geometry.attributes
+  const vertex=new T.Vector3(),tip=new T.Vector3()
+  for(let i=0;i<position.count;i++){
+    vertex.fromBufferAttribute(position,i)
+    tip.fromBufferAttribute(normal,i).add(vertex)
+    model.applyBoneTransform(i,vertex)
+    // Transform the end of the normal and subtract the transformed origin
+    // so both points use exactly the same skin weights.
+    model.applyBoneTransform(i,tip).sub(vertex).normalize()
+    position.setXYZ(i,vertex.x,vertex.y,vertex.z)
+    normal.setXYZ(i,tip.x,tip.y,tip.z)
+  }
+  geometry.deleteAttribute('skinIndex')
+  geometry.deleteAttribute('skinWeight')
+  const mesh=new T.Mesh(geometry,material)
+  mesh.matrix.copy(model.matrix)
+  mesh.matrixAutoUpdate=false
+  mesh.add(...model.children.slice())
+  model.skeleton.dispose()
+  return mesh
+}
+
+export function createBus(simple=false):Stage{
   const scene=new T.Scene()
   scene.background=new T.Color(0x214849)
   const fog=new T.Fog(0x366666,4.8,21)
   scene.fog=fog
   const m=busMaterials()
   const travel=highway(scene,m)
-  cabin(scene,m)
+  const passengers=cabin(scene,m,simple)
+  // These passengers hold the same seated pose for the entire prologue ride.
+  if(simple)for(const {model} of passengers){
+    const mesh=bakeSeatedPose(model)
+    scene.remove(model)
+    scene.add(mesh)
+  }
   const {wheel,charm,windshield}=cockpit(scene,m)
   const haunt=invader(scene)
   const shatter=createFractures(scene,windshield)
