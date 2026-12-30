@@ -57,7 +57,7 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
   const camera=new T.PerspectiveCamera(68,1,.034,78)
   scene.add(camera)
   // Start around 384×216 on a Full HD screen before sampling the yard.
-  const viewport=createViewport(screen,camera,68,84,.6)
+  const viewport=createViewport(screen,camera,{landscape:68,portrait:84,cpuInitialScale:.6})
   let sounds:ReturnType<typeof estateAudio>
   let seatListener:Listener|undefined
   const dub=dubbing(audio,'estateVi')

@@ -101,10 +101,13 @@ test('lowers quality when a steady cadence stays below 60 FPS', () => {
   }
 })
 
-test('lowers GPU resolution in the first sustained slow window', () => {
-  const controller = createRenderScale(false)
+test('lowers GPU resolution in the first slow window when no effect can be reduced', () => {
+  const controller = createRenderScale(false, false)
+  const withEffects = createRenderScale(false)
   assert.equal(sample(controller, 18, 27), 1)
   assert.ok(sample(controller, 18, 1) < 1)
+  assert.equal(sample(withEffects, 18, 28), 1)
+  assert.equal(withEffects.detailReduced, true)
 })
 
 test('reacts when missed refreshes recur across sampling windows', () => {

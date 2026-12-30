@@ -13,6 +13,8 @@ export interface Mix extends Ambience {
   chase?:GainNode; idle?:Bed
 }
 
+const impactCurve=Float32Array.from({length:1025},(_,i)=>.91*Math.tanh((i/512-1)*3.5))
+
 function echo(sound:HorrorSound,to:AudioNode,time:number,level:number){
   const node=sound.ctx.createDelay(1)
   node.delayTime.value=time
@@ -189,8 +191,8 @@ export function playEffect(sound:HorrorSound,scene:Mix,name:Effect,pan:number) {
       break
     }
     case 'windshieldHit':
-      sample('slam',{offset:.338,length:.186,rate:1.19,gain:.79,fade:.002,tail:.078})
-      sound.knock(out,0,.375,.78)
+      sample('slam',{offset:.338,length:.159,rate:1.19,gain:.69,fade:.002,tail:.073})
+      sound.knock(out,0,.31,.78)
       sound.metal(out,.046,.158,1.1)
       line(.011,.128,.21,2120,741,'bandpass',.003,.022,3.2)
       break
@@ -215,21 +217,35 @@ export function playEffect(sound:HorrorSound,scene:Mix,name:Effect,pan:number) {
         sound.smooth(scene.bed.gain,.34,.055)
         scene.bed.gain.setTargetAtTime(1,now+.31,.28)
       }
+      // Give the impacts their own soft ceiling and clear that path for the shout.
+      const weight=sound.gain(scene.mix,1)
+      weight.gain.setValueAtTime(1,now+.237)
+      weight.gain.exponentialRampToValueAtTime(.45,now+.333)
+      weight.gain.exponentialRampToValueAtTime(.23,now+.56)
+      const body=sound.ctx.createWaveShaper()
+      body.curve=impactCurve
+      body.oversample='2x'
+      body.connect(weight)
+      const front=sound.at(pan,.28,body)
       // Start at the transients in the recordings so the crack and the weight land together.
-      const crack=sample('glass',{offset:.132,length:.63,rate:1.04,gain:1.14,fade:.002,tail:.27})
-      sample('slam',{offset:.332,length:.245,rate:.93,gain:1.07,fade:.002,tail:.118})
-      sound.knock(out,0,.54,.85)
-      line(.002,.24,.43,184,71,'sine',.003,.027)
-      line(0,.17,crack?.36:.58,5480,1380,'bandpass',.002,.018,1.35)
+      const crack=sample('glass',{offset:.137,length:.56,rate:1.04,gain:1.48,fade:.001,tail:.3},front)
+      sample('slam',{offset:.332,length:.245,rate:.93,gain:1.26,fade:.002,tail:.118},front)
+      sound.knock(front,0,.63,.85)
+      sound.layer(front,.002,.24,.5,184,71,'sine',.003,.039)
+      sound.layer(front,0,.164,crack?.53:.72,5480,1380,'bandpass',.002,.026,1.35)
+      sound.layer(front,.004,.176,.82,2160,490,'bandpass',.002,.055,.83)
 
       // The windshield frame buckles first, then the dashboard and the other door answer.
-      const frame=sound.at(pan-.63,.35,scene.mix)
-      const dash=sound.at(pan+.51,.31,scene.mix)
-      sample('slam',{offset:.352,length:.14,rate:1.21,gain:.68,delay:.071,tail:.067},frame)
-      sound.metal(frame,.075,.33,.72)
-      sound.knock(dash,.163,.43,.82)
-      sound.metal(dash,.168,.27,.95)
-      sound.metal(out,.25,.18,1.16)
+      const frame=sound.at(pan-.63,.26,body)
+      const dash=sound.at(pan+.51,.24,body)
+      sample('slam',{offset:.352,length:.14,rate:1.21,gain:.86,delay:.071,tail:.067},frame)
+      sound.metal(frame,.075,.38,.72)
+      sound.layer(frame,.078,.13,.64,1880,521,'bandpass',.002,.034,.96)
+      sound.knock(dash,.163,.55,.82)
+      sound.metal(dash,.168,.34,.95)
+      sound.layer(dash,.167,.143,.68,1420,390,'bandpass',.002,.031,.9)
+      sound.metal(front,.25,.22,1.16)
+      sound.layer(front,.239,.144,.49,721,189,'lowpass',.002,.026)
       for(const [i,delay] of [.036,.09,.112,.186,.216,.281,.363,.477,.59].entries()){
         const hz=5870-(i%4)*614
         sound.layer(i%2?frame:dash,delay,.12,.16*(1-delay),hz,hz*.61,'bandpass',.001,.005,4.8)

@@ -33,13 +33,21 @@ export async function createScreen(canvas:HTMLCanvasElement,settings:Settings,co
   return {backend:'webgl',renderer,software,settings}
 }
 
+interface ViewportOptions {
+  landscape?:number
+  portrait?:number
+  cpuInitialScale?:number
+  detailFirst?:boolean
+}
+
 // One persistent WebGL context. Each active scene owns its camera and quality
 // history. Resize on demand so inactive maps never touch the drawing buffer.
-export function createViewport({renderer,software,settings,backend}:Screen,camera:T.PerspectiveCamera,landscape=66,portrait=83,cpuInitialScale=.5){
+export function createViewport({renderer,software,settings,backend}:Screen,camera:T.PerspectiveCamera,
+  {landscape=66,portrait=83,cpuInitialScale=.5,detailFirst=true}:ViewportOptions={}){
   // Keep software rasterization on a smaller pixel budget from its first frame.
   const coarse=matchMedia('(pointer:coarse)').matches
   const budget=backend==='cpu'?230400:software?518400:coarse?2359296:3686400
-  const resolution=createRenderScale(software)
+  const resolution=createRenderScale(software,detailFirst)
   let density=0,quality=0,adaptive=false
   let w=0,h=0
   function resetQuality(){

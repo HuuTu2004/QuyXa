@@ -25,7 +25,7 @@ export function selectWebGLContext(canvas: Pick<HTMLCanvasElement, 'getContext'>
   return {gl, software}
 }
 
-export function createRenderScale(software: boolean) {
+export function createRenderScale(software: boolean, detailFirst = true) {
   const normalFloor = software ? .26 : .38
   const minimum = software ? .22 : normalFloor
   const targetMs = 1000 / 60
@@ -75,13 +75,13 @@ export function createRenderScale(software: boolean) {
       const missedRefreshes = late >= Math.max(2, frames * .05) && mean > targetMs
       const slowCadence = overBudget >= frames * .6 && mean > deadlineMs
       if (missedRefreshes || slowCadence || recentMisses >= 2.2) {
-        // Give software effects a window to recover. On GPU, sustained slow
-        // cadence needs a resolution step even where there are no effects to cut.
+        // Reduce resolution immediately on sustained overload in scenes with
+        // no optional effects to cut first.
         if (probeFrom !== undefined) {
           scale = probeFrom
           probeFrom = undefined
           recoveryDelay = 12
-        } else if (detailReduced || (!software && slowCadence)) {
+        } else if (detailReduced || (!detailFirst && slowCadence)) {
           const step = Math.max(.68, Math.min(.94, Math.sqrt(targetMs / mean)))
           // On the smallest buffers, take finer steps to retain readable detail.
           scale = scale > normalFloor ? Math.max(normalFloor, scale * step) : Math.max(minimum, scale * .94)

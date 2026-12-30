@@ -47,7 +47,7 @@ function cullPointLights(scene:T.Scene){
 }
 
 function prepareStairRendering(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera,
-  prepare:(preview:T.PerspectiveCamera)=>void){
+  hardware:boolean,prepare:(preview:T.PerspectiveCamera)=>void){
   const visibility:{object:T.Object3D;visible:boolean}[]=[]
   const lights:{light:T.Light;mask:number;intensity:number}[]=[]
   scene.traverse(object=>{
@@ -64,10 +64,14 @@ function prepareStairRendering(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.P
     renderer.setScissor(0,0,width,height)
     renderer.setScissorTest(true)
     // Sample the foyer, the next room as it comes into view, and the stairs.
-    for(const [z,pitch] of [[28.45,.016],[27.12,.016],[23.9,.373]]){
+    const roomEntry=27.12
+    for(const [z,pitch] of [[28.45,.016],[roomEntry,.016],[23.9,.373]]){
       preview.position.set(0,1.62+floorHeight(z),z)
       preview.rotation.set(pitch,0,0,'YXZ')
       prepare(preview)
+      // The room lights change the shader variants even for surfaces outside
+      // the preview's frustum. Compile those before the player can turn.
+      if(hardware&&z===roomEntry)renderer.compile(scene,preview)
       renderer.render(scene,preview)
     }
     renderer.getContext().finish()
@@ -90,7 +94,7 @@ export function returnToHall(context:SceneContext){
 export function createScene({screen,name,audio:sound,settings,online,go}:SceneContext,returned=false,rescued=false):GameScene{
   const stage=createBloodDoor(screen.software)
   const camera=new T.PerspectiveCamera(66,1,.035,35)
-  const viewport=createViewport(screen,camera)
+  const viewport=createViewport(screen,camera,{detailFirst:screen.software})
   const walker=createWalker(),p=walker.pose
   const section=$('hall'),tags=$('guestNames')
   const planView=createPlanView(section)
@@ -99,7 +103,7 @@ export function createScene({screen,name,audio:sound,settings,online,go}:SceneCo
   const cullLights=screen.software?cullPointLights(stage.scene):null
   if(screen.backend==='webgl'){
     if(cullLights)softwareLighting(stage.scene)
-    if(!returned)prepareStairRendering(screen.renderer,stage.scene,camera,preview=>{
+    if(!returned)prepareStairRendering(screen.renderer,stage.scene,camera,!screen.software,preview=>{
       const z=preview.position.z
       manor(0,z,1)
       fire(0,z,true)
