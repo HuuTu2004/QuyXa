@@ -71,7 +71,8 @@ export function createViewport({renderer,software,settings,backend}:Screen,camer
     }
     if(!adaptive)return
     const before=resolution.scale
-    if(resolution.sample(dt*1000)!==before)resize()
+    const work=backend==='cpu'?renderer.frameWorkMilliseconds:undefined
+    if(resolution.sample(dt*1000,work)!==before)resize()
   }
   resetQuality()
   resize()

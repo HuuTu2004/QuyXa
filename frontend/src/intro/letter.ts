@@ -2,7 +2,8 @@ import {apartment,roomPlan} from './layout.ts'
 import type {Stage,Frame} from './stage.ts'
 import * as T from 'three'
 import {batch, fallingLines, step} from '../graphics/craft.ts'
-import {bleedingLetter,hornAt} from './lettering.ts'
+import {bleedingLetter} from './lettering.ts'
+import {hornAt,letterLine} from './direction.ts'
 import {furnishApartment,plaster} from './apartment.ts'
 import { canvasMap,radial,distress,paintedWood,glass } from '../graphics/textures.ts'
 import { createFurniture } from '../graphics/furniture.ts'
@@ -166,7 +167,7 @@ export function createLetter(name:string,camera:T.PerspectiveCamera):Stage{
   amber.position.set(.53,1.25,-.12)
   cold.position.set(-.23,1.81,-.77)
   scene.add(amber,cold,new T.HemisphereLight(0xc7dfe3,0x55443c,.39))
-  const letter=bleedingLetter(camera,name)
+  const letter=bleedingLetter(camera,name,letterLine)
   const headlights=new T.PointLight(0xffe3bc,0,6)
   scene.add(headlights)
   batch(room)

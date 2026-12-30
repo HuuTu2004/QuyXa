@@ -1,5 +1,6 @@
-import {streetPlan} from './layout.ts'
+import {streetFixtures,streetPlan} from './layout.ts'
 import type {Stage} from './stage.ts'
+import {createStreetscape} from './streetscape.ts'
 import * as T from 'three'
 import {canvasMap,distress,radial,reflection,glass} from '../graphics/textures.ts'
 import {kit,lit,flat,rand,step,rainfall,batch} from '../graphics/craft.ts'
@@ -27,13 +28,14 @@ function livery(){
   })
 }
 
-export function createBoarding():Stage{
+export function createBoarding(_name:string,camera:T.PerspectiveCamera,software=false):Stage{
   const scene=new T.Scene()
-  scene.background=new T.Color(0x0b1e24)
-  scene.fog=new T.FogExp2(0x153036,.089)
+  scene.background=new T.Color(0x293e41)
+  scene.fog=new T.FogExp2(scene.background,.061)
+  const updateStreet=createStreetscape(scene,software)
   const scenery=new T.Group()
   scene.add(scenery)
-  const {group,box,rod,ball,panel,floor,pipe}=kit(scenery)
+  const {group,box,rod,ball,panel,floor,pipe}=kit(scenery,software)
   const ink=lit(0x151817),tire=lit(0x101212),steel=lit(0x545e56,null,{specular:0x77776c,shininess:28})
   const pale=lit(0xb5ae8c),paint=lit(0xd3ccbb,livery()),red=flat(0xff2910)
   const gold=lit(0xad7c2e),black=flat(0x060909)
@@ -43,9 +45,9 @@ export function createBoarding():Stage{
     c.fillStyle='#4e4e48';c.fillRect(0,0,w,h)
     distress(c,w,h,65000)
   })
-  road.wrapS=road.wrapT=T.RepeatWrapping;road.repeat.set(9,9)
+  road.wrapS=road.wrapT=T.RepeatWrapping;road.repeat.set(13,13)
   const wet=lit(0x8b9b96,road,{specular:0x879a94,shininess:15,bumpMap:road,bumpScale:.017})
-  floor(wet,0,0,0,56,56)
+  floor(wet,0,0,0,80,80)
   const ripple=reflection()
   const light=(x:number,y:number,z:number,color:T.ColorRepresentation,power:number,range:number)=>{
     const l=new T.PointLight(color,power,range,1.8);l.position.set(x,y,z);scene.add(l);return l
@@ -59,30 +61,11 @@ export function createBoarding():Stage{
     const m=flat(color,ripple,{transparent:true,depthWrite:false,opacity,blending:T.AdditiveBlending})
     floor(m,x,.007,z,w,d)
   }
-  scene.add(new T.HemisphereLight(0xbcd9e8,0x4e4139,.6))
-  light(-4.2,3.82,3.2,0x78c9da,14,8)
-  const rng=rand(310)
-  for(let i=-6;i<=6;i++){
-    let x=i*4.6
-    box(ink,x,0,5.98,4.59,.13,.182)
-    box(ink,x,.018,7.76,4.59,.082,3.37)
-    box(pale,x,.011,2.43,1.32,.008,.085)
-    for(let s of [-1,1]){
-      const z=s*10.42
-      box(ink,x,4.7,z,4.59,9.4,1.66)
-      for(let j=0;j<4;j++)for(let k=-1;k<=1;k++){
-        box(rng()<.17?glazing:black,x+k*1.35,1+j*2.2,z-s*.85,.94,1.32,.12)
-      }
-    }
-    if(i%2===0)continue
-    rod(ink,[x,.14,6.04],[x,6.9,6.04],.137,.072)
-    pipe(ink,[[x,4.751,6],[x,5.503,5.63],[x,5.6,4.35]],.04)
-    box(ink,x,5.568,4.366,.417,.145,.796)
-    box(moonlight,x,5.49,4.366,.368,.025,.745)
-    glare(x,5.371,4.368,0xb0fffe,3.2,2,.45)
-    for(let j=0;j<4;j++)pipe(ink,[[x,6.22+.19*j,6],[x+5,5+j*.18,6],[x+9.2,6.22+.19*j,6]],.018)
-  }
-  for(let i=0;i<13;i++)glare(rng()*29-13,.53+rng(),-4+rng()*6,0x6b9299,7,1.32,.17)
+  scene.add(new T.HemisphereLight(0xbcd9d9,0x4e4139,.78))
+  const {x:lampX,z:lampZ}=streetFixtures.lamp
+  light(lampX,4.3,lampZ-1.31,0xb9d5c4,10.4,9)
+  glare(lampX,4.33,lampZ-1.31,0xb9d5c4,1.62,.94,.48)
+  light(-3.07,2.71,7.31,0xcda77b,2.1,4)
   // Rear folding entrance at the curb. The last row lines up with the aisle spawn.
   box(ink,-3.36,.783,-1.392,9.04,.361,2.56,.1)
   box(steel,-3.36,3.394,-1.346,9.22,.37,2.69,.18)
@@ -126,8 +109,8 @@ export function createBoarding():Stage{
     for(let y=0;y<h;y+=4){c.fillStyle='#09060398';c.fillRect(0,y,w,1)}
     distress(c,w,h,4100)
   }))
-  box(ink,-3.881,2.664,.048,2.308,.458,.096)
-  panel(sign,-3.881,2.664,.099,2.25,.394)
+  box(ink,-1.74,2.692,.048,1.588,.412,.096)
+  panel(sign,-1.74,2.692,.099,1.53,.352)
   for(let j=0;j<4;j++){
     const y=.14+.236*j,z=.058-.298*j
     box(ink,0,y,z,1.27,.227,.36)
@@ -153,10 +136,11 @@ export function createBoarding():Stage{
   const rain=rainfall(scene,1260,17,6,16,.18)
   batch(scenery)
   return {
-    scene,spawn:[-3.025,1.542,6.089,.021,.03],plan:streetPlan,target:[0,.186],
-    update(t,dt,_reduced,{board}){
+    scene,spawn:[-3.025,1.542,6.089,camera.aspect<1?-.43:-.37,.026],plan:streetPlan,target:[0,.186],
+    update(t,dt,reduced,{board}){
       rain(dt)
-      bulb.intensity=(4.87+.36*sin(t*19))*(1-step(board,.4,1)*.89)
+      updateStreet(t,reduced)
+      bulb.intensity=(4.87+(reduced?0:.36*sin(t*19)))*(1-step(board,.4,1)*.89)
     }
   }
 }

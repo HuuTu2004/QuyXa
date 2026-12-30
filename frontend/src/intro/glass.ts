@@ -80,7 +80,7 @@ export function fracture(w:number,h:number,u:number,v:number,seed:number,pierced
   })
 }
 
-export function glassShower(scene:T.Scene,origin=breach){
+export function glassShower(scene:T.Scene,origin=breach,force=1){
   const rng=rand(606)
   const g=new T.TetrahedronGeometry(.048)
   const m=new T.MeshPhongMaterial({color:0xadf0ed,specular:0xffffff,shininess:9,side:T.DoubleSide,transparent:true,opacity:.77})
@@ -96,7 +96,7 @@ export function glassShower(scene:T.Scene,origin=breach){
     if(!mesh.visible)return
     for(const [i,p] of parts.entries()){
       const t=Math.max(0,elapsed-p.delay)
-      temp.position.set(origin.x+p.x+p.vx*t,origin.y+p.y+p.vy*t-4.92*t*t,origin.z+p.vz*t)
+      temp.position.set(origin.x+p.x+p.vx*t*force,origin.y+p.y+p.vy*t*force-4.92*t*t,origin.z+p.vz*t*force)
       temp.rotation.set(i+7*t,i*5+t*17,i*13-t*8)
       temp.scale.set(p.width,p.length,.077)
       temp.updateMatrix()
@@ -125,7 +125,7 @@ export function createFractures(scene:T.Scene,windshield:T.MeshBasicMaterial){
     return pane(at,x,1.416,z,1.049,1.092,-side*PI/2,u,v,514+j%5)
   })
   plates.push(pane(breaksAt,0,1.47,breach.z,2.53,1.123,0,.5+breach.x/2.53,.5+(1.47-breach.y)/1.123,319,true))
-  const scatter=glassShower(scene)
+  const scatter=glassShower(scene,breach,1.29)
   let broken=false
   return (t:number)=>{
     for(const update of plates)update(t)
@@ -134,7 +134,7 @@ export function createFractures(scene:T.Scene,windshield:T.MeshBasicMaterial){
       const map=windshield.map
       const c=map.image.getContext('2d')
       c.globalCompositeOperation='destination-out'
-      c.beginPath();c.arc(595,265,71,0,2*PI);c.fill()
+      c.beginPath();c.ellipse(595,265,88,77,-.16,0,2*PI);c.fill()
       map.needsUpdate=true
     }
     scatter(t-breaksAt)

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {batch,flat,kit,lit,rand,step} from '../graphics/craft.ts'
 import {canvasMap,glass,radial,reflection} from '../graphics/textures.ts'
-import {streetFixtures} from './layout.ts'
+import {streetAlley,streetFixtures} from './layout.ts'
 
 const {PI,sin}=Math
 
@@ -55,9 +55,10 @@ function mistTexture(){
       c.fillStyle=glow;c.fillRect(x-r,y-r,2*r,2*r)
     }
     c.globalCompositeOperation='destination-in'
-    const border=c.createRadialGradient(w/2,h/2,6,w/2,h/2,w/2)
-    border.addColorStop(.39,'#ffffff');border.addColorStop(1,'#ffffff00')
-    c.fillStyle=border;c.fillRect(0,0,w,h)
+    c.translate(w/2,h/2);c.scale(w/2,h/2)
+    const border=c.createRadialGradient(0,0,.36,0,0,1)
+    border.addColorStop(0,'#ffffff');border.addColorStop(1,'#ffffff00')
+    c.fillStyle=border;c.fillRect(-1,-1,2,2)
   })
 }
 
@@ -71,6 +72,7 @@ export function createStreetscape(scene:T.Scene,simple:boolean){
   const bulb=flat(0xd7e2c3),warmBulb=flat(0xcda77b)
   const tint=lit(0x605643,wallMap),masonry=lit(0x90958a,wallMap)
   const {box:edge,floor}=kit(curb,simple)
+  const {x:alleyX,z:alleyZ}=streetAlley
   const reflectMap=reflection()
   function reflectionAt(x:number,z:number,w:number,d:number,color:number,opacity:number){
     const mat=flat(color,reflectMap,{transparent:true,depthWrite:false,opacity,blending:T.AdditiveBlending})
@@ -79,7 +81,8 @@ export function createStreetscape(scene:T.Scene,simple:boolean){
 
   // Two street fronts face across the bus. A gap on its right opens onto a deeper lane.
   const houses=[[-11.6,3.41,4.54,-4.32],[-7.68,4.11,5.87,-4.48],[-3.45,4.32,7.05,-4.26],
-    [.69,3.62,6.43,-4.15],[8.4,3.77,6.04,-4.49],[12.51,4.3,8.04,-4.79]]
+    [.69,3.62,6.43,-4.15],[3.9,2.64,5.23,-4.26],[10.1,3.68,6.04,-4.37],[14.23,4.42,7.34,-4.64],
+    [18.4,3.71,5.1,-4.54],[22.68,4.61,6.68,-4.82],[27.37,4.62,5.49,-4.89]]
   for(const [i,[x,w,h,z]] of houses.entries()){
     box(i%2===0?wall:tint,x,h/2,z-1.12,w,h,2.26)
     box(shade,x,.33,z+.031,w,.66,.13)
@@ -90,7 +93,7 @@ export function createStreetscape(scene:T.Scene,simple:boolean){
     panel(shutters,door,1.17,z+.136,dw,2.13)
     for(const side of [-1,1])box(iron,door+side*(dw*.5+.042),1.14,z+.17,.055,2.24,.08)
     box(iron,door,.43,z+.16,.22,.075,.13)
-    if(i!==0&&i!==5){
+    if(i>0&&i<7){
       box(roof,x,2.62,z+.53,w+.15,.105,1.1).rotation.x=-.14
       box(tar,x,2.54,z+1.06,w+.19,.14,.096)
       for(const s of [-1,1])rod(iron,[x+s*w*.4,2.25,z+.11],[x+s*w*.4,2.54,z+.93],.033)
@@ -103,20 +106,25 @@ export function createStreetscape(scene:T.Scene,simple:boolean){
         for(const dx of [-.27,0,.27])box(iron,wx+dx,y,z+.146,.035,1.12,.043)
         box(masonry,wx,y-.63,z+.143,1.07,.105,.29)
       }
-      if(i===2||i===3){
+      if(i===2||i===3||i===5){
         const balcony=z+.64
         box(masonry,x,y-.67,z+.29,w-.34,.179,.83)
         box(iron,x,y-.11,balcony,w-.42,.06,.058)
         for(let j=-4;j<=4;j++)box(iron,x+j*w*.086,y-.387,balcony,.036,.60,.051)
       }
     }
+    if(i===3||i===5){
+      box(tar,x,h+.22,z-.9,1.02,.17,.48)
+      rod(iron,[x-.58,h+.51,z-.9],[x+.58,h+.51,z-.9],.27)
+      for(const offset of [-.39,.38])rod(masonry,[x+offset,h+.51,z-.9],[x+offset+.034,h+.51,z-.9],.278)
+    }
   }
-  panel(flat(0xc5cbb7,shopSign('TẠP HÓA')),.33,3.102,-3.99,2.69,.61)
-  panel(flat(0xb5ab85,shopSign('HẺM 23')),7.05,2.01,-4.365,.72,.195)
+  panel(flat(0xc5cbb7,shopSign('TẠP HÓA')),10.1,2.972,-4.22,2.43,.43)
+  panel(flat(0xb5c5b3,shopSign('HẺM 23')),alleyX-1.89,2.18,-4.04,.67,.177)
 
-  // Gate posts, recessed shutters and overhead wires define the narrow alley.
+  // Depth behind the posts lets the silhouette retreat out of sight.
   for(const side of [-1,1]){
-    const x=4.45+side*1.53
+    const x=alleyX+side*1.53
     box(shade,x+side*.43,2.04,-9.06,.91,4.08,10.12)
     box(wall,x,.38,-5.19,.29,.76,1.2)
     box(masonry,x,1.74,-5.77,.27,3.49,.38)
@@ -124,13 +132,15 @@ export function createStreetscape(scene:T.Scene,simple:boolean){
     for(let i=0;i<5;i++)box(iron,x+side*.055,1.57,-5.94-.24*i,.041,2.81,.056)
     box(iron,x+.052*side,1.06,-6.43,.055,.046,1.34)
   }
-  box(shade,4.46,2.3,-14.81,3.08,4.6,.75)
-  box(roof,4.44,3.61,-7.04,3.38,.12,3.18).rotation.x=.09
-  box(tar,4.46,3.44,-5.49,3.17,.19,.19)
-  box(black,4.52,3.27,-6.63,.27,.15,.225)
-  box(bulb,4.52,3.185,-6.62,.182,.025,.157)
-  box(iron,2.83,1.43,-4.18,.27,.48,.133)
-  rod(iron,[2.82,1.68,-4.05],[2.82,3.63,-4.05],.019)
+  box(shade,alleyX,2.3,-14.81,3.08,4.6,.75)
+  box(roof,alleyX,3.61,-7.04,3.38,.12,3.18).rotation.x=.09
+  box(tar,alleyX,3.44,-5.49,3.17,.19,.19)
+  box(black,alleyX,3.27,alleyZ,.27,.15,.225)
+  box(bulb,alleyX,3.185,alleyZ,.182,.025,.157)
+  box(iron,alleyX-1.47,1.43,-4.19,.27,.48,.133)
+  rod(iron,[alleyX-1.47,1.68,-4.05],[alleyX-1.47,3.63,-4.05],.019)
+  const alleyLight=new T.PointLight(0xb8d3b8,10.2,8,1.8)
+  alleyLight.position.set(alleyX-.08,3.13,alleyZ+.34);scene.add(alleyLight)
 
   // The player's apartment facade, the edge of the pavement and the storm drain.
   box(tint,-3.11,3.06,8.44,7.84,6.12,1.22)
@@ -138,12 +148,24 @@ export function createStreetscape(scene:T.Scene,simple:boolean){
   box(roof,-3.03,1.25,7.65,1.26,2.35,.12)
   for(const s of [-1,1])box(masonry,-3.03+s*.77,1.24,7.68,.152,2.51,.24)
   box(tar,-3.03,2.96,7.11,2.24,.14,1.23).rotation.x=.115
-  panel(flat(0xb6b29b,shopSign('58')),-2.02,1.69,7.79,.27,.156)
+  panel(flat(0xb6b29b,shopSign('58')),-2.02,1.69,7.82,.27,.156).rotation.y=PI
   box(warmBulb,-3.07,2.77,7.34,.126,.052,.09)
   for(const x of [-5.78,-.55]){
     box(black,x,1.79,7.793,.95,1.32,.096)
     panel(window,x,1.79,7.72,.83,1.19).rotation.y=PI
     for(let i=-2;i<=2;i++)box(iron,x+i*.164,1.79,7.687,.041,1.27,.035)
+  }
+  for(const [x,w,h] of [[2.95,4.21,5.1],[7.24,4.18,6.71],[11.7,4.68,5.78],[16.51,4.77,7.08],[21.19,4.49,5.75]]){
+    box(wall,x,h/2,8.52,w,h,1.31)
+    box(shade,x,.93,7.815,2.27,1.87,.13)
+    panel(shutters,x,1.04,7.742,2.09,1.65).rotation.y=PI
+    box(roof,x,2.59,7.42,w+.07,.094,1.02).rotation.x=.12
+    box(tar,x,h,8.52,w+.16,.14,1.57)
+    for(const offset of [-.87,.87]){
+      box(black,x+offset,3.79,7.828,.82,1.29,.11)
+      panel(window,x+offset,3.79,7.765,.69,1.12).rotation.y=PI
+      box(masonry,x+offset,3.07,7.764,.93,.095,.29)
+    }
   }
   const {x:lampX,z:lampZ}=streetFixtures.lamp
   rod(tar,[lampX,.03,lampZ],[lampX,4.3,lampZ],.137,.064)
@@ -151,8 +173,8 @@ export function createStreetscape(scene:T.Scene,simple:boolean){
   box(iron,lampX,4.47,lampZ-1.28,.33,.115,.52)
   box(bulb,lampX,4.401,lampZ-1.31,.25,.029,.37)
   for(let i=0;i<4;i++)pipe(tar,[[-12.8,5.73+.22*i,4.61],[-4.6,4.76+.20*i,5.97],
-    [.8,4.13+.12*i,3.86],[8.72,5.68+.11*i,-4.46]],.013)
-  for(let i=-12;i<=14;i++){
+    [.8,4.13+.12*i,3.86],[10.09,5.68+.11*i,-4.27]],.013)
+  for(let i=-15;i<=20;i++){
     const x=i*1.18
     edge(masonry,x,.026,6.37,1.162,.072,.133)
     edge(i%4===0?tint:wall,x,.018,7.72,1.172,.071,2.52)
@@ -160,7 +182,13 @@ export function createStreetscape(scene:T.Scene,simple:boolean){
   }
   edge(black,-1.64,.008,6.27,.64,.012,.227)
   for(let i=0;i<8;i++)edge(iron,-1.92+i*.076,.021,6.264,.019,.012,.147)
-  for(const [x,z,w,d] of [[-2.15,4.79,3.08,1.47],[-3.1,6.0,1.4,.77],[2.1,1.5,2.85,1.61],[-7.1,2.56,2.21,1.24],[4.63,-4.09,3.86,2.1]]){
+  const marking=flat(0x8f9382,canvasMap(128,16,(c,w,h)=>{
+    const random=rand(708)
+    c.fillStyle='#c6c5b4';c.fillRect(0,1,w,h-2)
+    for(let i=0;i<180;i++)c.clearRect(random()*w,random()*h,1+random()*4,1+random()*2)
+  }),{transparent:true,depthWrite:false,opacity:.58})
+  for(let i=-4;i<=5;i++)floor(marking,i*4.5+.85,.013,3.34,1.48,.102)
+  for(const [x,z,w,d] of [[-2.15,4.79,3.08,1.47],[-3.1,6.0,1.4,.77],[2.1,1.5,2.85,1.61],[-7.1,2.56,2.21,1.24],[alleyX,-4.09,3.86,2.1]]){
     reflectionAt(x,z,w,d,0x526f6d,.21)
   }
   reflectionAt(-3.07,6.64,1.26,1.8,0xb38848,.41)
@@ -182,36 +210,40 @@ export function createStreetscape(scene:T.Scene,simple:boolean){
   parked.rod(iron,[bikeX+.63,.28,bikeZ],[bikeX+.37,.92,bikeZ],.039)
   parked.rod(iron,[bikeX+.32,.93,bikeZ-.247],[bikeX+.37,.96,bikeZ+.245],.02)
   parked.rod(iron,[bikeX-.16,.405,bikeZ],[bikeX-.39,.06,bikeZ+.181],.021)
-  parked.box(warmBulb,bikeX+.508,.818,bikeZ,.087,.111,.164,.022)
+  parked.box(lit(0x9a875f),bikeX+.508,.818,bikeZ,.087,.111,.164,.022)
   parked.box(flat(0x742f24),bikeX-.77,.65,bikeZ,.068,.079,.18,.014)
   batch(blocks);batch(curb);batch(near)
 
-  const silhouette=new T.Group(),figure=kit(silhouette,true)
-  const dark=flat(0x10191b)
-  figure.ball(dark,0,1.77,0,.105,.168,.105)
+  const silhouette=new T.Group(),body=new T.Group(),figure=kit(body,true)
+  const dark=flat(0x0b1114,null,{fog:false})
+  const head=kit(silhouette,true).ball(dark,0,1.77,0,.105,.168,.105)
   figure.ball(dark,.025,1.26,0,.23,.37,.122)
   for(const s of [-1,1]){
     figure.rod(dark,[s*.1,1.08,0],[s*.135,.006,.03],.079,.044)
     figure.rod(dark,[s*.19,1.46,0],[s*.27,.69,.043],.055,.025)
   }
-  scene.add(batch(silhouette))
-  const backlight=new T.Sprite(new T.SpriteMaterial({map:radial([[0,'#ffffffb0'],[.28,'#ffffff38'],[1,'#ffffff00']]),
-    color:0xa5c4b4,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:.55}))
-  backlight.position.set(4.48,2.19,-8.52);backlight.scale.set(3.08,5.66,1);scene.add(backlight)
+  silhouette.add(batch(body))
+  scene.add(silhouette)
+  const backlight=new T.Sprite(new T.SpriteMaterial({map:radial([[0,'#ffffffcf'],[.39,'#ffffff49'],[1,'#ffffff00']]),
+    color:0xa5c4b4,fog:false,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:.71}))
+  backlight.position.set(alleyX+.66,1.49,alleyZ+.55);backlight.scale.set(2.57,3.92,1);scene.add(backlight)
   const map=mistTexture()
-  const banks=[[-8.6,.9,-6.5,8.8,2.45,.27],[4.73,1.14,-10.3,6.11,3.27,.38],[5.18,.52,-4.15,5.94,1.53,.38],
-    [-5.68,.36,1.08,5.58,.93,.22],[1.08,.27,2.17,4.15,.63,.25],[-4.21,.22,4.61,5.46,.57,.25]] as const
+  const banks=[[-8.6,.9,-6.5,8.8,2.45,.27],[alleyX,1.24,-10.3,6.11,3.27,.43],[alleyX+.18,.58,-4.37,6.07,1.67,.46],
+    [13.9,.94,-3.37,7.57,2.02,.29],[-5.68,.36,1.08,5.58,.93,.28],[1.08,.27,2.17,4.15,.63,.28],[-4.21,.22,4.61,5.46,.57,.24]] as const
   const mist=banks.map(([x,y,z,w,h,opacity],i)=>{
-    const layer=new T.Sprite(new T.SpriteMaterial({map,color:i<3?0x628481:0x758a80,transparent:true,depthWrite:false,opacity}))
+    const layer=new T.Sprite(new T.SpriteMaterial({map,color:i<4?0x6e928c:0x758a80,transparent:true,depthWrite:false,opacity}))
     layer.position.set(x,y,z);layer.scale.set(w,h,1);scene.add(layer)
     return layer
   })
   return (time:number,reduced:boolean)=>{
-    const departure=step(time,1.45,2.83)
+    const notice=step(time,1.36,1.57)
+    const departure=.44*step(time,1.82,2.11)+.56*step(time,2.24,2.93)
+    const dip=step(time,1.76,1.9)*(1-step(time,2.04,2.42))
     silhouette.visible=departure<1
-    silhouette.position.set(4.83+departure*1.18,0,-6.64-departure*1.29)
-    silhouette.rotation.z=-.055+departure*.12
-    backlight.material.opacity=.52-.15*step(time,1.5,2.1)*(1-step(time,2.23,3.26))
+    silhouette.position.set(alleyX-.12+.095*notice-departure*.48,-.092*dip,-4.67-departure*2.97)
+    silhouette.rotation.z=-.035-.11*notice+.14*departure
+    head.rotation.z=.26*notice-.38*departure
+    backlight.material.opacity=.71-(reduced?.12:.31)*step(time,1.76,2.24)*(1-step(time,2.51,3.62))
     for(const [i,layer] of mist.entries()){
       const [x,y,z,,,opacity]=banks[i]
       const drift=reduced?0:sin(time*.51+i*1.65)

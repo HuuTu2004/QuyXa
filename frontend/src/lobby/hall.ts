@@ -97,15 +97,15 @@ export function createScene({screen,name,audio:sound,settings,online,go}:SceneCo
   const manor=buildManor(stage,screen.software),fire=salon(stage,sound,screen.software)
   const host=keeper(stage.scene,screen.software),companions=arrivals(stage.scene,screen.software)
   const cullLights=screen.software?cullPointLights(stage.scene):null
-  if(cullLights&&screen.backend==='webgl'){
-    softwareLighting(stage.scene)
+  if(screen.backend==='webgl'){
+    if(cullLights)softwareLighting(stage.scene)
     if(!returned)prepareStairRendering(screen.renderer,stage.scene,camera,preview=>{
       const z=preview.position.z
       manor(0,z,1)
       fire(0,z,true)
       host(0,preview.position,0,0,1)
       companions(0,preview.position,threshold,0,'',z<25.2,0)
-      cullLights(preview)
+      cullLights?.(preview)
     })
   }
   const guestStep=createHallAudio(sound)

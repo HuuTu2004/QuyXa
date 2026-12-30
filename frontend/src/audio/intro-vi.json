@@ -1,30 +1,38 @@
 {
-  "Xe đang chờ dưới cửa sổ. Đừng để trống ghế thứ bảy.": [
-    0.12,
-    2.7973
+  "Xe đang chờ dưới cửa sổ. Ghế thứ bảy mà trống, đêm nay sẽ có thứ mang mặt mày về gõ cửa.": [
+    0.1,
+    5.0744
   ],
-  "Mọi người cũng theo lá thư à?": [
-    3.2373,
-    1.3808
+  "Mọi người cũng nhận được thư à?": [
+    5.3244,
+    1.1543
   ],
-  "Cửa nhà tôi bị đập. Tôi phải chạy.": [
-    4.7681,
-    1.8449
+  "Nó đập cửa nhà tôi như đòi nợ. Mẹ, tôi có vay ai đâu!": [
+    6.6287,
+    2.5759
   ],
-  "Em nghe mẹ gọi từ trong xe.": [
-    6.763,
-    1.6254
+  "Em nghe mẹ gọi từ trong xe. Đúng giọng mẹ em luôn.": [
+    9.3546,
+    2.7884
   ],
-  "Đệt! Cúi xuống!": [
-    8.5385,
-    1.0764
+  "Ơ… thế ai đang lái?": [
+    12.293,
+    1.1567
   ],
-  "Trời ơi, ngoài kia cũng có!": [
-    9.7649,
-    2.0069
+  "Đừng gọi. Nhỡ nó thưa.": [
+    13.5997,
+    1.367
   ],
-  "Bám chắc!": [
-    11.9218,
-    0.466
+  "Đệt! Cúi! Cúi xuống!": [
+    15.1166,
+    1.344
+  ],
+  "Bên kia nữa! Ối giời ơi, cả lũ kìa!": [
+    16.6107,
+    1.9878
+  ],
+  "Bám vào! Bám chắc!": [
+    18.7485,
+    1.1723
   ]
 }

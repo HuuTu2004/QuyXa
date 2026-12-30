@@ -17,8 +17,7 @@ import type {GameScene, SceneContext} from '../scenes.ts'
 import {createOpeningAudio} from './soundscape.ts'
 import type {Controls} from '../core/controls.ts'
 import {clamp,step,lerp} from '../graphics/craft.ts'
-import {hornAt} from './lettering.ts'
-import {brakeAt,breaksAt,busDialogue,cues,curtainUp,dodgeOpen,endRide,enterHallAt,impacts,letterLine,letterLineAt,standSeconds,swerveAt,swipeAt} from './direction.ts'
+import {brakeAt,breaksAt,busDialogue,cues,curtainUp,dodgeOpen,endRide,enterHallAt,hornAt,impacts,introLineLength,latchAt,letterLine,letterLineAt,standSeconds,swerveAt,swipeAt,windshieldImpact} from './direction.ts'
 import {captureAt,escapeSeconds,retryAt,roomTime,runAt,turnAway,windowHits} from './windowTiming.ts'
 
 const {sin,cos,hypot,PI,exp,atan2,min,max}=Math
@@ -45,10 +44,9 @@ const walks:Partial<Record<Phase,[number,number,string,string]>>={
 export function createScene({screen,name,audio,settings,go}: SceneContext): GameScene {
   const sound=createOpeningAudio(audio),dub=dubbing(audio,'introVi',true)
   const biteSound=attackAudio(audio)
-  const letterLineEnd=letterLineAt+max(3,dub.duration(letterLine)+.19)
-  const lineLength=(text:string)=>max(.85,dub.duration(text)||text.length/16)
+  const letterLineEnd=letterLineAt+introLineLength(letterLine)+.19
   const finalBoardingLine=busDialogue.aisle!.at(-1)!
-  const talkEnds=finalBoardingLine.at+lineLength(finalBoardingLine.text)
+  const talkEnds=finalBoardingLine.at+introLineLength(finalBoardingLine.text)
   let reborn=false
   const done=()=>go('hall')
   const {renderer}=screen,canvas=renderer.domElement
@@ -90,7 +88,18 @@ export function createScene({screen,name,audio,settings,go}: SceneContext): Game
     if(!stage||id!==place){
       releaseScene()
       stage=create(name,camera,screen.software)
-      if(screen.software&&screen.backend==='webgl')clipSoftwarePointLighting(stage.scene)
+      if(screen.backend==='webgl'){
+        if(screen.software)clipSoftwarePointLighting(stage.scene)
+        if(id==='bus'){
+          // Load the hidden crawler and glass materials during the fade into the bus.
+          const materials=screen.renderer.compile(stage.scene,camera)
+          const textures=new Set<T.Texture>()
+          for(const material of materials){
+            for(const value of Object.values(material))if(value instanceof T.Texture)textures.add(value)
+          }
+          for(const texture of textures)screen.renderer.initTexture(texture)
+        }
+      }
       initialTarget=stage.target
     }
     place=id
@@ -206,7 +215,7 @@ export function createScene({screen,name,audio,settings,go}: SceneContext): Game
     for(const strike of impacts){
       if(strike===swerveAt&&!steering)continue
       const gap=danger-strike
-      if(gap>=0&&gap<.37)vibration+=exp(-gap*9)*(strike>=breaksAt?1:.32)
+      if(gap>=0&&gap<.37)vibration+=exp(-gap*9)*(strike===swerveAt?1:.32)
     }
     const swipe=duckAt===Infinity&&danger>=swipeAt&&danger<swipeAt+.48
     if(!reduced){
@@ -231,16 +240,24 @@ export function createScene({screen,name,audio,settings,go}: SceneContext): Game
     const lower=phase==='intrusion'?step(age,0,.61):phase==='reading'?0:1
     const read=readAt===Infinity?-1:t-readAt
     const impact=phase==='intrusion'?windowHits.reduce((v,at)=>age<at?v:max(v,exp(-9*(age-at))),0):0
+    const recoil=windshieldImpact(danger)
+    const rebound=step(danger,breaksAt+.22,breaksAt+.35)*(1-step(danger,breaksAt+.37,breaksAt+.61))
+    const catchGlass=step(danger,latchAt,latchAt+.042)*(1-step(danger,latchAt+.052,breaksAt))
     const focus=phase==='intrusion'?step(age,.33,1.13)*(1-step(age,3.1,turnAway)):0
     const zoom=1+focus*(settings.reduced?.16:.43)
     if(zoom!==camera.zoom){camera.zoom=zoom;camera.updateProjectionMatrix()}
-    camera.position.set(x,eye+motion*(.006*sin(1.73*t)+.023*sin(pace)*min(1,foot*7)+.037*impact*sin(55*t)),z)
-    camera.rotation.set(pitch+motion*(.002*cos(t*1.53)+.039*impact),yaw,roll+motion*(.003*sin(t*1.3)+.044*impact*cos(61*t)),'YXZ')
+    camera.position.set(x+motion*.043*recoil,
+      eye+motion*(.006*sin(1.73*t)+.023*sin(pace)*min(1,foot*7)+.037*impact*sin(55*t)-.139*recoil+.036*rebound),
+      z+motion*.153*recoil)
+    camera.rotation.set(
+      pitch+motion*(.002*cos(t*1.53)+.039*impact+.022*catchGlass-.099*recoil+.044*rebound),
+      yaw+motion*(-.045*catchGlass+.061*recoil),
+      roll+motion*(.003*sin(t*1.3)+.044*impact*cos(61*t)-.112*recoil+.035*rebound),'YXZ')
     const lines=busDialogue[phase]
     let line
     if(lines){
       for(const candidate of lines)if(age>=candidate.at)line=candidate
-      if(line&&age>=line.at+lineLength(line.text))line=undefined
+      if(line&&age>=line.at+introLineLength(line.text))line=undefined
     }
     const speaker=line?.passenger??-1
     const source=stage.seats?.[speaker]

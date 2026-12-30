@@ -15,8 +15,9 @@ export const roomPlan=createFloorPlan([-1.79,1.79,.55,3.46],apartment)
 export const streetFixtures={
   lamp:{x:-4.6,z:6.04,width:.274,depth:.274},
   rails:{x:.585,z:.147,width:.06,depth:.24,mirrorX:true},
-  bike:{x:-5.81,z:3.07,width:1.75,depth:.61}
+  bike:{x:-4.44,z:2.43,width:1.86,depth:.61}
 }
+export const streetAlley={x:6.69,z:-6.62}
 export const streetPlan=createFloorPlan([-6.05,2.522,.52,7.234],streetFixtures)
 
 export const cabinPlan=createFloorPlan([-.45,.45,-.94,5.05],{

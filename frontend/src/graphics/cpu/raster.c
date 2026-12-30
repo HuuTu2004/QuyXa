@@ -1,4 +1,5 @@
 #include <stdint.h>
+#include <wasm_simd128.h>
 
 // Consumed by the fallback's TypeScript scene traversal. Coordinates use
 // WebGL clip space. The framebuffer starts at the top-left pixel while
@@ -53,6 +54,7 @@ static const float minimum_w = 0.00001f;
 
 static inline int32_t min_int(int32_t a, int32_t b) { return a < b ? a : b; }
 static inline int32_t max_int(int32_t a, int32_t b) { return a > b ? a : b; }
+
 static inline float bound(float value, float limit) {
     if (value < -limit) return -limit;
     return value > limit ? limit : value;
@@ -155,6 +157,103 @@ static inline float at_pixel(float a, float b, float origin, float s, float t) {
     return origin + s * a + t * b;
 }
 
+static inline int restrict_span(int32_t value, int32_t step, int32_t *first, int32_t *last) {
+    // Intersect e(x) >= 0 with the covered interval on this row. The input
+    // already includes the top-left rule bias used by the single-pixel path.
+    if (step > 0) {
+        if (value + step * *first < 0) *first = (-value - 1) / step + 1;
+    } else if (step < 0) {
+        if (value < 0) return 0;
+        if (value + step * *last < 0) *last = value / -step;
+    } else if (value < 0) {
+        return 0;
+    }
+    return *first <= *last;
+}
+
+static inline v128_t plane4(float a, float b, float origin, v128_t s, v128_t t) {
+    return wasm_f32x4_add(wasm_f32x4_add(wasm_f32x4_splat(origin), wasm_f32x4_mul(s, wasm_f32x4_splat(a))),
+                         wasm_f32x4_mul(t, wasm_f32x4_splat(b)));
+}
+
+static inline v128_t texel4(v128_t v, int32_t extent, uint32_t repeat) {
+    if (repeat) v = wasm_f32x4_sub(v, wasm_f32x4_floor(v));
+    const v128_t index = wasm_i32x4_trunc_sat_f32x4(wasm_f32x4_mul(v, wasm_f32x4_splat((float)extent)));
+    return wasm_i32x4_min(wasm_i32x4_max(index, wasm_i32x4_splat(0)), wasm_i32x4_splat(extent - 1));
+}
+
+static inline v128_t channel4(v128_t value) {
+    return wasm_i32x4_min(wasm_i32x4_max(wasm_i32x4_trunc_sat_f32x4(wasm_f32x4_add(value, wasm_f32x4_splat(0.5f))),
+                                        wasm_i32x4_splat(0)), wasm_i32x4_splat(255));
+}
+
+static inline v128_t unpack4(v128_t source, int shift) {
+    return wasm_f32x4_convert_i32x4(wasm_v128_and(wasm_u32x4_shr(source, shift), wasm_i32x4_splat(255)));
+}
+
+static inline v128_t blend4(v128_t color, v128_t previous, v128_t alpha, v128_t preserve) {
+    return wasm_f32x4_add(wasm_f32x4_mul(alpha, wasm_f32x4_convert_i32x4(channel4(color))),
+                         wasm_f32x4_mul(preserve, previous));
+}
+
+static inline void draw_four(const Target *target, const Projected *p, const Projected *q, const Projected *r,
+                             const Vertex *a, int32_t offset, v128_t wa, v128_t wb, float normalize,
+                             float da, float db, int textured, int flat) {
+    const v128_t one = wasm_f32x4_splat(1.0f);
+    const v128_t z = plane4(da, db, r->z, wa, wb);
+    const v128_t previous_depth = wasm_v128_load(target->depth + offset);
+    v128_t visible = target->flags & DEPTH_TEST ? wasm_f32x4_le(z, previous_depth) : wasm_i32x4_splat(-1);
+    if (!wasm_v128_any_true(visible)) return;
+
+    v128_t s = wasm_f32x4_splat(0.0f), t = s, correction = one;
+    if (textured || !flat) {
+        s = wasm_f32x4_mul(wa, wasm_f32x4_splat(normalize));
+        t = wasm_f32x4_mul(wb, wasm_f32x4_splat(normalize));
+        correction = wasm_f32x4_div(one, plane4(p->inverse_w - r->inverse_w, q->inverse_w - r->inverse_w,
+                                                r->inverse_w, s, t));
+    }
+    v128_t source = wasm_i32x4_splat(-1), alpha = wasm_f32x4_splat(target->opacity);
+    if (textured) {
+        const v128_t u = wasm_f32x4_mul(correction, plane4(p->u - r->u, q->u - r->u, r->u, s, t));
+        const v128_t v = wasm_f32x4_mul(correction, plane4(p->v - r->v, q->v - r->v, r->v, s, t));
+        const v128_t tx = texel4(u, target->texture_width, target->flags & REPEAT_U);
+        const v128_t ty = texel4(v, target->texture_height, target->flags & REPEAT_V);
+        const v128_t i = wasm_i32x4_add(wasm_i32x4_mul(ty, wasm_i32x4_splat(target->texture_width)), tx);
+        source = wasm_i32x4_make(
+            (int32_t)target->texture[wasm_i32x4_extract_lane(i, 0)],
+            (int32_t)target->texture[wasm_i32x4_extract_lane(i, 1)],
+            (int32_t)target->texture[wasm_i32x4_extract_lane(i, 2)],
+            (int32_t)target->texture[wasm_i32x4_extract_lane(i, 3)]);
+        alpha = wasm_f32x4_mul(alpha, wasm_f32x4_mul(unpack4(source, 24), wasm_f32x4_splat(1.0f / 255.0f)));
+    }
+    visible = wasm_v128_and(visible, wasm_f32x4_ge(alpha, wasm_f32x4_splat(target->alpha_test)));
+    if (!wasm_v128_any_true(visible)) return;
+
+    v128_t red = flat ? wasm_f32x4_splat(a->r) : wasm_f32x4_mul(correction, plane4(p->r - r->r, q->r - r->r, r->r, s, t));
+    v128_t green = flat ? wasm_f32x4_splat(a->g) : wasm_f32x4_mul(correction, plane4(p->g - r->g, q->g - r->g, r->g, s, t));
+    v128_t blue = flat ? wasm_f32x4_splat(a->b) : wasm_f32x4_mul(correction, plane4(p->b - r->b, q->b - r->b, r->b, s, t));
+    red = wasm_f32x4_mul(red, unpack4(source, 0));
+    green = wasm_f32x4_mul(green, unpack4(source, 8));
+    blue = wasm_f32x4_mul(blue, unpack4(source, 16));
+
+    const int full = wasm_i32x4_all_true(visible);
+    const int blend = (target->flags & (ALPHA_BLEND | ADDITIVE_BLEND)) != 0;
+    const v128_t previous = blend || !full ? wasm_v128_load(target->rgba + offset) : wasm_i32x4_splat(0);
+    if (blend) {
+        const v128_t preserve = target->flags & ADDITIVE_BLEND ? one : wasm_f32x4_sub(one, alpha);
+        red = blend4(red, unpack4(previous, 0), alpha, preserve);
+        green = blend4(green, unpack4(previous, 8), alpha, preserve);
+        blue = blend4(blue, unpack4(previous, 16), alpha, preserve);
+    }
+    const v128_t rgb = wasm_v128_or(channel4(red), wasm_v128_or(wasm_i32x4_shl(channel4(green), 8),
+                                                               wasm_i32x4_shl(channel4(blue), 16)));
+    const v128_t rgba = wasm_v128_or(wasm_i32x4_splat((int32_t)0xff000000u), rgb);
+    wasm_v128_store(target->rgba + offset, full ? rgba : wasm_v128_bitselect(rgba, previous, visible));
+    if (target->flags & DEPTH_WRITE) {
+        wasm_v128_store(target->depth + offset, full ? z : wasm_v128_bitselect(z, previous_depth, visible));
+    }
+}
+
 static void draw_triangle(const Target *target, const Vertex *a, const Vertex *b, const Vertex *c) {
     const Projected p = project(a, target), q = project(b, target), r = project(c, target);
     int32_t area = (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
@@ -182,12 +281,38 @@ static void draw_triangle(const Target *target, const Vertex *a, const Vertex *b
     const int flat = a->r == b->r && a->r == c->r &&
                      a->g == b->g && a->g == c->g &&
                      a->b == b->b && a->b == c->b;
+    const int use_spans = right - left >= 24;
+    const v128_t steps = wasm_i32x4_make(0, 1, 2, 3);
+    const v128_t step0 = wasm_i32x4_mul(steps, wasm_i32x4_splat(e0.step_x));
+    const v128_t step1 = wasm_i32x4_mul(steps, wasm_i32x4_splat(e1.step_x));
 
     for (int32_t y = top; y <= bottom; ++y) {
-        int32_t e0_value = start0, e1_value = start1, e2_value = start2;
-        int32_t offset = y * target->width + left;
-        for (int32_t x = left; x <= right; ++x) {
-            if (((e0_value + e0.bias) | (e1_value + e1.bias) | (e2_value + e2.bias)) >= 0) {
+        int32_t first = 0, last = right - left;
+        if (use_spans &&
+            (!restrict_span(start0 + e0.bias, e0.step_x, &first, &last) ||
+             !restrict_span(start1 + e1.bias, e1.step_x, &first, &last) ||
+             !restrict_span(start2 + e2.bias, e2.step_x, &first, &last))) {
+            start0 += e0.step_y;
+            start1 += e1.step_y;
+            start2 += e2.step_y;
+            continue;
+        }
+        int32_t e0_value = start0 + e0.step_x * first;
+        int32_t e1_value = start1 + e1.step_x * first;
+        int32_t e2_value = start2 + e2.step_x * first;
+        int32_t offset = y * target->width + left + first;
+        int32_t x = first;
+        if (use_spans) {
+            for (; x + 3 <= last; x += 4, offset += 4) {
+                const v128_t wa = wasm_f32x4_convert_i32x4(wasm_i32x4_add(wasm_i32x4_splat(e0_value), step0));
+                const v128_t wb = wasm_f32x4_convert_i32x4(wasm_i32x4_add(wasm_i32x4_splat(e1_value), step1));
+                draw_four(target, &p, &q, &r, a, offset, wa, wb, normalize, da, db, textured, flat);
+                e0_value += 4 * e0.step_x;
+                e1_value += 4 * e1.step_x;
+            }
+        }
+        for (; x <= last; ++x) {
+            if (use_spans || ((e0_value + e0.bias) | (e1_value + e1.bias) | (e2_value + e2.bias)) >= 0) {
                 const float wa = (float)e0_value, wb = (float)e1_value;
                 const float z = at_pixel(da, db, r.z, wa, wb);
                 if (!depth_test || z <= target->depth[offset]) {
@@ -347,5 +472,89 @@ void lines(int32_t width, int32_t height, uint32_t *rgba, float *depth, const Ve
         const Vertex *a = &vertices[indices ? indices[i] : (uint32_t)i];
         const Vertex *b = &vertices[indices ? indices[i + 1] : (uint32_t)(i + 1)];
         draw_line(&target, a, b);
+    }
+}
+
+enum {
+    SHARPEN_DARK = 36,
+    SHARPEN_DARK_THRESHOLD = 12,
+    SHARPEN_THRESHOLD = 4,
+    SHARPEN_MAX_CHANGE = 11,
+};
+
+static inline int32_t sharpen_channel(int32_t center, int32_t north, int32_t south, int32_t west, int32_t east) {
+    const int32_t low = min_int(center, min_int(min_int(north, south), min_int(west, east)));
+    const int32_t high = max_int(center, max_int(max_int(north, south), max_int(west, east)));
+    const int32_t threshold = center < SHARPEN_DARK ? SHARPEN_DARK_THRESHOLD : SHARPEN_THRESHOLD;
+    const int32_t limit = min_int(SHARPEN_MAX_CHANGE, max_int(0, high - low - threshold) / 2);
+    const int32_t laplacian = 4 * center - north - south - west - east;
+    const int32_t delta = (laplacian + (laplacian < 0 ? -4 : 4)) / 8;
+    return max_int(low, min_int(high, center + max_int(-limit, min_int(limit, delta))));
+}
+
+static inline v128_t sharpen_lanes(v128_t center, v128_t north, v128_t south, v128_t west, v128_t east,
+                                   v128_t low, v128_t high, v128_t limit) {
+    const v128_t neighbors = wasm_i16x8_add(wasm_i16x8_add(north, south), wasm_i16x8_add(west, east));
+    const v128_t laplacian = wasm_i16x8_sub(wasm_i16x8_shl(center, 2), neighbors);
+    const v128_t sign = wasm_i16x8_shr(laplacian, 15);
+    const v128_t delta = wasm_i16x8_shr(wasm_i16x8_add(laplacian, wasm_i16x8_add(wasm_i16x8_splat(4), sign)), 3);
+    const v128_t bounded = wasm_i16x8_max(wasm_i16x8_neg(limit), wasm_i16x8_min(limit, delta));
+    return wasm_i16x8_max(low, wasm_i16x8_min(high, wasm_i16x8_add(center, bounded)));
+}
+
+static inline v128_t sharpen_four(v128_t center, v128_t north, v128_t south, v128_t west, v128_t east) {
+    const v128_t low = wasm_u8x16_min(center, wasm_u8x16_min(wasm_u8x16_min(north, south), wasm_u8x16_min(west, east)));
+    const v128_t high = wasm_u8x16_max(center, wasm_u8x16_max(wasm_u8x16_max(north, south), wasm_u8x16_max(west, east)));
+    const v128_t dark = wasm_u8x16_lt(center, wasm_i8x16_splat(SHARPEN_DARK));
+    const v128_t threshold = wasm_v128_bitselect(wasm_i8x16_splat(SHARPEN_DARK_THRESHOLD),
+                                                wasm_i8x16_splat(SHARPEN_THRESHOLD), dark);
+    const v128_t excess = wasm_u8x16_sub_sat(wasm_i8x16_sub(high, low), threshold);
+    const v128_t limit = wasm_u8x16_min(wasm_i8x16_splat(SHARPEN_MAX_CHANGE), wasm_u8x16_shr(excess, 1));
+    const v128_t alpha = wasm_i32x4_splat((int32_t)0xff000000u);
+    if (!wasm_v128_any_true(wasm_v128_andnot(limit, alpha))) return center;
+    const v128_t first = sharpen_lanes(wasm_u16x8_extend_low_u8x16(center), wasm_u16x8_extend_low_u8x16(north),
+                                       wasm_u16x8_extend_low_u8x16(south), wasm_u16x8_extend_low_u8x16(west),
+                                       wasm_u16x8_extend_low_u8x16(east), wasm_u16x8_extend_low_u8x16(low),
+                                       wasm_u16x8_extend_low_u8x16(high), wasm_u16x8_extend_low_u8x16(limit));
+    const v128_t second = sharpen_lanes(wasm_u16x8_extend_high_u8x16(center), wasm_u16x8_extend_high_u8x16(north),
+                                        wasm_u16x8_extend_high_u8x16(south), wasm_u16x8_extend_high_u8x16(west),
+                                        wasm_u16x8_extend_high_u8x16(east), wasm_u16x8_extend_high_u8x16(low),
+                                        wasm_u16x8_extend_high_u8x16(high), wasm_u16x8_extend_high_u8x16(limit));
+    return wasm_v128_bitselect(center, wasm_u8x16_narrow_i16x8(first, second), alpha);
+}
+
+// Source and destination are separate RGBA32 images. Sharpen only the source
+// resolution so upscaling can keep its existing speed and sampling behavior.
+void sharpen(int32_t width, int32_t height, const uint32_t *restrict source, uint32_t *restrict output) {
+    if (!valid_size(width, height) || source == output) return;
+    if (width < 3 || height < 3) {
+        for (int32_t i = 0; i < width * height; ++i) output[i] = source[i];
+        return;
+    }
+    const int32_t last_row = width * (height - 1);
+    for (int32_t x = 0; x < width; ++x) {
+        output[x] = source[x];
+        output[last_row + x] = source[last_row + x];
+    }
+    for (int32_t row = width; row < last_row; row += width) {
+        const int32_t end = row + width - 1;
+        output[row] = source[row];
+        output[end] = source[end];
+        int32_t i = row + 1;
+        for (; i + 3 < end; i += 4) {
+            const v128_t center = wasm_v128_load(source + i);
+            const v128_t north = wasm_v128_load(source + i - width), south = wasm_v128_load(source + i + width);
+            const v128_t west = wasm_v128_load(source + i - 1), east = wasm_v128_load(source + i + 1);
+            wasm_v128_store(output + i, sharpen_four(center, north, south, west, east));
+        }
+        for (; i < end; ++i) {
+            uint32_t pixel = source[i] & 0xff000000u;
+            for (int shift = 0; shift < 24; shift += 8) {
+                pixel |= (uint32_t)sharpen_channel((source[i] >> shift) & 255u, (source[i - width] >> shift) & 255u,
+                                                  (source[i + width] >> shift) & 255u, (source[i - 1] >> shift) & 255u,
+                                                  (source[i + 1] >> shift) & 255u) << shift;
+            }
+            output[i] = pixel;
+        }
     }
 }

@@ -3,10 +3,9 @@ import {canvasMap,distress} from '../graphics/textures.ts'
 import {kit,rand,batch,flat,step} from '../graphics/craft.ts'
 
 const {sin,cos,PI}=Math
-export const hornAt=4.85
 // Cache the stained paper and glyph outlines separately. Each drop starts on an
 // actual inked pixel, even when the recipient has a long Vietnamese name.
-export function bleedingLetter(camera:T.PerspectiveCamera,name:string){
+export function bleedingLetter(camera:T.PerspectiveCamera,name:string,message:string){
   const w=1024,h=1080,rng=rand(117)
   const stock=canvasMap(w,h,(c)=>{
     const g=c.createRadialGradient(506,490,22,500,510,706)
@@ -40,10 +39,15 @@ export function bleedingLetter(camera:T.PerspectiveCamera,name:string){
     }
     distress(c,w,h,41000)
   }).image
+  const [summons,condition,threat]=message.split(/(?<=[.,])\s+/)
+  const words=threat.split(' '),mid=Math.floor(words.length/2)
+  const finalRow=772
   const lines:[number,number,string,string][]=[
-    [262,.52,'Gửi '+name,'italic bold 67px'],
-    [548,1.25,'Xe 07 ở dưới cửa sổ.','bold 64px'],
-    [698,2.28,'Đừng để trống ghế thứ bảy.','bold 61px']
+    [252,.52,'Gửi '+name,'italic bold 67px'],
+    [415,1.18,summons,'bold 62px'],
+    [544,2.28,condition,'bold 59px'],
+    [657,3.12,words.slice(0,mid).join(' '),'bold 57px'],
+    [finalRow,4.08,words.slice(mid).join(' '),'bold 64px']
   ]
   const drops:{x:number;y:number;length:number;delay:number;r:number;tilt:number}[]=[]
   const ink=canvasMap(w,h,c=>{
@@ -60,7 +64,7 @@ export function bleedingLetter(camera:T.PerspectiveCamera,name:string){
         const x=Math.floor(90+rng()*840)
         for(let k=31;k>=0;k--){
           if(pixels[((k+y-15)*w+x)*4+3]<180)continue
-          const length=10+rng()**2*(y===698?183:95)
+          const length=10+rng()**2*(y===finalRow?153:95)
           drops.push({x,y:y+k-18,length,delay:start+.11+x*.0012+rng()*.44,r:.7+2.9*rng(),tilt:rng()*8-2})
           break
         }

@@ -32,25 +32,43 @@ CUTS = {'Có ai': 1.55, 'Nó đang trèo': 1.82, 'Im rồi': 1.09, 'Nó vừa l�
         'Thu Thủy… cậu để đèn': 2.48, 'Thu Thủy… lúc cậu kéo': 3.5,
         'Thoát rồi…': 2.7, 'Đến nơi rồi.': 2.97}
 
+# Pace changes preserve pitch so a frightened reply still sounds like its speaker.
+INTRO_DELIVERY = {
+    '': (.96, .64), 'Thu Thủy': (1.09, .68), 'Lưu Thừa Phong': (1.12, .71),
+    'Nghiêm Ấu Bình': (1.10, .70)
+}
+INTRO_CUTS = {'Đệt! Cúi!': 1.40, 'Bên kia nữa!': 1.98, 'Bám vào!': 1.24}
 
-def take(tts, folder, line, speaker):
+
+def take(tts, folder, line, speaker, scene='estate'):
     voice, rate = CAST[speaker.split(' · ')[0]]
+    intro = scene == 'intro'
+    rms = .123
+    options = {'audio_temperature': .74, 'max_frames': 210}
+    if intro:
+        rate, temperature = INTRO_DELIVERY[speaker]
+        options = {'audio_temperature': temperature, 'max_frames': 260, 'eoa_extra_frames': 2}
     if line.startswith('Sao mình lại'):
         rate = .89
     text = (line.replace(' 07', ' không bảy').replace('số 7', 'số bảy')
             .replace('phòng A', 'phòng a').replace('phòng G', 'phòng gờ')
             .replace('“', '').replace('”', ''))
-    key = hashlib.sha256((voice + text).encode()).hexdigest()[:12]
+    if intro:
+        text = text.replace('Ơ… ', 'Ơ, ').replace('. Mẹ, ', '. Mẹ! ')
+        if line.startswith('Đừng gọi.'):
+            rate, rms = 1.06, .097
+    seed_text = voice + text + (json.dumps(options, sort_keys=True) if intro else '')
+    key = hashlib.sha256(seed_text.encode()).hexdigest()[:12]
     path = folder / (key + '.wav')
     if not path.exists():
         np.random.seed(int(key[:8], 16))
-        clip = tts.synthesize(text, voice=voice, audio_temperature=.74, max_frames=210).squeeze()
+        clip = tts.synthesize(text, voice=voice, **options).squeeze()
         sf.write(path, clip / max(.07, abs(clip).max()) * .84, RATE)
     clip, sample_rate = sf.read(path)
     assert sample_rate == RATE and np.isfinite(clip).all() and abs(clip).max() > .025, line
     active = np.flatnonzero(abs(clip) > .009)
     clip = clip[max(0, active[0]-2400):active[-1]+4800]
-    for prefix, limit in CUTS.items():
+    for prefix, limit in (INTRO_CUTS if intro else CUTS).items():
         if line.startswith(prefix):
             rate = max(rate, len(clip) / RATE / limit)
     if line.startswith('Sao mình lại'):
@@ -58,8 +76,19 @@ def take(tts, folder, line, speaker):
         energy = np.convolve(abs(clip[round(.4*len(clip)):round(.6*len(clip))]), np.ones(480), mode='same')
         split = round(.4*len(clip)) + int(np.argmin(energy))
         clip = np.concatenate((clip[:split], np.zeros(round(.57*RATE)), clip[split:]))
-    clip = resample_poly(clip, 100, round(100 * rate))
-    clip *= min(.123 / max(.001, np.sqrt(np.mean(clip**2))), .88 / abs(clip).max())
+    if intro:
+        tempo = f'atempo={rate:.5f}'
+        if not speaker:
+            tempo = f'asetrate={round(RATE*.94)},aresample={RATE},atempo={rate/.94:.5f}'
+        encoded = subprocess.run(
+            ['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', str(RATE), '-ac', '1', '-i', 'pipe:0',
+             '-af', tempo, '-f', 'f32le', 'pipe:1'],
+            input=clip.astype('<f4').tobytes(), stdout=subprocess.PIPE, check=True,
+        ).stdout
+        clip = np.frombuffer(encoded, dtype='<f4').astype(np.float64)
+    else:
+        clip = resample_poly(clip, 100, round(100 * rate))
+    clip *= min(rms / max(.001, np.sqrt(np.mean(clip**2))), .88 / abs(clip).max())
     clip[:384] *= np.linspace(0, 1, 384)
     clip[-960:] *= np.linspace(1, 0, 960)
     print(key, voice, round(len(clip)/RATE, 2), round(rate, 2), line, flush=True)
@@ -75,7 +104,7 @@ def render(model, folder, scenes=('estate', 'intro')):
         cues = {}
         samples = [np.zeros(4800)]
         for line, speaker in script[scene].items():
-            clip = take(tts, folder, line, speaker)
+            clip = take(tts, folder, line, speaker, scene)
             offset = sum(map(len, samples)) / RATE
             cues[line] = [round(offset, 4), round(len(clip) / RATE, 4)]
             samples.extend((clip, np.zeros(7200)))
@@ -105,7 +134,7 @@ def append_dialogue(model, folder, temp, scene):
     length = sum(map(len, clips))
     highpass = butter(2, 66, 'highpass', fs=RATE, output='sos')
     for line in missing:
-        clip = sosfilt(highpass, take(tts, folder, line, lines[line]))
+        clip = sosfilt(highpass, take(tts, folder, line, lines[line], scene))
         existing[line] = [round(length / RATE, 4), round(len(clip) / RATE, 4)]
         gap = np.zeros(7200)
         clips.extend((clip, gap))

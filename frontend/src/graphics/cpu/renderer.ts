@@ -10,6 +10,7 @@ interface Raster {
   memory:WebAssembly.Memory
   __heap_base:WebAssembly.Global
   clear(width:number,height:number,color:number,depth:number,background:number):void
+  sharpen(width:number,height:number,input:number,output:number):void
   triangles:Draw
   lines:Draw
 }
@@ -43,7 +44,8 @@ export async function createCpuRenderer(domElement:HTMLCanvasElement){
   const depth=color+maxPixels*4
   const vertices=depth+maxPixels*4
   let assetsStart=vertices+8*1024*1024,assetsEnd=assetsStart
-  let width=1,height=1,image:ImageData|undefined,imageBuffer:ArrayBufferLike|undefined
+  let width=1,height=1,upscaling=false,image:ImageData|undefined,imageBuffer:ArrayBufferLike|undefined
+  let frameWork=0
   let previous:WeakRef<T.Scene>|undefined
   let textures=new WeakMap<T.Texture,TextureData>()
   let indices=new WeakMap<Index,{pointer:number;version:number}>()
@@ -137,26 +139,37 @@ export async function createCpuRenderer(domElement:HTMLCanvasElement){
   }
 
   function render(scene:T.Scene,camera:T.Camera){
+    const started=performance.now()
     if(previous?.deref()!==scene){
       previous=new WeakRef(scene)
       clearAssets()
     }
     renderCpuScene(scene,camera,width,height,target)
+    // Sharpen at render resolution. The browser scales the canvas, and the
+    // depth allocation can hold the filtered color once drawing is done.
+    if(upscaling)raster.sharpen(width,height,color,depth)
     const buffer=raster.memory.buffer
     if(!image||imageBuffer!==buffer){
-      image=new ImageData(new Uint8ClampedArray(buffer,color,width*height*4),width,height)
+      image=new ImageData(new Uint8ClampedArray(buffer,upscaling?depth:color,width*height*4),width,height)
       imageBuffer=buffer
     }
     context!.putImageData(image,0,0)
+    frameWork=performance.now()-started
   }
 
   return {
     domElement, render,
     capabilities:{maxTextureSize:4096},
+    get frameWorkMilliseconds(){return frameWork},
     getDrawingBufferSize(size:T.Vector2){return size.set(width,height)},
     setDrawingBufferSize(logicalWidth:number,logicalHeight:number,ratio:number){
       const scale=Math.min(ratio,Math.sqrt(maxPixels/(logicalWidth*logicalHeight)))
       const w=Math.max(1,Math.floor(logicalWidth*scale)),h=Math.max(1,Math.floor(logicalHeight*scale))
+      const nextUpscaling=w<logicalWidth||h<logicalHeight
+      if(nextUpscaling!==upscaling){
+        upscaling=nextUpscaling
+        image=undefined
+      }
       if(w===width&&h===height&&domElement.width===w&&domElement.height===h)return
       width=domElement.width=w
       height=domElement.height=h

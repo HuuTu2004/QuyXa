@@ -101,10 +101,29 @@ test('lowers quality when a steady cadence stays below 60 FPS', () => {
   }
 })
 
+test('lowers GPU resolution in the first sustained slow window', () => {
+  const controller = createRenderScale(false)
+  assert.equal(sample(controller, 18, 27), 1)
+  assert.ok(sample(controller, 18, 1) < 1)
+})
+
 test('reacts when missed refreshes recur across sampling windows', () => {
   const controller = createRenderScale(true)
   for(let frame = 0; frame < 500; frame++) controller.sample(frame % 45 === 44 ? 33.3 : 16.7)
   assert.ok(controller.scale < 1)
+})
+
+test('uses CPU draw time to restore sharpness on a 60 Hz display', () => {
+  const fast = createRenderScale(true)
+  const busy = createRenderScale(true)
+  fast.reset(.6)
+  busy.reset(.6)
+  for(let frame=0;frame<100;frame++){
+    fast.sample(1000/60,10)
+    busy.sample(1000/60,14)
+  }
+  assert.ok(fast.scale > busy.scale)
+  assert.equal(busy.scale,.6)
 })
 
 test('backs out a sharpness probe to the previous stable scale', () => {

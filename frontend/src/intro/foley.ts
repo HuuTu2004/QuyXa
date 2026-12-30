@@ -64,7 +64,7 @@ export type Effect =
   | 'splinter' | 'pursuit' | 'scramble' | 'grab'
   | 'ink' | 'fabric' | 'horn' | 'roof' | 'gasp'
   | 'rattle' | 'crawl' | 'reach' | 'verge'
-  | 'scrape' | 'glass' | 'shatter' | 'silence' | 'swish' | 'swerve'
+  | 'scrape' | 'glass' | 'windshieldHit' | 'shatter' | 'silence' | 'swish' | 'swerve'
   | 'brakes'
 
 export function playEffect(sound:HorrorSound,scene:Mix,name:Effect,pan:number) {
@@ -188,34 +188,58 @@ export function playEffect(sound:HorrorSound,scene:Mix,name:Effect,pan:number) {
       line(.12,.72,.116,4970,1100,'bandpass',.051,.182,5)
       break
     }
-    case 'glass':
-    case 'shatter':{
-      const broken=name==='shatter'
-      if(broken&&drive)sound.smooth(scene.bed.gain,1,.017)
+    case 'windshieldHit':
+      sample('slam',{offset:.338,length:.186,rate:1.19,gain:.79,fade:.002,tail:.078})
+      sound.knock(out,0,.375,.78)
+      sound.metal(out,.046,.158,1.1)
+      line(.011,.128,.21,2120,741,'bandpass',.003,.022,3.2)
+      break
+    case 'glass':{
       const rate=.74+Math.random()*.61
-      const recorded=sample('glass',broken?
-        {offset:.092,rate:.96,gain:.81}:
-        {offset:.15+Math.random()*.25,length:.34,rate:rate*1.22,gain:.24,tail:.13})
-      const h=broken?(recorded?.58:1):.33+Math.random()*.18
+      const recorded=sample('glass',{offset:.15+Math.random()*.25,length:.34,rate:rate*1.22,gain:.24,tail:.13})
+      const h=.33+Math.random()*.18
       sound.knock(out,0,h*.32,.72+Math.random()*.55)
-      line(.008,broken?.45:.16,(broken?.42:.28)*h,5030*rate,1240,'bandpass',.002,.01)
-      if(!broken)line(0,.26,.068,630*rate,287*rate,'triangle',.002,.009)
-      line(.025,broken?.87:.31,.21*h,118,37,'sine',.003,.023)
-      for(let i=0;i<(recorded?(broken?11:4):(broken?39:8));i++){
-        const start=.008+Math.random()**2*(broken?.89:.183)
+      line(.008,.16,.28*h,5030*rate,1240,'bandpass',.002,.01)
+      line(0,.26,.068,630*rate,287*rate,'triangle',.002,.009)
+      line(.025,.31,.21*h,118,37,'sine',.003,.023)
+      for(let i=0;i<(recorded?4:8);i++){
+        const start=.008+Math.random()**2*.183
         const hz=1460+Math.random()*5920
         line(start,.082+Math.random()*.32,h*.021,hz,hz*.91,'sine',.002)
         line(start,.091,h*.09,hz,hz*.57,'bandpass',.001,.01,6)
       }
-      if(broken){
-        line(0,1.55,.235,7200,145,'lowpass',.003,.069)
-        line(0,1.27,.2,86,29,'sine',.008,.033)
-        if(!sample('throat',{offset:1.98,gain:.76,rate:.71,delay:.095},mouth))scream(sound,out,true)
+      break
+    }
+    case 'shatter':{
+      if(drive){
+        sound.smooth(scene.bed.gain,.34,.055)
+        scene.bed.gain.setTargetAtTime(1,now+.31,.28)
       }
+      // Start at the transients in the recordings so the crack and the weight land together.
+      const crack=sample('glass',{offset:.132,length:.63,rate:1.04,gain:1.14,fade:.002,tail:.27})
+      sample('slam',{offset:.332,length:.245,rate:.93,gain:1.07,fade:.002,tail:.118})
+      sound.knock(out,0,.54,.85)
+      line(.002,.24,.43,184,71,'sine',.003,.027)
+      line(0,.17,crack?.36:.58,5480,1380,'bandpass',.002,.018,1.35)
+
+      // The windshield frame buckles first, then the dashboard and the other door answer.
+      const frame=sound.at(pan-.63,.35,scene.mix)
+      const dash=sound.at(pan+.51,.31,scene.mix)
+      sample('slam',{offset:.352,length:.14,rate:1.21,gain:.68,delay:.071,tail:.067},frame)
+      sound.metal(frame,.075,.33,.72)
+      sound.knock(dash,.163,.43,.82)
+      sound.metal(dash,.168,.27,.95)
+      sound.metal(out,.25,.18,1.16)
+      for(const [i,delay] of [.036,.09,.112,.186,.216,.281,.363,.477,.59].entries()){
+        const hz=5870-(i%4)*614
+        sound.layer(i%2?frame:dash,delay,.12,.16*(1-delay),hz,hz*.61,'bandpass',.001,.005,4.8)
+      }
+      if(!sample('throat',{offset:1.98,length:1.18,gain:.78,rate:.84,delay:.09,tail:.39},mouth))scream(sound,out,true)
       break
     }
     case 'silence':
       if(drive)sound.smooth(scene.bed.gain,.012,.039)
+      sound.breathe(out,.27,.102,.91)
       break
     case 'swish':
       line(.005,.58,.39,442,3071,'bandpass',.067,.017)

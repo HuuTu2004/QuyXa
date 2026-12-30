@@ -18,7 +18,7 @@ compile_flags=(
   -ffreestanding -fno-builtin -Wall -Wextra -Werror
 )
 link_flags=(
-  --no-entry --export-memory --export=__heap_base --export=clear --export=triangles --export=lines
+  --no-entry --export-memory --export=__heap_base --export=clear --export=triangles --export=lines --export=sharpen
   --strip-all --initial-memory=131072 -z stack-size=32768
 )
 "${CLANG:-clang}" "${compile_flags[@]}" -c "$source_dir/raster.c" -o "$build_dir/raster.o"

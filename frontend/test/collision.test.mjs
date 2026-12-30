@@ -38,6 +38,8 @@ test('real opening props and narrow aisle stop a sprint from either side', () =>
     [roomPlan,[-1,2.6],[0,1],[-1,2.8]],
     [roomPlan,[0,1.4],[-2,0],[-1.26,1.4]],
     [streetPlan,[-3,6.04],[-3,0],[-4.183,6.04]],
+    [streetPlan,[-2.5,2.43],[-3,0],[-3.23,2.43]],
+    [streetPlan,[-4.44,3.8],[0,-3],[-4.44,3.015]],
     [cabinPlan,[0,2.17],[.44,0],[.178,2.17]],
     [cabinPlan,[0,4.85],[-.44,0],[-.178,4.85]],
     [cabinPlan,[0,-.5],[0,-1],[0,-.757]],
@@ -74,6 +76,7 @@ test('automated approach, both sides of the gate, and return to dialogue', () =>
   follow(roomPlan,[.53,2.872],[0,1.086])
   follow(roomPlan,[-1.76,2.47],[0,3.154])
   follow(streetPlan,[-5.7,6.8],[0,1.394])
+  follow(streetPlan,[-4.3,3.14],[0,1.394])
   follow(cabinPlan,[0,4.71],[0,-.59])
   for (const x of [-4.7,4.7]) follow(villaPlan,[x,12],[0,2.74])
   for (const start of [...hall.spawns,[-2.94,29.43],[4.9,26],[-1.2,25.9],[4.7,17.3],[-4.86,19.88],[5.37,9.3]]) {

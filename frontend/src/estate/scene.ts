@@ -56,8 +56,8 @@ export function createScene({screen,name,settings,audio,go}:SceneContext):GameSc
   const scene=new T.Scene()
   const camera=new T.PerspectiveCamera(68,1,.034,78)
   scene.add(camera)
-  // Start the CPU rasterizer with room for the yard and its eight characters.
-  const viewport=createViewport(screen,camera,68,84,.375)
+  // Start around 384×216 on a Full HD screen before sampling the yard.
+  const viewport=createViewport(screen,camera,68,84,.6)
   let sounds:ReturnType<typeof estateAudio>
   let seatListener:Listener|undefined
   const dub=dubbing(audio,'estateVi')

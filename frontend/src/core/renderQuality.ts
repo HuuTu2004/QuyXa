@@ -34,12 +34,14 @@ export function createRenderScale(software: boolean) {
   let scale = 1
   let detailReduced = false
   let elapsed = 0, frames = 0, overBudget = 0, late = 0
+  let measuredWork = 0, workWithHeadroom = 0
   let recentMisses = 0, stableWindows = 0
   let probeFrom: number | undefined
   let probeWindows = 0, recoveryDelay = 0
 
   function clearWindow() {
     elapsed = frames = overBudget = late = 0
+    measuredWork = workWithHeadroom = 0
   }
 
   return {
@@ -53,13 +55,18 @@ export function createRenderScale(software: boolean) {
       probeWindows = recoveryDelay = 0
       clearWindow()
     },
-    sample(ms: number) {
+    sample(ms: number, workMs?: number) {
       if (!Number.isFinite(ms) || ms <= 0) return scale
       // Count long frames without letting one stall represent a whole window.
       elapsed += Math.min(ms, 125)
       frames++
       if (ms > deadlineMs) overBudget++
       if (ms > lateMs) late++
+      if (workMs !== undefined && Number.isFinite(workMs) && workMs > 0) {
+        measuredWork++
+        // Keep room for scene updates and browser presentation before probing.
+        if (workMs <= targetMs * .72) workWithHeadroom++
+      }
       if (elapsed < 500 || frames < 4) return scale
 
       const mean = elapsed / frames
@@ -68,12 +75,13 @@ export function createRenderScale(software: boolean) {
       const missedRefreshes = late >= Math.max(2, frames * .05) && mean > targetMs
       const slowCadence = overBudget >= frames * .6 && mean > deadlineMs
       if (missedRefreshes || slowCadence || recentMisses >= 2.2) {
-        // Cut optional effects before softening the entire picture.
+        // Give software effects a window to recover. On GPU, sustained slow
+        // cadence needs a resolution step even where there are no effects to cut.
         if (probeFrom !== undefined) {
           scale = probeFrom
           probeFrom = undefined
           recoveryDelay = 12
-        } else if (detailReduced) {
+        } else if (detailReduced || (!software && slowCadence)) {
           const step = Math.max(.68, Math.min(.94, Math.sqrt(targetMs / mean)))
           // On the smallest buffers, take finer steps to retain readable detail.
           scale = scale > normalFloor ? Math.max(normalFloor, scale * step) : Math.max(minimum, scale * .94)
@@ -84,7 +92,10 @@ export function createRenderScale(software: boolean) {
         stableWindows = late === 0 && mean <= deadlineMs ? stableWindows + 1 : 0
         if (probeFrom !== undefined && ++probeWindows >= 3) probeFrom = undefined
         if (recoveryDelay > 0) recoveryDelay--
-        const hasHeadroom = mean < targetMs * .85
+        // At 60 Hz, RAF measures the refresh period even when CPU drawing
+        // finishes early. For the synchronous CPU renderer use its work time.
+        const cpuHeadroom = measuredWork >= frames * .9 && workWithHeadroom >= measuredWork * .9
+        const hasHeadroom = cpuHeadroom || mean < targetMs * .85
         // Probe slowly once the browser has held its cadence for several seconds.
         if (probeFrom === undefined && recoveryDelay === 0 && stableWindows >= (hasHeadroom ? 3 : 9)) {
           if (scale < 1) {

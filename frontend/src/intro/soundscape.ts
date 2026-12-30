@@ -4,8 +4,7 @@ import {diesel,streetNoise,playEffect,type Effect,type Mix} from './foley.ts'
 import {bearing,type Point} from '../audio/spatial.ts'
 import type {Phase,Place} from './stage.ts'
 import {windowHits} from './windowTiming.ts'
-import {brakeAt,breaksAt,endRide,swerveAt} from './direction.ts'
-import {hornAt} from './lettering.ts'
+import {brakeAt,breaksAt,endRide,hornAt,swerveAt} from './direction.ts'
 
 const rise = (x:number, start:number, end:number) => Math.max(0, Math.min(1, (x-start)/(end-start)))
 const acoustics = {
@@ -80,7 +79,6 @@ function setup(sound:HorrorSound,scene:Mix) {
     }
   } else if (name === 'street') {
     streetNoise(sound,scene,false)
-    sound.metal(right,.54,.08,.53)
     sound.breathe(left,.39,.12,1.3)
   } else if (name === 'bus') {
     diesel(sound,scene)
@@ -120,10 +118,12 @@ export function listen(sound:HorrorSound, scene:Mix, frame:AudioFrame) {
     const broken = rise(danger, breaksAt, breaksAt+.29)
     const braking = rise(danger, brakeAt, endRide)
     const clear = rise(danger, swerveAt+.65, brakeAt)
+    const falter = rise(danger,.04,.36) * (1-rise(danger,.72,1.48))
     set(scene.tone.level, .15 + .24*broken - .33*clear)
     set(scene.tone.rate, 1.04 + broken*.21 - clear*.39, .17)
     set(scene.weather.frequency, 2150 + broken*(9090 - 4970*duck))
     set(scene.rain.level, .26 + broken*.79 - braking*.61)
+    set(drive.motor.level, .66 - .38*falter, .055)
     set(drive.motor.rate, .65 + .4*rise(t, 0, 2.4) + .19*rise(danger,swerveAt,swerveAt+1.1) - .59*braking)
     if (crawler && scene.crawler) {
       const {pan, air, mouth} = scene.crawler
