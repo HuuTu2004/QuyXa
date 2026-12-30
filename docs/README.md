@@ -1,6 +1,6 @@
 # Quỷ Xá · Biệt thự đen
 
-Ghi danh, mở lá thư, thoát khỏi căn phòng và lên chuyến xe số 07. Gõ cửa biệt thự đen để vào Quỷ Xá, gặp những người chơi khác trong sảnh và nghe lời cảnh báo về Huyết Môn trên tầng ba.
+Ghi danh, mở lá thư, thoát khỏi căn phòng và lên chuyến xe số 07. Gõ cửa biệt thự đen để vào Quỷ Xá và gặp những người chơi khác trong sảnh.
 
 ![Đại sảnh biệt thự Quỷ Xá](sanh-quy-xa.jpg)
 
@@ -8,7 +8,7 @@ Ghi danh, mở lá thư, thoát khỏi căn phòng và lên chuyến xe số 07.
 
 Ở đoạn mở đầu có bảy hành khách sống sót, gồm bốn nam và ba nữ. Người chơi nhìn qua mắt một hành khách nam, sáu người còn lại xuất hiện trên xe và trong biệt thự. Thiếu niên mở cửa và bốn người bên chậu lửa là những người đã ở trong nhà. Lời cảnh báo bên lửa và dòng chữ trên cửa giới thiệu chuyện sắp xảy ra. Đại sảnh là nơi tập trung trước khi vào thử thách.
 
-Sau cuộc trò chuyện, nhân vật tự đi lên cầu thang. Nhấn **E** để dừng hoặc đi tiếp. Khi cửa mở, **bước tới hoặc nhấn E** để qua hành lang đèn đỏ. Nhấn **R** nếu muốn ở lại Quỷ Xá. Mỗi lần vào Huyết Môn đều đi qua cánh cửa trên tầng ba.
+Trong sảnh, tự đi lên tầng ba hoặc chọn **Đi tới Huyết Môn**. Nếu muốn nghe lời dặn trước khi đi, nhấn **R** ở tầng một. Đọc chữ trên cửa rồi nhấn **E** để mở. Tự đi trong hành lang đèn đỏ hoặc nhấn **E** để được dẫn bước. Nhấn **R** để ở lại Quỷ Xá khi cửa sau lưng còn mở.
 
 ## Huyết Môn I · Khu biệt thự không người
 
@@ -20,13 +20,13 @@ Sau cuộc trò chuyện, nhân vật tự đi lên cầu thang. Nhấn **E** đ
 
 [Nhìn qua khe cửa](khe-cua.jpg) · [Nấp dưới gầm giường](gam-giuong.jpg)
 
-Bấm **J** để đọc sổ tay. Hãy để ý tiếng chuông và giọng người bên kia cửa. Qua mỗi lượt, manh mối về người sống và chuyến xe có thể đổi chỗ. Sổ lưu riêng bốn kết thúc đã mở. [Xem cách mở từng kết và luật chơi theo ngày](huyet-mon-01-phan-nhanh.md) nếu muốn đọc lời giải.
+Bấm **J** để đọc sổ tay. Hãy để ý tiếng chuông, giọng người bên kia cửa và những gì xảy ra sau khi lên xe. Manh mối nhận ra người sống có thể thay đổi giữa các lượt. Sổ lưu riêng bốn kết thúc đã mở. [Cách mở từng kết và luật chơi theo ngày](huyet-mon-01-phan-nhanh.md).
 
 Phần này chơi đơn. Trò chơi lưu những bước đã hoàn thành theo tên trên máy. Nếu bạn rời giữa lượt, lần sau qua cửa sẽ tiếp tục từ một bước an toàn. Khi bị giết, bạn mất toàn bộ tiến độ của lượt đó và tỉnh dậy ở sân vào ngày đầu. Nhân vật vẫn nhớ giây phút bị bắt. Nếu bị bắt trong căn hộ mở đầu, bạn tỉnh lại trên sofa. Tên và cài đặt được giữ nguyên.
 
 [Ảnh sân trước](san-biet-thu.jpg) · [Phòng khách](phong-khach.jpg) · [Hành lang](hanh-lang.jpg) · [Phòng bà](phong-ba.jpg) · [Từ cửa sổ thư phòng](song-cua.jpg) · [Nhật ký](nhat-ky.jpg) · [Huyết ngọc](huyet-ngoc.jpg) · [Cảnh bị bắt và trùng sinh, có tiếng Việt](trung-sinh.mp4)
 
-Đọc [kịch bản 23 cảnh](huyet-mon-01.md), [đối chiếu chương truyện](huyet-mon-01-nghien-cuu.md) và [ghi chú dựng màn](huyet-mon-01-dung-man.md) nếu muốn biết lời giải. Các tài liệu này cũng có những ý tưởng mở rộng chưa đưa vào bản chơi.
+Xem [thiết kế nhịp chơi và sơ đồ phân nhánh](huyet-mon-01-nhip-choi.md) để theo dõi cách dựng từ Huyết Môn đến bốn kết. [Kịch bản 23 cảnh](huyet-mon-01.md), [đối chiếu chương truyện](huyet-mon-01-nghien-cuu.md) và [ghi chú dựng màn](huyet-mon-01-dung-man.md) có thêm các ý tưởng mở rộng.
 
 Xem [hệ thống và cách thêm map](system.md) để tìm mã nguồn của từng cảnh, quy tắc đồng bộ với Go và kết quả kiểm tra tải.
 
@@ -41,15 +41,14 @@ npm --prefix frontend run dev
 
 Mở địa chỉ Vite in ra, mặc định là [localhost:5173](http://localhost:5173). Vite khởi động Go tại cổng 8080 và chuyển tiếp `/ws`, `/healthz` và `/api/stats`. Đặt `QX_HOST=127.0.0.1` để chỉ mở Vite trên máy hiện tại. Có thể chạy riêng bằng `dev:fe` và `dev:be`.
 
-Lần đầu ghi danh sẽ bắt đầu phần truyện. Trình duyệt lưu tên và cài đặt trên máy. Lần sau chọn **Vào Quỷ Xá** để vào sảnh ngay hoặc **Mở đầu** để chơi lại.
+Lần đầu ghi danh sẽ bắt đầu phần truyện. Trình duyệt lưu tên và cài đặt trên máy. Mỗi lần chọn **Bắt đầu**, bạn tỉnh dậy trong căn hộ và phải tới cửa biệt thự để vào sảnh.
 
 | Thao tác | Máy tính | Màn hình cảm ứng |
 |---|---|---|
 | Di chuyển | WASD, giữ Shift để chạy | Cần bên trái |
 | Nhìn quanh | Chuột hoặc phím mũi tên | Vuốt màn hình |
 | Tương tác hoặc đi theo chỉ dẫn | E hoặc nút hành động | Chạm nút hành động |
-| Bỏ qua mở đầu | Q | Bỏ qua |
-| Xem lại cuộc trò chuyện khi có lời nhắc | R | Nghe lại |
+| Nghe lời dặn trong sảnh | R | Nghe lời dặn |
 | Định hướng trong Huyết Môn | R | Định hướng |
 | Đổi mục tiêu đang ở gần | T | Đổi mục tiêu |
 | Mở và đóng sổ tay, lật trang | J, A/D, ↑/↓ để cuộn | Biểu tượng quyển sách, chạm để lật, vuốt để cuộn |

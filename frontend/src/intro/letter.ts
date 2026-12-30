@@ -175,21 +175,22 @@ export function createLetter(name:string,camera:T.PerspectiveCamera):Stage{
     const beam=read-hornAt
     const passing=step(beam,-.1,.34)*(1-step(beam,1.52,2.32))
     const flicker=reduced?1:1+.083*sin(19*t)+.04*sin(12*t)
-    const dark=step(intrusion,.38,.87)*(1-step(intrusion,.99,1.07))
+    const dark=.79*step(intrusion,windowHits[1]+.22,windowHits[1]+.68)*(1-step(intrusion,windowHits[2],windowHits[2]+.19))
     const broken=step(intrusion,windowHits[2],windowHits[2]+.18)
-    const hit=reduced?0:windowHits.reduce((v,at)=>intrusion<at?v:Math.max(v,Math.exp(-10*(intrusion-at))),0)
+    const hit=reduced||intrusion<windowHits[2]?0:Math.exp(-10*(intrusion-windowHits[2]))
     attack(intrusion,camera,reduced)
     furnish(t,sit,Math.max(passing,broken,dark))
     exit.rotation.y=step(exitTime,0,.79)*1.56
-    glimmer.intensity=beam>0?1.93+sin(t)*.17+broken*1.41:0
-    slit.color.setHex(beam>0?0xffb665:0x190900)
-    if(intrusion>=windowHits[0]-.16){
+    glimmer.intensity=.24+1.27*step(beam,0,.85)+2.83*broken
+    slit.color.setHex(broken>.3?0xffc176:0x915431)
+    if(intrusion>=windowHits[2]-.16){
       headlights.position.set(.63,1.74,.32+broken*.92)
       headlights.intensity=(.88+hit*1.72)*(1-dark)
       headlights.color.setHex(0xa7dcea)
     }else{
       headlights.position.set(-1.46+step(beam,0,2.7)*3.26,1.28,-.774)
       headlights.intensity=passing*(reduced?2:10)*(1-dark)
+      headlights.color.setHex(0xffe3bc)
     }
     if(intrusion>=runAt+escapeSeconds){
       headlights.position.copy(camera.position)

@@ -55,10 +55,6 @@
     41.4558,
     2.1277
   ],
-  "Trong lòng bàn tay, miếng huyết ngọc vẫn còn ấm.": [
-    43.7335,
-    2.3095
-  ],
   "Viên ngọc… Lúc mình tháo nó, thứ đứng ở cửa vẫn chưa cúi xuống.": [
     46.193,
     3.1277
@@ -118,10 +114,6 @@
   "Cháo ninh đến nát rồi. Bà chê thịt nào còn sống chứ?": [
     87.7969,
     3.1812
-  ],
-  "Phần này chỉ có gạo. Bát thịt ở bên kia nồi.": [
-    91.128,
-    2.5868
   ],
   "Bà ngoại đã mất. Mẹ treo ngọc ở cửa sổ rồi dặn cả mình và bà Vương đừng mở cho bất kỳ ai.": [
     93.8648,
@@ -210,10 +202,6 @@
   "Bà nuốt từng thìa rồi nhìn về phía cửa. Hình như bà đang cố báo điều gì.": [
     162.2377,
     3.6759
-  ],
-  "Xuống xem kệ giày với tủ thịt đi. Căn nhà này có gì đó lạ lắm.": [
-    166.0637,
-    3.982
   ],
   "Đừng lấy thêm thịt trong này. Sợi đen ấy là tóc người.": [
     170.1957,
@@ -407,10 +395,6 @@
     324.4623,
     2.9366
   ],
-  "Mảnh vé trong ổ khóa ghi số không bảy. Bên dưới có hình hai ngọn đèn vàng.": [
-    327.5489,
-    3.7169
-  ],
   "Mình chỉ thắp một cây nến. Sao trên tường lại có hai cái bóng?": [
     331.4158,
     2.9933
@@ -487,10 +471,6 @@
     390.1984,
     3.6462
   ],
-  "Mình lên nhầm xe rồi. Đèn chiếc xe đưa mình đến đây có màu vàng. Trên vé ghi số không bảy.": [
-    393.9945,
-    4.4895
-  ],
   "Chập chỉ đỏ vào dây rèm. Để chiếc khuyên tai làm quả dọi. Tôi giữ, cậu thả.": [
     398.634,
     4.6363
@@ -515,25 +495,9 @@
     418.4522,
     6.2766
   ],
-  "Có hai xe! Nhớ lúc chúng ta đến không? Xe số không bảy, đèn vàng.": [
-    424.8788,
-    3.6232
-  ],
-  "Tôi giữ cửa dưới sảnh. Hai người chạy thẳng tới xe đèn vàng!": [
-    428.652,
-    3.205
-  ],
-  "Ba vé. Sao trong túi áo tôi còn một cái khuyên tai?": [
-    432.007,
-    2.9944
-  ],
   "Lại là chậu lửa ấy… Ấu Bình vẫn nắm chặt sợi chỉ đỏ.": [
     435.1514,
     2.6667
-  ],
-  "Để dành chỗ cho cậu mãi. Cả bảy người lại đủ rồi.": [
-    437.9681,
-    2.7611
   ],
   "Người được giao phó đã tắt thở. Huyết Môn thu hồi tất cả những cái tên còn lại.": [
     440.8792,
@@ -574,5 +538,37 @@
   "Mình quay đầu bao nhiêu lần, nó bước tới bấy nhiêu lần. Phải lùi vào phòng và đóng cửa.": [
     474.346,
     3.8444
+  ],
+  "Mảnh vé trong ổ khóa ghi số không bảy. Mình vẫn nhớ tiếng còi hôm xe đến.": [
+    478.5405,
+    3.7937
+  ],
+  "Miếng ngọc đã đỏ lên khi xe còn đứng yên. Lẽ ra mình phải xuống ngay khi nghe tiếng còi ngoài đường.": [
+    482.4842,
+    4.4271
+  ],
+  "Tôi giữ cửa dưới sảnh. Hai người chạy thẳng ra cổng!": [
+    487.0612,
+    2.8277
+  ],
+  "Thoát rồi… Tôi cứ tưởng mình chết trong đó.": [
+    490.0389,
+    1.9618
+  ],
+  "Thu Thủy… lúc cậu kéo dây lên, cậu có thấy ai đứng sau tôi không?": [
+    492.1507,
+    3.1849
+  ],
+  "Thu Thủy… cậu để đèn cho tôi với.": [
+    495.4856,
+    2.0024
+  ],
+  "Đến nơi rồi. Mời bảy vị xuống xe.": [
+    497.6379,
+    2.6772
+  ],
+  "Tai cô có vết rách ngay chỗ chiếc khuyên vàng hôm qua. Là Vũ Ngưng.": [
+    500.6651,
+    2.9574
   ]
 }

@@ -60,10 +60,10 @@ export function diesel(sound:HorrorSound,scene:Mix){
   scene.drive={bed,engine,motor:recording}
 }
 export type Effect =
-  | CommonEffect | 'ambush' | 'pound'
-  | 'splinter' | 'pursuit' | 'scramble' | 'grab' | 'pulse' | 'writing'
-  | 'tension' | 'ink' | 'fabric' | 'horn' | 'roof' | 'gasp'
-  | 'rattle' | 'crawl' | 'lunge' | 'snarl' | 'reach' | 'shock'
+  | CommonEffect | 'knock'
+  | 'splinter' | 'pursuit' | 'scramble' | 'grab'
+  | 'ink' | 'fabric' | 'horn' | 'roof' | 'gasp'
+  | 'rattle' | 'crawl' | 'reach'
   | 'scrape' | 'glass' | 'shatter' | 'silence' | 'swish' | 'swerve'
   | 'brakes'
 
@@ -77,18 +77,11 @@ export function playEffect(sound:HorrorSound,scene:Mix,name:Effect,pan:number) {
   const mouth=scene.crawler?.mouth||out
   const sample=(key:Clip,options:Playback,channel:AudioNode=out)=>sound.samples.play(key,channel,options)
   switch(name){
-    case 'ambush':
-      // Play the first sharp transient on contact, with no slow ramp in.
-      sound.knock(out,0,.23,.64)
-      line(.002,.72,.23,124,39,'sine',.003,.025)
-      sample('glass',{offset:.124,length:.45,gain:.42,rate:1.23})
-      if(!sample('wail',{offset:.219,rate:.78,length:1.12,gain:.68,tail:.38}))scream(sound,out,false)
-      break
-    case 'pound':
-      sound.knock(out,0,.207,.82)
-      sample('wood',{offset:1.64,gain:.81,rate:.69})
-      sample('glass',{offset:.113,length:.66,gain:.44,rate:.87})
-      line(.028,.4,.14,3830,465,'bandpass')
+    case 'knock':
+      for(const at of [0,.32]){
+        sound.knock(out,at,.136,.9)
+        sample('wood',{offset:1.64,length:.34,rate:.93,delay:at,gain:.26})
+      }
       break
     case 'splinter':
       sample('glass',{offset:.094,rate:.92,gain:.95})
@@ -113,16 +106,6 @@ export function playEffect(sound:HorrorSound,scene:Mix,name:Effect,pan:number) {
       sample('throat',{offset:2.79,length:.95,gain:.59,rate:.75,tail:.45})
       sound.knock(out,0,.23,.49)
       line(0,1.01,.24,117,28,'sine',.005,.11)
-      break
-    case 'pulse':
-      line(0,.38,.137,74,32,'sine',.012)
-      line(.17,.27,.102,84,41,'triangle',.011)
-      break
-    case 'writing':
-      sample('rise',{offset:.29,length:3.71,rate:.57,gain:.17,fade:.56,tail:.67},scene.bed)
-      break
-    case 'tension':
-      sample('rise',{offset:.13,gain:.385,rate:.992,fade:.73,tail:.024},scene.bed)
       break
     case 'ink':{
       // A watery pop and the fibres of wet paper pulling apart.
@@ -185,25 +168,9 @@ export function playEffect(sound:HorrorSound,scene:Mix,name:Effect,pan:number) {
     case 'crawl':
       sample('claws',{offset:1.45,length:1.79,gain:.75,rate:1.21},mouth)
       break
-    case 'lunge':
-    case 'snarl':{
-      const front=name==='lunge'
-      if(!sample('throat',front?
-        {offset:1.12,length:.75,rate:.69,gain:.68,tail:.093}:
-        {offset:.24,length:1.64,rate:.71+Math.random()*.31,gain:.58,tail:.24},mouth)){
-        sound.breathe(mouth,0,.26,.79)
-      }
-      break
-    }
     case 'reach':
       sample('claws',{offset:1.54,length:1.51,rate:.75,gain:.42},mouth)
       line(.03,.7,.063,1640,351,'bandpass',.09,.05)
-      break
-    case 'shock':
-      sample('rise',{offset:7.47,length:2.32,gain:.32,rate:.58,tail:1.45})
-      sample('throat',{offset:3.05,length:1.88,gain:.34,rate:.59,tail:.47})
-      line(0,1.54,.19,109,32,'sine',.027,.061)
-      line(.03,1.67,.32,1380,107,'bandpass',.028,.05)
       break
     case 'scrape':{
       const speed=.85+Math.random()*.27

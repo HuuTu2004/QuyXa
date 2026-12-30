@@ -27,8 +27,7 @@
         <button type="button" id="cancelName" class="plain" hidden>Hủy</button>
       </form>
       <nav id="menuNav" aria-label="Trình đơn" hidden>
-        <button id="start" class="menuBtn" data-do="start"><b data-i="play"></b><span>Vào Quỷ Xá</span></button>
-        <button id="replayIntro" class="menuBtn" data-do="intro"><b data-i="letter"></b>Mở đầu</button>
+        <button id="start" class="menuBtn" data-do="start"><b data-i="play"></b><span>Bắt đầu</span></button>
         <button class="menuBtn" data-do="guide"><b data-i="book"></b>Hướng dẫn</button>
         <button class="menuBtn" data-do="settings"><b data-i="gear"></b>Cài đặt</button>
       </nav>
@@ -90,7 +89,7 @@
     <div id="estateGuide" hidden><i></i><span></span></div>
     <div id="estateWarning" role="status"></div>
     <div id="estateClock"></div>
-    <div id="estateCue"></div>
+    <div id="estateCue" aria-live="polite"></div>
     <div class="storyDot"></div>
     <div id="estateMark"></div>
     <div id="estateTouch">
@@ -125,22 +124,11 @@
       </article>
     </div>
   </section>
-  <section id="prologue" aria-labelledby="sceneTitle" hidden>
+  <section id="prologue" aria-label="Mở đầu Quỷ Xá" hidden>
     <div class="prologue-top">
-      <div id="storyLocation">
-        <div class="part">Mở đầu　/　<span id="sceneIndex"></span></div>
-        <h2 id="sceneTitle"></h2>
-      </div>
-      <div>
-        <button id="skipStory" data-do="skipStory">Bỏ qua <kbd>Q</kbd><b data-i="skip"></b></button>
-        <button id="leaveStory" data-do="menu" aria-label="Về menu" title="Về menu"><b data-i="close"></b></button>
-      </div>
+      <button id="leaveStory" data-do="menu" aria-label="Về menu" title="Về menu"><b data-i="close"></b></button>
     </div>
     <div id="storageWarning" role="status" hidden>Trình duyệt chặn lưu tên. Bạn vẫn chơi được trong lần mở này.</div>
-    <div id="escapeClock" hidden>
-      <span>Thoát khỏi phòng</span><strong id="escapeSeconds"></strong>
-      <div><i></i></div>
-    </div>
     <div class="storyDot"></div>
     <div class="passage">
       <p id="sceneLines" aria-live="polite"></p>

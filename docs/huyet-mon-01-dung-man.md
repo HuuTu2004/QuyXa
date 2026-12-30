@@ -101,7 +101,7 @@ Tương phản đêm hai phải đọc được cạnh tường khi màn hình �
 
 | Tình huống | Quan sát để duyệt |
 |---|---|
-| Bỏ qua mở đầu, tắt toàn bộ âm thanh | Vẫn đọc được bốn ý trong thư, hiểu thứ tự A rồi B và thấy lúc an toàn để lấy ngọc |
+| Tắt âm thanh và chơi tới Huyết Môn | Vẫn đọc được bốn ý trong thư, hiểu thứ tự A rồi B và thấy lúc an toàn để lấy ngọc |
 | Không nhìn thấy bé gái ngoái lại, bỏ qua vườn | Vẫn suy luận được từ tủ giày, nhật ký và bát cháo. Sổ không bịa ký ức về ánh mắt |
 | Cứ tin bà là hung thủ | Tự chạm lại chốt khóa, nhớ bà ở đâu. Có cơ sở xét lại trước khi đọc nhật ký |
 | Giữ E hoặc chạm đúp | Đèn không bật ngoài ý muốn. Nếu cố tình bật sau đó, tỉnh lại ở sân ngày một |

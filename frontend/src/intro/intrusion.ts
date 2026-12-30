@@ -6,7 +6,7 @@ import {flat,kit,rand,step,lerp} from '../graphics/craft.ts'
 import {captureAt,escapeSeconds,runAt,windowHits} from './windowTiming.ts'
 
 const {sin,cos,max}=Math
-const [first,second,shatter]=windowHits
+const [,second,shatter]=windowHits
 
 // Keep the broken perimeter in the frame after the centre has blown in.
 function teeth(scene:T.Scene){
@@ -31,28 +31,20 @@ export function windowIntruder(scene:T.Scene){
   root.visible=false
   const {panel}=kit(scene)
   const splinters=teeth(scene)
-  const cracks=[.155,.846].map((u,i)=>{
-    const sheet=panel(flat(0xf1fbff,fracture(768,594,u,i?.36:.445,893+i),
-      {transparent:true,depthWrite:false}),0,1.46,-.984+i*.002,1.1,.844)
-    sheet.renderOrder=3+i
-    return sheet
-  })
+  const crack=panel(flat(0xf1fbff,fracture(512,384,.83,.36,894),
+    {transparent:true,depthWrite:false,opacity:.23}),.37,1.58,-.983,.72,.57)
+  crack.renderOrder=3
   const shower=glassShower(scene,{x:0,y:1.56,z:-.95})
-  // The two hands strike opposite sides, then the head and shoulders force
-  // their way into the room. The attack cannot start on the wake-up clock.
   const hit=(t:number,at:number)=>step(t,at-.167,at)*(1-step(t,at+.073,at+.39))
   return (t:number,camera:T.PerspectiveCamera,reduced:boolean)=>{
     const player=camera.position
     shower(t-shatter)
     splinters.visible=t>=shatter
-    for(const [i,glass] of cracks.entries()){
-      glass.visible=t>=windowHits[i]&&t<shatter
-      if(glass.visible)glass.material.opacity=.76-.26*step(t,windowHits[i],windowHits[i]+.35)
-    }
-    root.visible=t>=first-.144
+    crack.visible=t>=second&&t<shatter
+    root.visible=t>=shatter-.085
     if(!root.visible)return
-    const left=hit(t,first),right=hit(t,second),smash=hit(t,shatter)
-    const lunge=step(t,first-.144,first+.014)
+    const smash=hit(t,shatter)
+    const lunge=step(t,shatter-.085,shatter+.04)
     const press=step(t,shatter-.1,shatter+.31)
     const cross=step(t,shatter+.45,runAt+1.18)
     const chase=step(t,runAt+.67,runAt+escapeSeconds)
@@ -65,7 +57,7 @@ export function windowIntruder(scene:T.Scene){
     root.position.x+=grab*.115
     root.position.z+=grab*.27
     root.position.y=lerp(root.position.y,player.y-.06,grab)
-    root.rotation.set(-.08*cross+.14*chase,0,sway*(.09*sin(5*t)-.22*left+.27*right))
+    root.rotation.set(-.08*cross+.14*chase,0,sway*(.09*sin(5*t)-.19*smash))
     root.scale.setScalar(1+.15*press+.15*grab)
     const age=t-runAt-escapeSeconds
     if(age>=captureAt){
@@ -78,7 +70,7 @@ export function windowIntruder(scene:T.Scene){
       return
     }
     const reach=max(smash,grab)
-    pose(t,.7*cross*(1-grab),[max(left,reach),max(right,reach)],0,.2,
-      max(.11+.07*cos(7*t),.86*left,.7*right,.99*smash,press*.68,grab))
+    pose(t,.7*cross*(1-grab),[reach,reach],0,.2,
+      max(.11+.07*cos(7*t),.99*smash,press*.68,grab))
   }
 }

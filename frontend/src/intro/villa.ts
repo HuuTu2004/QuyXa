@@ -1,8 +1,9 @@
 import {villaPlan} from './layout.ts'
 import {createParty} from '../graphics/party.ts'
 import {animateGuest} from '../graphics/companions.ts'
-import {fallingLines,step} from '../graphics/craft.ts'
+import {batch as mergeProps,fallingLines,kit,step} from '../graphics/craft.ts'
 import type {Stage} from './stage.ts'
+import {answerAt,doorOpensAt} from './direction.ts'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {canvasMap,distress,radial,reflection,paintedWood,charm} from '../graphics/textures.ts'
@@ -88,7 +89,7 @@ export function createVilla(_name:string,camera:T.PerspectiveCamera,software=fal
   const slate=phong(0x232f32),metal=phong(0x131b1d),wood=phong(0x231910)
   const glass=phong(0x3f5f63,{map,emissive:0x0c1b20,shininess:64})
   const dark=unlit(0x070c0e),tree=unlit(0x040b0e),treesFar=unlit(0x0c1a1a)
-  const red=unlit(0xff250c),ember=unlit(0x7b1206),brass=phong(0xb7894b,{specular:0x895727})
+  const lamp=unlit(0xffc284),brass=phong(0xb7894b,{specular:0x895727})
   const batch=new Map<string,{geo:T.BufferGeometry;mat:T.Material;list:T.Matrix4[]}>(),object=new T.Object3D()
   let region=''
   const cube=new T.BoxGeometry(),rod=new T.CylinderGeometry(1,1,1,8)
@@ -136,8 +137,8 @@ export function createVilla(_name:string,camera:T.PerspectiveCamera,software=fal
   moon.position.set(-9,13,2)
   scene.add(moon,new T.HemisphereLight(0x96d8e2,0x293437,.54))
   light(-6,4,5,0x6edede,9,12)
-  light(0,2.9,1.22,0xff1906,13,7)
-  light(0,3.5,8.2,0xff3407,3.4,5)
+  light(0,2.9,1.76,0xffbb79,7.4,5.5)
+  light(0,3.5,8.2,0xeeb780,2.1,5)
 
   // Slick flagstone walk, road markings, interrupted reflections.
   const road=map.clone();road.repeat.set(10,9);road.needsUpdate=true
@@ -170,10 +171,10 @@ export function createVilla(_name:string,camera:T.PerspectiveCamera,software=fal
     patch.position.set(x,.049,z);patch.rotation.x=-PI/2;patch.scale.set(w,h,1)
     scene.add(patch)
   }
-  reflect(0,3.3,1.88,7,0xff2308,.72)
-  reflect(.15,10.2,1.33,9.4,0xf3280b,.54)
+  reflect(0,3.3,1.88,7,0xe6a45d,.49)
+  reflect(.15,10.2,1.33,9.4,0xb29062,.29)
   reflect(-3.6,11.9,3.3,8,0x69babe,.4)
-  reflect(2,12.25,1.96,5.9,0xff2308,.63)
+  reflect(2,12.25,1.96,5.9,0x699794,.24)
   reflect(2.35,5.12,.8,6.5,0x8ce8ff,.26)
 
   // Pointed roofs and ornamented, two-level verandas.
@@ -245,34 +246,38 @@ export function createVilla(_name:string,camera:T.PerspectiveCamera,software=fal
       for(let h of [.25,.37,3.44,3.62])box(slate,x,y-h,1.1,.64,.146,.62)
     }
   }
-  // Red double doors behind an iron grille.
-  const lacquer=phong(0xb66658,{map:paintedWood()})
+  const lacquer=phong(0x8d6654,{map:paintedWood()})
   const charmMat=phong(0xffd175,{map:charm()})
-  box(dark,0,1.89,-.043,4.48,3.78,1.73)
-  box(red,0,1.69,.866,2.91,3.28,.052)
+  box(dark,0,1.89,-.59,4.48,3.78,1.18)
+  box(unlit(0xb57043),0,1.69,.09,1.63,3.27,.039)
+  const opening=light(0,1.8,.54,0xffc290,0,4)
+  const doors:T.Group[]=[]
   for(const s of [-1,1]){
-    const x=s*.74
-    box(lacquer,x,1.69,.922,1.439,3.22,.12)
-    box(ember,x,2.305,.992,1.19,1.67,.047)
-    for(let i=-2;i<=2;i++)box(wood,x+i*.217,2.3,1.024,.047,1.70,.048)
-    for(let i=-3;i<=3;i++)box(wood,x,2.3+i*.24,1.024,1.22,.054,.04)
+    const leaf=new T.Group(),trim=kit(leaf,software)
+    leaf.position.set(s*1.466,0,.922)
+    const x=-.726*s
+    trim.box(lacquer,x,1.69,0,1.455,3.22,.12)
+    trim.box(wood,x,2.305,.07,1.19,1.67,.047)
+    for(let i=-2;i<=2;i++)trim.box(slate,x+i*.217,2.3,.102,.047,1.70,.048)
+    for(let i=-3;i<=3;i++)trim.box(slate,x,2.3+i*.24,.102,1.22,.054,.04)
     for(let k of [-1,1]){
-      box(brass,x+k*.61,2.32,1.036,.022,1.76,.022)
-      box(brass,x,2.32+k*.87,1.036,1.242,.022,.022)
+      trim.box(brass,x+k*.61,2.32,.114,.022,1.76,.042)
+      trim.box(brass,x,2.32+k*.87,.114,1.242,.022,.042)
     }
-    ball(brass,s*.259,1.27,1.053,.104,.131,.062)
-    add(new T.TorusGeometry(.113,.02,6,18),brass,s*.259,1.167,1.106,1,1,1)
-    add(plane,charmMat,s*.74,2.25,1.059,.233,.802,1)
+    trim.ball(brass,-s*1.207,1.27,.131,.104,.131,.062)
+    trim.mesh(new T.TorusGeometry(.113,.02,6,18),brass,-s*1.207,1.167,.184)
+    trim.panel(charmMat,x,2.25,.137,.233,.802)
+    scene.add(mergeProps(leaf));doors.push(leaf)
     box(wood,s*1.609,1.77,.891,.21,3.54,.31)
     for(let y of [.573,1.228,2.97])box(brass,s*1.366,y,1.017,.31,.071,.042)
     const lx=s*2.012
     column(metal,lx,3.33,1.304,.022,1.26)
-    ball(red,lx,2.96,1.304,.249,.295,.249)
+    ball(lamp,lx,2.96,1.304,.183,.245,.183)
     for(let y of [2.68,2.8,3.12,3.24])column(wood,lx,y,1.304,y===2.8||y===3.12?.214:.121,.026)
     column(brass,lx,2.52,1.304,.026,.29)
-    glow(lx,2.96,1.59,2.69,2.69,0xff1602,.95)
+    glow(lx,2.96,1.59,1.34,1.45,0xffae59,.39)
   }
-  glow(0,1.91,1.18,4.15,5.22,0xff0b04,.29)
+  glow(1.24,9.79,-.58,.85,1.32,0xcc4228,.24)
 
   // Wrought iron entrance, masonry piers and the weathered sign.
   function pier(x:number) {
@@ -380,9 +385,9 @@ export function createVilla(_name:string,camera:T.PerspectiveCamera,software=fal
     }
   }
   region=''
-  // Rain hangs above a pool of backlight under a rusted signal.
+  // A trail leads back into the fog on the quieter side of the road.
   const rust=phong(0x9c5744,{map})
-  const signal=unlit(0xff2907)
+  const signal=unlit(0x66422b)
   column(rust,4.02,2.465,10.83,.099,4.93)
   for(const [y,h,r] of [[.16,.32,.245],[.43,.28,.152],[3.021,.105,.142],[4.62,.117,.143]])column(metal,4.02,y,10.83,r,h)
   box(metal,3.31,3.665,10.83,.614,1.763,.412)
@@ -395,32 +400,20 @@ export function createVilla(_name:string,camera:T.PerspectiveCamera,software=fal
     ball(i===0?signal:dark,3.31,y,11.181,.187,.187,.079)
     box(metal,3.31,y+.221,11.192,.424,.044,.393)
   }
-  const blare=glow(3.31,4.192,11.294,2.78,2.78,0xff1705,1)
-  const backlight=glow(2.125,2.091,10.501,2.6,3.78,0x89d8d7,.57)
-  const flare=light(3.257,3.957,11.649,0xf5240a,8,5)
-  const victim=new T.Group()
-  victim.position.set(2.22,4.59,10.83)
-  const cloth=unlit(0x050809)
-  const body=(geo:T.BufferGeometry,x:number,y:number,z:number,w:number,h:number,d:number,rz=0,rx=0)=>{
-    const obj=new T.Mesh(geo,cloth)
-    obj.position.set(x,y,z);obj.scale.set(w,h,d)
-    obj.rotation.set(rx,0,rz);victim.add(obj)
+  glow(3.31,4.192,11.294,1.32,1.28,0xedb163,.25)
+  light(3.257,3.8,11.649,0xc7d7b9,4.1,5)
+  const print=unlit(0xc6d1ca,{
+    map:canvasMap(80,128,c=>{
+      c.fillStyle='#243530'
+      c.beginPath();c.ellipse(41,40,20,34,-.16,0,2*PI);c.ellipse(35,100,14,21,-.12,0,2*PI);c.fill()
+      c.globalCompositeOperation='destination-out'
+      for(let y=17;y<108;y+=16)c.fillRect(19,y,44,3)
+    }),transparent:true,opacity:.72,depthWrite:false
+  })
+  for(let i=0;i<5;i++){
+    const side=i%2===0?-1:1
+    add(plane,print,1.19+i*.48+side*.11,.013,13.06+i*.44,.154,.328,1,undefined,v(0,0,-1))
   }
-  body(rod,0,-.761,0,.012,1.522,.012)
-  body(sphere,-.057,-1.581,.071,.132,.183,.148,-.37)
-  body(taper,0,-1.763,0,.105,.25,.107)
-  body(sphere,0,-1.878,0,.256,.118,.139)
-  body(rod,0,-2.12,0,.196,.511,.141)
-  body(sphere,0,-2.398,0,.207,.155,.158)
-  for(let s of [-1,1]){
-    body(rod,s*.239,-2.026,0,.079,.368,.073,s*.122)
-    body(taper,s*.264,-2.349,.015,.064,.328,.063,s*.058,.082)
-    body(sphere,s*.27,-2.559,.025,.044,.102,.047)
-    body(rod,s*.097,-2.645,.021,.103,.502,.099,s*.031,s*.107)
-    body(rod,s*.119,-3.061,-.043,.077,.425,.082,s*.03,.182)
-    body(sphere,s*.121,-3.309,-.028,.071,.063,.154,s*.1,.62)
-  }
-  scene.add(victim)
   const haze:[T.Object3D,number][]=[]
   for(let i=0;i<15;i++){
     const x=(i%2===0?1:-1)*(3.5+rand()*12)
@@ -456,8 +449,12 @@ export function createVilla(_name:string,camera:T.PerspectiveCamera,software=fal
   // The entrance is still shut until the player knocks. Let the first
   // arrivals wait closest to the door, leaving a lane down the middle.
   const waiting=[[-1.42,4.13],[1.36,4.01],[1.55,2.93],[-1.47,2.87],[-1.24,1.88],[1.16,1.87]]
-  let revealAt=1.53
-  function update(t:number,dt:number,reduced:boolean) {
+  function update(t:number,dt:number,reduced:boolean,knock:number) {
+    const answering=step(knock,answerAt,answerAt+.16)*(1-step(knock,answerAt+.41,doorOpensAt+.13))
+    const open=step(knock,doorOpensAt,doorOpensAt+.49)
+    doors[0].rotation.y=.38*open
+    doors[1].rotation.y=-.16*open
+    opening.intensity=5.8*open
     for(const [i,{body,rig}] of guests.entries()){
       const pace=2.4+i*.19
       const distance=13.76-i*1.33-t*pace
@@ -472,21 +469,13 @@ export function createVilla(_name:string,camera:T.PerspectiveCamera,software=fal
       body.rotation.y=side*.19*walking+Math.atan2(x,z-1.1)*(1-walking)
       animateGuest(rig,t+i*1.69,t*pace*3.73+i,walking)
       rig.neck.rotation.x=-.041
+      rig.neck.rotation.y=answering*side*.58
     }
-    if(t>0&&camera?.position.z<14.3)revealAt=Math.min(t,revealAt)
-    victim.visible=t>=revealAt
-    const flicker=!reduced&&t>revealAt-.24&&t<revealAt+.05&&sin(42*t)<.12
-    const on=!flicker
-    signal.color.set(on?0xff2805:0x301007)
-    flare.intensity=on?8:0
-    blare.visible=on
-    victim.rotation.z=reduced?-.026:.062*sin(t*1.284)
-    backlight.material.opacity=.56+.19*sin(t*.572)
     sky.value=reduced?0:t
     for(let [obj,x] of haze)obj.position.x=x+(reduced?0:1.68*sin(.196*t+x))
     rain(dt*(reduced?3:8))
   }
-  update(0,0,false)
+  update(0,0,false,-1)
   const yaw=innerWidth<innerHeight?-.255:.04
-  return {scene,update,spawn:[0,1.62,16,yaw,.15],plan:villaPlan,target:[0,1.1]}
+  return {scene,update:(t,dt,reduced,{knock})=>update(t,dt,reduced,knock),spawn:[0,1.62,16,yaw,.15],plan:villaPlan,target:[0,1.1]}
 }

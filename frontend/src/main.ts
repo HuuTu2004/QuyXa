@@ -27,7 +27,7 @@ const active = () => mode === 'play' ? host.current : undefined
 const {input, clearInput, lock, release} = createControls(canvas, stick, settings, active)
 const player = bindProfile({
   editing(value) { mode = value ? 'register' : 'home' },
-  saved(firstVisit) { openScene(firstVisit ? 'prologue' : 'hall') }
+  saved() { openScene('prologue') }
 })
 
 function clearOverlay() {
@@ -110,9 +110,7 @@ function action(key: string) {
   audio.start()
   audio.click()
   switch (key) {
-    case 'start': return openScene('hall')
-    case 'intro': return openScene('prologue')
-    case 'skipStory': return active()?.skip?.()
+    case 'start': return openScene('prologue')
     case 'nextScene': return active()?.use?.()
     case 'hallMenu': if (active()?.pause) show('pause'); return
     case 'menu': return menu()
@@ -161,7 +159,6 @@ document.addEventListener('keydown', event => {
   if (scene) {
     if (scene.pause && (key === 'Escape' || code === 'KeyP')) return show('pause')
     if (key === 'Escape' && !document.pointerLockElement) return menu()
-    if (code === 'KeyQ' && scene.skip) return action('skipStory')
     const onButton = event.target instanceof Element && event.target.closest('button')
     if (scene.use && (code === 'KeyE' || (!onButton && (code === 'Enter' || code === 'Space')))) {
       event.preventDefault()

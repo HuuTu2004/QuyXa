@@ -457,18 +457,18 @@ export function createBloodDoor(software=false) {
   const upper=new T.Group()
   upper.add(...scene.children.filter(o=>o!==moonlight&&!(o instanceof T.HemisphereLight)))
   scene.add(upper)
-  function update(t:number,reduced:boolean,opening=0){
+  function update(t:number,reduced:boolean,opening=0,closing=0){
     hinges.forEach((pivot,i)=>{
-      pivot.rotation.y=Math.sign(pivot.position.x)*opening*1.22
+      pivot.rotation.y=Math.sign(pivot.position.x)*opening*(1-closing)*1.22
       const hand=hands[i]
-      hand.visible=opening>.1&&opening<.96
+      hand.visible=closing===0&&opening>.1&&opening<.96
       const retreat=T.MathUtils.smoothstep(opening,.61,.96)
       hand.position.z=-.33*(1-T.MathUtils.smoothstep(opening,.1,.28))-1.54*retreat
       hand.position.y=1.66+i*.65-retreat*.39
       hand.rotation.z=Math.sin(i*1.3+opening*2.65)*.2
     })
     writing.opacity=1-Math.min(1,opening*8)
-    redSeam.opacity=1-T.MathUtils.smoothstep(opening,.09,.49)
+    redSeam.opacity=1-T.MathUtils.smoothstep(opening*(1-closing),.09,.49)
     const time=reduced?0:t
     passage(opening,time)
     writing.color.setRGB(1,.88+.1*Math.sin(time*2),.87)

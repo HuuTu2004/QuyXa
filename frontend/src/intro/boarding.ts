@@ -122,7 +122,7 @@ export function createBoarding():Stage{
   // Route board, pinched rubber gaskets, stairs and accordion door leaves.
   const sign=flat(0xffcf92,canvasMap(768,144,(c,w,h)=>{
     c.fillStyle='#16130e';c.fillRect(0,0,w,h)
-    c.fillStyle='#ffda9c';c.font='bold 94px Georgia,serif';c.textAlign='center';c.fillText('07   QUỶ XÁ',384,106)
+    c.fillStyle='#ffe2ac';c.font='bold 112px Georgia,serif';c.textAlign='center';c.fillText('07',384,113)
     for(let y=0;y<h;y+=4){c.fillStyle='#09060398';c.fillRect(0,y,w,1)}
     distress(c,w,h,4100)
   }))
@@ -150,7 +150,7 @@ export function createBoarding():Stage{
   glare(0,3.046,.12,0xffc794,1.78,1,.73)
   light(0,.537,.226,0xe76b31,1.12,2.4)
   reflect(.19,2.947,2.52,6.472,0xff9743,.73)
-  const rain=rainfall(scene,2740,17,6,16,.234)
+  const rain=rainfall(scene,1260,17,6,16,.18)
   batch(scenery)
   return {
     scene,spawn:[-3.025,1.542,6.089,.021,.03],plan:streetPlan,target:[0,.186],

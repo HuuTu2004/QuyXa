@@ -16,13 +16,16 @@ import {rise,elevation,inStudy,rooms,shutterZ,lastDoor} from './layout.ts'
 import type {Story} from './story.ts'
 import {elderDoor} from './rooms.ts'
 import {swing,person,type Body} from './physics.ts'
+import {badEnding,signalTiming} from './finale.ts'
+import {stageRefuge} from './refuge-stage.ts'
 
 export function buildWorld(scene:T.Scene,camera:T.PerspectiveCamera,footstep:(a:Walker)=>void,simple:boolean){
   const crew=new Crew()
   const m=palette(),props={...tableware(m),...heirlooms(m)}
   const h=house(scene,m,simple),gardenView=garden(scene,m,camera,simple),things=objects(scene,m,props,simple)
   const haunting=apparitions(scene,m,simple)
-  const cast=people(scene,camera,m,props,crew,simple)
+  const refuge=stageRefuge(scene,m)
+  const {animate:cast,shade}=people(scene,camera,m,props,crew,simple)
   const solids:Body[]=[]
   const {group,rod,floor}=kit(scene)
   const slit=floor(m.pool,2.12,rise+.028,-4,2.44,1.681)
@@ -51,16 +54,15 @@ export function buildWorld(scene:T.Scene,camera:T.PerspectiveCamera,footstep:(a:
     const slow=first?1:1-Math.exp(-dt*2.84),snap=first?1:1-Math.exp(-dt*9.68)
     const nightTarget=s.night?1:act==='towel'||act==='care'||act==='second'?.57:s.day>1?.41:0
     night=lerp(night,nightTarget,slow)
-    const off=s.branch.loop||s.branch.dim||(s.dark&&!(p.level===2&&inStudy(p.x,p.z)))||s.closed||p.level===2&&!inStudy(p.x,p.z)
+    const diningDip=s.branch.diningDim&&p.level===0&&p.x>1.49&&p.z<5.65
+    const off=s.branch.loop||s.branch.dim||diningDip||(s.dark&&!(p.level===2&&inStudy(p.x,p.z)))||s.closed||p.level===2&&!inStudy(p.x,p.z)
     light=lerp(light,off?0:1,snap)
     const flash=reduced?0:s.flash
     const scare=s.fatal||!!s.branch.hunt||s.ending==='bad'||act==='grab'
     const shudder=reduced?0:s.shake
     const visible=y<rise-.05||p.level===0||p.level===2&&inStudy(p.x,p.z)
     gardenView.yard.visible=visible&&p.z>2.63&&(p.z>10||access.front||act==='welcome'||p.level===2||act==='evidence')
-    gardenView.decoy.visible=gardenView.coach.visible=visible&&s.day===5
-    gardenView.coach.position.x=1.62*s.branch.busSide
-    gardenView.decoy.position.x=-gardenView.coach.position.x
+    gardenView.showCoach(visible&&s.day===5,act==='transfer'?age:undefined)
     gardenView.drizzle.visible=gardenView.yard.visible&&s.storm
     gardenView.update(t,dt,detailReduced)
     const showGround=p.level===0||p.z> -2.41&&p.level===1
@@ -74,8 +76,13 @@ export function buildWorld(scene:T.Scene,camera:T.PerspectiveCamera,footstep:(a:
     things.rooms.visible=p.level===1||p.level===0&&y>1.7
     h.upper.visible=p.level===2||p.level===1&&p.z> -2.4&&access.gate
     things.attic.visible=things.study.visible=p.level===2
+    // Once the camera is inside a suite, its solid cross walls hide the
+    // neighbouring suites. Leave all nearby rooms eligible in the corridor.
+    const eye=camera.position
+    const enclosedSuite=p.level===1&&eye.x>2.02&&eye.y>rise&&eye.y<2*rise-.17
+      ?rooms.findIndex(z=>Math.abs(eye.z-z)<1.92):-1
     for(const [i,room] of things.suites.entries()){
-      room.visible=p.level===1&&Math.abs(p.z-rooms[i])<6||p.level===0&&y>1.49&&i===0
+      room.visible=p.level===1&&(enclosedSuite<0||enclosedSuite===i)&&Math.abs(p.z-rooms[i])<6||p.level===0&&y>1.49&&i===0
     }
     solids.length=0
     const guests=crew.actors.filter(a=>a.alive)
@@ -137,14 +144,15 @@ export function buildWorld(scene:T.Scene,camera:T.PerspectiveCamera,footstep:(a:
     things.jade.rotation.z=.08*Math.sin(t*1.37)
     things.jade.rotation.y=.25*Math.sin(t*1.6)
     things.supplies.visible=(s.since('safe')||crew.delivered)&&!s.since('drink')
-    things.cord.visible=act==='signal'||act==='loss'&&!s.found.has('bind')&&age<2.47
-    things.cord.position.y=1.96-(act==='loss'?step(age,0,2.16)*.65+step(age,2.07,2.47)*1.49:0)
-    if(act==='loss'&&s.found.has('bind'))things.cord.visible=age<2.17
+    things.cord.visible=act==='signal'||act==='loss'&&age<signalTiming.snap+.35
+    things.cord.position.y=1.96-(act==='loss'?step(age,0,signalTiming.snap)*.65+step(age,signalTiming.snap-.05,signalTiming.snap+.35)*1.49:0)
+    if(act==='loss'&&s.found.has('bind'))things.cord.visible=age<signalTiming.stretch+.45
     things.cutlery.position.x=-3.951+(s.branch.dim?.17*step(Math.sin(t*4),-1,1):0)
     h.sky.color.lerpColors(daySky,nightSky,night)
     h.sky.intensity=lerp(p.z>10?2.43:1.88,off?.62:.85,night)+flash*1.69
     h.sky.groundColor.set(scare?0x9c1510:0x85858f)
     if(s.branch.dim||s.branch.loop)h.sky.intensity*=.32
+    if(diningDip)h.sky.intensity*=.53
     h.sun.color.set(night>.76?0x97b5db:0xffdeb0)
     h.sun.intensity=lerp(p.z>10?2.24:1.47,.36,night)+flash*1.37
     h.bg.lerpColors(dayFog,nightFog,night).multiplyScalar(1+flash*2.5)
@@ -161,13 +169,25 @@ export function buildWorld(scene:T.Scene,camera:T.PerspectiveCamera,footstep:(a:
       if(d<best){best=d;near=a}
     }
     h.lamp.position.lerp(near,first?1:1-Math.exp(-dt*6.17))
+    h.lamp.visible=!behindFacade
     h.lamp.intensity=light*clamp(10-best*.27,1.4,8.7)+flash*.52
     h.fill.position.copy(camera.position)
     const low=camera.position.y-y<.39
     h.fill.position.y+=low?.12:-.247
     h.fill.color.set(scare?0xff673d:off?0x9ebbdf:0xffdfbc)
     h.fill.intensity=low?.26:scare?1.76:off?1.09:1.07
+    if(s.ending==='bad'){
+      const lightLeft=1-.9*step(age,badEnding.impact,badEnding.door-.1)
+      h.sky.intensity*=lightLeft
+      h.sun.intensity*=lightLeft
+      h.lamp.intensity*=lightLeft
+      h.fill.intensity*=lightLeft
+      m.bulb.color.multiplyScalar(lightLeft)
+      m.pool.opacity*=lightLeft
+      m.haze.opacity*=lightLeft
+    }
     haunting(s,reduced?0:t)
+    refuge(s,reduced)
     cast(s,reduced?0:t,dt,stride)
     first=false
   }
@@ -179,5 +199,5 @@ export function buildWorld(scene:T.Scene,camera:T.PerspectiveCamera,footstep:(a:
     if(!a?.alive||a.level!==s.p.level)return 0
     return .48*bearing(listener,{x:a.x,y:elevation(a)+1.57,z:a.z}).pan
   }
-  return {update,solids,inspect:examination(props),voicePan}
+  return {update,solids,inspect:examination(props),voicePan,facade:gardenView.facade,gardenGate:gardenView.gardenGate,jewel:props.jewel,shade}
 }

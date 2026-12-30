@@ -1,16 +1,17 @@
 """Build branching dialogue with the same local ZeroTTS 0.3.0 model as the hall.
 
-python3 frontend/scripts/render_dialogue.py /path/to/ZeroTTS-ONNX [cache-directory]
+python3 frontend/scripts/render_dialogue.py /path/to/ZeroTTS-ONNX [cache-directory] [--append-estate]
 """
+import argparse
 from pathlib import Path
 import hashlib
 import json
+import shutil
 import subprocess
-import sys
 import tempfile
 
 import numpy as np
-from scipy.signal import resample_poly
+from scipy.signal import butter, resample_poly, sosfilt
 import soundfile as sf
 from zerotts import ZeroTTS
 
@@ -21,12 +22,15 @@ CAST = {
     'Nghiêm Ấu Bình': ('maichi', .98), 'Vương Vũ Ngưng': ('baotrang', 1.01),
     'Tiết Quy Trạch': ('giahuy', .96), 'Bắc Đảo': ('huuduc', 1.04), 'Nha Mạt': ('hamy', .91),
     'Chủ nhà': ('kimoanh', 1.02), 'Bà Vương': ('kimoanh', .85), 'Bà lão': ('kimoanh', .81),
-    'Nhật ký': ('maichi', 1.08), 'Trang cuối': ('maichi', 1.08), 'Lá thư': ('quangminh', .94)
+    'Nhật ký': ('maichi', 1.08), 'Trang cuối': ('maichi', 1.08), 'Lá thư': ('quangminh', .94),
+    'Tài xế': ('huuduc', .89)
 }
 # Keep these inside their fixed camera cuts. Interactive scenes have no such limit.
 CUTS = {'Có ai': 1.55, 'Nó đang trèo': 1.82, 'Im rồi': 1.09, 'Nó vừa lướt': 1.87,
         'Người kia': 2, 'Trên cột': 2.72, 'Khi cậu mở': 2.39, 'Xe đang chờ': 3.45,
-        'Vô lăng': 3.22, 'Nó đang đập': 1.71, 'Chạy mau': 1.2, 'Mình ngủ': 2.28}
+        'Vô lăng': 3.22, 'Nó đang đập': 1.71, 'Chạy mau': 1.2, 'Mình ngủ': 2.28,
+        'Thu Thủy… cậu để đèn': 2.48, 'Thu Thủy… lúc cậu kéo': 3.5,
+        'Thoát rồi…': 2.7, 'Đến nơi rồi.': 2.97}
 
 
 def take(tts, folder, line, speaker):
@@ -84,6 +88,47 @@ def render(model, folder, scenes=('estate', 'intro')):
         out.with_suffix('.json').write_text(json.dumps(cues, ensure_ascii=False, indent=2) + '\n')
 
 
+def append_estate(model, folder, temp):
+    """Keep the existing takes and offsets when adding a few estate lines."""
+    out = ROOT / 'src/audio/estate-vi'
+    lines = json.loads(subprocess.check_output(['node', ROOT / 'scripts/voice-lines.mjs']))['estate']
+    existing = json.loads(out.with_suffix('.json').read_text())
+    missing = [line for line in lines if line not in existing]
+    if not missing:
+        return
+    folder.mkdir(parents=True, exist_ok=True)
+    tts = ZeroTTS(model, intra_op_num_threads=3)
+    assert tts.sample_rate == RATE
+    recorded = subprocess.check_output(['ffmpeg', '-v', 'error', '-i', out.with_suffix('.mp3'),
+                                        '-ac', '1', '-ar', str(RATE), '-f', 'f32le', '-'])
+    clips = [np.frombuffer(recorded, dtype='<f4'), np.zeros(RATE // 5)]
+    length = sum(map(len, clips))
+    highpass = butter(2, 66, 'highpass', fs=RATE, output='sos')
+    for line in missing:
+        clip = sosfilt(highpass, take(tts, folder, line, lines[line]))
+        existing[line] = [round(length / RATE, 4), round(len(clip) / RATE, 4)]
+        gap = np.zeros(7200)
+        clips.extend((clip, gap))
+        length += len(clip) + len(gap)
+    wav = temp / 'estate.wav'
+    result = temp / 'estate.mp3'
+    sf.write(wav, np.concatenate(clips), RATE)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', wav, '-ac', '1', '-ar', '32000',
+                    '-codec:a', 'libmp3lame', '-q:a', '3', result], check=True)
+    shutil.copyfile(result, out.with_suffix('.mp3'))
+    cues = {line: existing[line] for line in sorted(lines, key=lambda line: existing[line][0])}
+    out.with_suffix('.json').write_text(json.dumps(cues, ensure_ascii=False, indent=2) + '\n')
+
+
 if __name__ == '__main__':
-    with tempfile.TemporaryDirectory() as temp:
-        render(sys.argv[1], Path(sys.argv[2] if len(sys.argv) > 2 else temp))
+    parser = argparse.ArgumentParser()
+    parser.add_argument('model')
+    parser.add_argument('cache', type=Path, nargs='?')
+    parser.add_argument('--append-estate', action='store_true')
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory() as directory:
+        temp = Path(directory)
+        if args.append_estate:
+            append_estate(args.model, args.cache or temp, temp)
+        else:
+            render(args.model, args.cache or temp)

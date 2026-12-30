@@ -61,7 +61,7 @@ export class Rooms {
     if(i===rooms.length-1&&s.act==='shutter')return false
     if(i===frontDoor){
       if(s.act==='welcome')return false
-      if(s.chasing||s.leaving)return true
+      if(s.since('escape')||s.leaving)return true
       return this.manual.get(i)??(s.act==='bed'||s.p.level===0&&s.p.z>9.46)
     }
     return this.manual.get(i)??(i===0||i===rooms.length-1||i===elderDoor)
@@ -148,7 +148,7 @@ export class Rooms {
   }
   get actions():RoomAction[]{
     const s=this.s
-    if(s.trapped||s.branch.sending||s.branch.flame||s.branch.intruder||s.chasing)return []
+    if(s.trapped||s.branch.sending||s.branch.flame||s.branch.intruder||s.since('escape'))return []
     if(this.view){
       const {kind,index}=this.view
       const list:RoomAction[]=[{id:'leave',index,verb:kind==='gap'?'Rời khe cửa':kind==='bed'?'Ngồi dậy':'Bò ra'}]

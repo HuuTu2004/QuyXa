@@ -11,10 +11,15 @@ import type {Props} from './objects.ts'
 import type {Palette} from './materials.ts'
 import type {Story} from './story.ts'
 import {struggle} from './struggle.ts'
+import {jadeGrip} from './jade-grip.ts'
+import {supperScene} from './distress-scene.ts'
+import {droppingMeal} from './distress.ts'
+import {sacrifice,waterTiming} from './finale.ts'
 
 const {sin,cos,atan2,hypot,PI}=Math
 export function people(scene:T.Scene,camera:T.PerspectiveCamera,m:Palette,props:Props,crew:Crew,simple:boolean){
   const {put,group,mesh,box,rod,ball,floor,pipe}=kit(scene)
+  const supper=supperScene(scene,m,simple,props.beef)
   const party:{rig:ReturnType<typeof actor>;body:T.Object3D}[]=createParty(scene,.02,simple)
   const host=actor(9,false,simple),girl=actor(6,false,simple),old=actor(7,false,simple)
   scene.add(host.model,girl.model,old.model)
@@ -168,9 +173,13 @@ export function people(scene:T.Scene,camera:T.PerspectiveCamera,m:Palette,props:
   const rice=put(props.plain.clone(),0,0,0,carried)
   carried.scale.setScalar(1.204)
   const towel=box(m.white,0,-.239,-.512,.453,.11,.191,.039,camera)
-  const glass=rod(m.white,[0,-.287,-.495],[0,-.112,-.495],.081,.104,camera)
-  const lucky=put(props.jewel.clone(),.182,-.172,-.471,camera)
-  lucky.scale.setScalar(.565)
+  const glass=group(0,0,-.495,camera)
+  const porcelain=lit(0xdedbd2,null,{side:T.DoubleSide})
+  mesh(new T.CylinderGeometry(.104,.081,.175,18,1,true),porcelain,0,-.2,0,glass)
+  mesh(new T.TorusGeometry(.102,.0045,5,20),m.white,0,-.112,0,glass).rotation.x=PI/2
+  rod(m.white,[0,-.286,0],[0,-.273,0],.081,.084,glass)
+  const water=rod(lit(0x7a9b9c,null,{specular:0xc0eceb,shininess:65}),[0,-.004,0],[0,0,0],.094,.094,glass)
+  let lucky:ReturnType<typeof jadeGrip>|undefined
   const grip=group(0,0,0,camera)
   for(const side of [-1,1]){
     const arm=group(side*.263,-.199,-.436,grip)
@@ -211,8 +220,9 @@ export function people(scene:T.Scene,camera:T.PerspectiveCamera,m:Palette,props:
     kit(haze).panel(vapour,.071*cos(i*7),.049*i,.044*sin(i*2),w,w*2.67)
   }
   batch(haze)
-  return (s:Story,t:number,dt:number,stride:number)=>{
+  function animate(s:Story,t:number,dt:number,stride:number){
     const {p,act,age}=s
+    supper(s,t)
     const talk=s.voice?.speaker
     const mouth=s.mouth
     const hostess=crew.actors[6]
@@ -225,14 +235,16 @@ export function people(scene:T.Scene,camera:T.PerspectiveCamera,m:Palette,props:
     amulet.visible=crew.jade
     ladle.visible=crew.stirring&&p.level===0
     for(const bag of bags)bag.visible=crew.returning
-    serving.visible=crew.actors[3].gesture==='bowl'
+    serving.visible=crew.actors[3].gesture==='bowl'&&!droppingMeal(s)
     const upstairs=s.since('safe')
-    old.model.visible=blanket.visible=!s.carrying&&(!upstairs||!s.since('escape')&&!(act==='wait'&&age>5))&&p.level===(upstairs?2:1)
+    const atDoor=act==='wait'||s.chasing&&age<3
+    old.model.visible=blanket.visible=!s.carrying&&(!upstairs||!s.since('escape')||atDoor)&&p.level===(upstairs?2:1)
     if(old.model.visible){
       old.model.position.set(upstairs?bedside.x:-5.64,upstairs?rise*2+.327:rise+.764,upstairs?bedside.z:-5.191)
-      const assist=act==='wait'?step(age,2.26,4.88):0
-      old.model.position.x+=assist*1.18
-      old.model.position.z-=assist*1.25
+      const assist=atDoor?s.chasing?1:step(age,2.26,sacrifice.bend):0
+      old.model.position.x+=assist*(studyX-.35-bedside.x)
+      old.model.position.z+=assist*(2.87-bedside.z)
+      old.model.position.y-=assist*.2
       old.model.rotation.set(PI/2.14,upstairs?-PI/2:PI,0,'YXZ')
       old.chest.rotation.x=-.142
       const still=s.ending==='bad'
@@ -241,11 +253,26 @@ export function people(scene:T.Scene,camera:T.PerspectiveCamera,m:Palette,props:
       if(still)old.neck.rotation.set(-.496+.13*step(age,0,1.6),.32*step(age,0,1.7),0)
       else old.neck.rotation.set(-.496+.036*sin(t*2.17)+(accepting?.13*sin(age*5):0),
         -.18+.05*sin(t)+(refusal?.31*sin(age*6):0),0)
+      if(!upstairs&&s.distressAlarm){
+        // Her gaze stays at the bars as Vũ Ngưng and the bowl fall away.
+        old.neck.rotation.y=-1.04
+        old.neck.rotation.z=-.11
+      }
+      if(act==='drink'&&age>=waterTiming.call){
+        old.neck.rotation.y-=.34
+        old.neck.rotation.z=-.082-.034*sin(t*4.19)
+      }
       old.face.animate(still?0:t,talk==='Bà lão'||talk==='Bà Vương'?mouth:0)
       blanket.position.copy(old.model.position)
       blanket.position.y+=.061+(s.ending==='bad'?0:.011*sin(t*2.13))
+      if(atDoor)blanket.position.set(bedside.x,2*rise+.384,bedside.z)
       blanket.position.x-=upstairs?.56:0
       blanket.position.z-=upstairs?0:.56
+      if(s.distressAlarm){
+        const uncovered=act==='window'?1-step(age,.1,1.18):1
+        blanket.position.z-=.24*uncovered
+        blanket.position.x+=.116*uncovered
+      }
       blanket.rotation.y=upstairs?PI/2:0
       blanket.scale.z=upstairs?studyScale:1
     }
@@ -254,7 +281,8 @@ export function people(scene:T.Scene,camera:T.PerspectiveCamera,m:Palette,props:
     for(const [i,{body}] of party.entries()){
       const a=crew.actors[i],y=elevation(a),d=hypot(a.x-p.x,a.z-p.z)
       const visible=a.alive&&Math.abs(y-playerHeight)<2.37&&d>.29&&d<16.6
-      body.visible=visible&&(!s.fatal||i!==1)&&s.ending!=='bad'
+      const stillHere=s.ending!=='bad'||age<3.25+i*.22
+      body.visible=visible&&(!s.fatal||i!==1)&&stillHere
       if(!body.visible)continue
       body.position.set(a.x,y+.017,a.z)
       body.rotation.y=a.yaw
@@ -332,7 +360,7 @@ export function people(scene:T.Scene,camera:T.PerspectiveCamera,m:Palette,props:
       scream(f.jaw,.12+.81*tear+.067*sin(t*5))
     }else if(shade.visible){
       const scare=act==='grab'
-      const low=s.feeding||s.chasing&&age<6.7
+      const stoop=act==='wait'?step(age,sacrifice.bend,sacrifice.low):s.chasing?1-step(age,5.71,6.7):0
       shade.rotation.set(0,0,0)
       if(intruder){
         shade.position.set(6.46,rise+.88,s.branch.intruderZ+1.01)
@@ -351,9 +379,11 @@ export function people(scene:T.Scene,camera:T.PerspectiveCamera,m:Palette,props:
         shade.position.set(following.x,following.y,following.z)
       }else shade.position.set(studyX,2*rise,2.04)
       shade.rotation.y=atan2(p.x-shade.position.x,p.z-shade.position.z)
-      shade.position.y+=low?-.73:.012*(1+sin(t*2))
-      head.rotation.set(low?.96:scare?-.13:.275,.1*sin(t),scare?-.17:.26+.092*sin(t*.87))
-      for(const [i,a] of arms.entries())a.rotation.x=-(scare?1.56:low?.66:.12)+.126*sin(t*2+i)
+      if(act==='wait'&&age>=sacrifice.bend)shade.rotation.y-=.94*stoop
+      shade.rotation.x=.56*stoop
+      shade.position.y+=-.53*stoop+.012*(1+sin(t*2))
+      head.rotation.set(scare?-.13:.275+.46*stoop,.1*sin(t),scare?-.17:.26+.092*sin(t*.87))
+      for(const [i,a] of arms.entries())a.rotation.x=-(scare?1.56:.12+.54*stoop)+.126*sin(t*2+i)
       if(intruder){
         const riseUp=step(10-intruder,0,5)
         shade.rotation.set(1.46-.148*riseUp,-PI/2,0,'YXZ')
@@ -364,22 +394,36 @@ export function people(scene:T.Scene,camera:T.PerspectiveCamera,m:Palette,props:
         arms[0].rotation.x=.51
         arms[1].rotation.x=.49+.34*riseUp
       }
-      scream(intruder?.18+.68*step(10-intruder,1,8):scare?.91:low?.47+.36*sin(t*6):.11,.36+.31*sin(t*2))
+      scream(intruder?.18+.68*step(10-intruder,1,8):scare?.91:.11+stoop*(.36+.36*sin(t*6)),.36+.31*sin(t*2))
     }
     grapple(f,s.deadTime)
     carried.visible=!s.ending&&(act==='taste'||act==='feed')
     beef.visible=act==='taste';rice.visible=!beef.visible
-    towel.visible=act==='care'&&!s.ending;glass.visible=act==='drink'&&!s.ending
-    lucky.visible=!f&&(s.chasing||s.escaped)
+    const wiping=s.distress&&act==='window'&&age<.84
+    towel.visible=(act==='care'||wiping)&&!s.ending;glass.visible=act==='drink'&&!s.ending
     grip.visible=s.carrying&&(!rescuing||age<.52)
-    hand.visible=!s.rooms.view&&(carried.visible||towel.visible||glass.visible||lucky.visible)
+    hand.visible=!s.rooms.view&&(carried.visible||towel.visible||glass.visible)
     const h=.008*stride*sin(t*9)
     hand.position.y=h-.083
     carried.position.y=-.346+h
-    towel.position.y=-.316+h
-    glass.position.y=-.276+h
-    lucky.position.y=-.218+h
+    towel.position.y=-.316+h+(wiping?.13*sin(PI*age/.84):0)
+    const drained=s.found.has('spill')
+    const hit=s.branch.spilledAt===undefined?0:s.age-s.branch.spilledAt
+    const tilt=t!==0&&act==='drink'&&drained&&hit>0&&hit<.62?sin(PI*step(hit,0,.62)):0
+    glass.rotation.z=-.68*tilt
+    glass.position.y=-.234+h-.13*tilt
+    water.position.y=drained?-.25:-.133
+    water.scale.set(drained?.88:1,1,drained?.88:1)
     grip.position.y=-.079+h
-    lucky.rotation.z+=(-.16+sin(t*3)*.126-lucky.rotation.z)*Math.min(1,dt*6)
+    if(s.day===5)lucky??=jadeGrip(camera,props.jewel.clone())
+    if(lucky){
+      lucky.hand.visible=!f&&(s.chasing||s.act==='transfer')
+      if(lucky.hand.visible){
+        lucky.hand.position.set(.235+.01*stride*sin(t*4),-.253+h,-.49)
+        lucky.hand.rotation.set(.08,-.125,-.29+sin(t*3)*.09*stride)
+        lucky.pose(.35+stride*.08*sin(t*5),stride*.085*sin(t*4),stride*.053*cos(t*4))
+      }
+    }
   }
+  return {animate,shade}
 }

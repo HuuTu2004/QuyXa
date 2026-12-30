@@ -5,11 +5,15 @@ import type {HorrorSound} from '../audio/sound.ts'
 import {bearing,type Listener} from '../audio/spatial.ts'
 import type {Walker} from './walking.ts'
 import {elevation,type Pose} from './layout.ts'
+import {seatKnockPattern} from './finale.ts'
 
-export type Noise='footfalls'|'rustle'|'long'|'short'|'engine'|'bell'|'falseBell'|'latch'|'door'|'cut'|'wind'|'bang'|'paper'|'attack'|'cry'|'sigh'|'horn'|'knock'|'drop'|'snap'
-  |AttackSound
-export function estateAudio(s:HorrorSound,p:Pose,camera:Camera){
+export type Noise='footfalls'|'rustle'|'long'|'short'|'bell'|'falseBell'|'latch'|'door'|'cut'|'wind'|'bang'|'paper'|'attack'|'cry'|'sigh'|'horn'|'knock'|'drop'|'snap'|'crockery'
+  |'coachDoor'|'coachLatch'|'coachBrake'|'farHorn'|'nearHorn'|'seat'|'seatKnocks'|'ticket'
+  |'pursuerStep'|'pursuerClose'|'weakBell'|'faintBell'|'bellDrop'|'strike'|AttackSound
+export function estateAudio(s:HorrorSound,p:Pose,camera:Camera,seatListener:()=>Listener|undefined){
   function listener():Listener & {y:number}{
+    const seat=seatListener()
+    if(seat?.y!==undefined)return {...seat,y:seat.y}
     const {x,y,z}=camera.position
     // Restored chapters can play a cue before the camera's first update.
     return y===0?{x:p.x,y:elevation(p)+1.603,z:p.z,yaw:p.yaw}:{x,y,z,yaw:camera.rotation.y}
@@ -18,6 +22,11 @@ export function estateAudio(s:HorrorSound,p:Pose,camera:Camera){
   const shelter=channel&&s.filter(channel.bed,'lowpass',3650,.35)
   const rain=channel&&shelter&&s.samples.bed('rain',shelter,{gain:0,rate:.86},channel.sources)
   let rainLevel=0,rainCutoff=3650,closedRoom=false
+  let motor:ReturnType<typeof s.samples.bed>|undefined
+  let otherMotor:ReturnType<typeof s.samples.bed>|undefined
+  let otherPan:StereoPannerNode|undefined
+  let otherFilter:BiquadFilterNode|undefined
+  let roadPan=.64
   if(channel){
     s.samples.preload(['breath','wood','claws','slam','wail','throat','horn','glass','engine'])
     const vent=s.filter(channel.bed,'bandpass',106,1.8)
@@ -29,14 +38,15 @@ export function estateAudio(s:HorrorSound,p:Pose,camera:Camera){
     if(!channel||channel!==s.active)return
     const ear=listener()
     const position=x===undefined||z===undefined?undefined:bearing(ear,{x,y,z})
-    const pan=(position?.pan??0)*.94,dist=position?.dist??0
+    const incoming=kind==='farHorn'||kind==='nearHorn'
+    const pan=incoming?roadPan:(position?.pan??0)*.94,dist=position?.dist??0
     const gain=dist>4?Math.min(1,4/dist+.28):1
     switch(kind){
       case 'snare':case 'fall':case 'bite':case 'tear':case 'exhale':case 'inhale':case 'pulse':case 'gasp':
         attack(kind,pan,gain)
         return
     }
-    const bus=s.at(pan,kind==='sigh'?.24:.59,channel.mix)
+    const bus=s.at(pan,incoming?.12:kind==='sigh'?.24:.59,channel.mix)
     let out:AudioNode=gain<1?s.gain(bus,gain):bus
     const behind=Math.max(0,-(position?.facing??0))
     const height=y===undefined?0:Math.abs(y-ear.y)
@@ -54,7 +64,49 @@ export function estateAudio(s:HorrorSound,p:Pose,camera:Camera){
         s.layer(out,0,.63,.115,730,178,'bandpass',.047,.57)
         s.knock(out,.18,.048,.54)
         break
-      case 'engine':s.samples.play('engine',out,{gain:.63,rate:.82,length:7,tail:1.68});break
+      case 'coachDoor':
+        s.layer(out,0,.77,.24,1890,540,'bandpass',.055,.14,1.1)
+        s.metal(out,.24,.13,.93);s.knock(out,.64,.22,.79)
+        break
+      case 'coachLatch':
+        s.metal(out,0,.124,1.22);s.knock(out,.045,.32,1.18)
+        break
+      case 'coachBrake':
+        s.layer(out,0,1.24,.37,2370,272,'bandpass',.067,.29,.82)
+        s.layer(out,.062,.57,.26,168,57,'sine',.065)
+        break
+      case 'seat':
+        s.layer(out,0,.67,.12,840,1540,'bandpass',.077,.17,2.8)
+        s.knock(out,.15,.12,.36)
+        break
+      case 'ticket':
+        s.layer(out,0,.42,.11,4730,895,'bandpass',.018,.11,1.12)
+        s.layer(out,.13,.21,.055,3620,1450,'bandpass',.012,.078)
+        break
+      case 'seatKnocks':
+        for(const [t,length] of seatKnockPattern){
+          s.knock(out,t,length,.63)
+          s.layer(out,t,length+.14,.06,438,361,'sine',.008,.02)
+        }
+        break
+      case 'pursuerStep':case 'pursuerClose':
+        s.knock(out,0,.245,.61);s.knock(out,.14,.176,.45)
+        if(kind==='pursuerClose'){
+          s.samples.play('claws',out,{gain:.16,length:.39,rate:.91})
+          s.layer(out,.025,.43,.14,728,245,'bandpass',.055,.10)
+        }
+        break
+      case 'weakBell':case 'faintBell':case 'bellDrop':
+        if(kind==='bellDrop')s.knock(out,0,.23,.91)
+        for(const [hz,level] of [[1187,.055],[2221,.021],[3268,.012]]){
+          const strength=kind==='faintBell'?.43:kind==='bellDrop'?1.1:.79
+          s.layer(out,0,kind==='bellDrop'?.52:.26,level*strength,hz,hz-12,'sine',.004,.052)
+        }
+        if(kind==='bellDrop')s.metal(out,.38,.075,.45)
+        break
+      case 'strike':
+        s.layer(out,0,.28,.075,1740,567,'bandpass',.012,.095,1.87)
+        break
       case 'short':case 'long':
         s.knock(out,0,.16,.97)
         for(const hz of [1187,2221])s.layer(out,0,kind==='short'?.21:1.36,.055,hz,hz-9,'sine',.003,.09)
@@ -83,11 +135,23 @@ export function estateAudio(s:HorrorSound,p:Pose,camera:Camera){
       case 'cry':
         if(!s.samples.play('wail',out,{gain:.68,rate:1.13,length:2.3}))playThrough(s,'scare',out)
         break
-      case 'horn':
-        if(!s.samples.play('horn',out,{gain:.75,length:2.71})){
-          for(const f of [172,214])s.layer(out,0,1.79,.045,f,f-2,'sawtooth',.06,.86)
+      case 'crockery':
+        s.knock(out,0,.1,.86)
+        for(const [at,pitch,volume] of [[.012,2920,.21],[.046,4380,.097],[.124,5133,.059],[.214,3280,.039]]){
+          s.layer(out,at,.22,volume,pitch,pitch*.78,'triangle',.002,.066)
         }
         break
+      case 'horn':case 'farHorn':case 'nearHorn':{
+        const far=kind==='farHorn'
+        const air=incoming?s.filter(out,'lowpass',far?735:2550,.52):out
+        const level=far?.42:kind==='nearHorn'?.89:.75
+        const range=far?{offset:.032,length:.86,rate:.91}:{offset:1.056,length:1.68,rate:.97}
+        if(!s.samples.play('horn',air,{...range,gain:level})){
+          for(const [delay,length] of [[0,.22],[.34,.37]])for(const f of [372,456])
+            s.layer(air,delay,length+.1,level*.14,f*.95,f,'sawtooth',.025,length-.035)
+        }
+        break
+      }
       case 'knock':s.knock(out,0,.15,.56);s.knock(out,.71,.07,.49);break
       case 'drop':s.layer(out,0,.128,.06,467,822,'sine',.007);break
       case 'snap':s.layer(out,0,.12,.44,3702,257,'bandpass');s.knock(out,.05,.19,1.3);break
@@ -103,7 +167,24 @@ export function estateAudio(s:HorrorSound,p:Pose,camera:Camera){
     s.layer(out,.013,.162,gain*1.68,(a.level?686:947)*focus,164,'lowpass',.004,.023)
     if(a.index===6)s.layer(out,0,.073,gain*.66,1421*focus,631,'bandpass',.002,.017)
   }
-  return {effect,step,weather(level:number,outside:boolean,closed:boolean){
+  function coach(cabin:number,motion:number,approach:number,pan=0){
+    if(!channel||channel!==s.active)return
+    roadPan=pan
+    if(!motor&&(cabin>0||approach>0)){
+      motor=s.samples.bed('engine',s.filter(channel.bed,'lowpass',920,.46),{gain:0,rate:.62,offset:2.53},channel.sources)
+      otherPan=s.at(0,0,channel.bed)
+      otherFilter=s.filter(otherPan,'lowpass',580,.44)
+      otherMotor=s.samples.bed('engine',otherFilter,{gain:0,rate:.78,offset:4.83},channel.sources)
+    }
+    if(!motor||!otherMotor||!otherFilter||!otherPan)return
+    s.smooth(motor.level,cabin*(.21+.16*motion),.18)
+    s.smooth(motor.rate,.58+.32*motion,.25)
+    s.smooth(otherMotor.level,approach*.54,.23)
+    s.smooth(otherMotor.rate,.72+.23*approach,.22)
+    s.smooth(otherFilter.frequency,580+approach*2500,.23)
+    s.smooth(otherPan.pan,pan,.15)
+  }
+  return {effect,step,coach,weather(level:number,outside:boolean,closed:boolean){
     closedRoom=closed
     if(!rain||!shelter||channel!==s.active)return
     const cutoff=outside?11200:closed?1420:3650

@@ -5,6 +5,7 @@ import {voiceLines} from '../scripts/voice-lines.mjs'
 import {bites,deathFrame,impact,rebirth} from '../src/core/death.ts'
 import {Story} from '../src/estate/story.ts'
 import {elevation,move,nextCorner,plan,rise} from '../src/estate/layout.ts'
+import {supper} from '../src/estate/distress.ts'
 
 const storage=new Map()
 globalThis.localStorage={
@@ -80,13 +81,75 @@ test('all five days can be traversed through the actual doors and flights with b
     sequence('sill','rest')
     step(s,7)
     sequence('pendant','bus')
+    step(s,7)
+    s.use()
+    step(s,5)
+    sequence('bus')
     assert.ok(s.escaped)
-    step(s,2)
+    step(s,15)
     s.use()
     assert.ok(home)
     assert.equal(make('guest').day,1)
   }
 })
+
+test('the spilled meal survives a detour and both ways of helping Vũ Ngưng',()=>{
+  for(const helpFirst of [true,false]){
+    const name='supper-'+helpFirst,key='qx-estate-v1:'+name,heard=[]
+    storage.set(key,JSON.stringify({act:'towel',p:{level:0,x:-5.46,z:.46,yaw:0,pitch:0},found:['tray']}))
+    const s=new Story(name,()=> (sound,x,z,y)=>heard.push({sound,x,z,y}),()=>{})
+    step(s,1.7)
+    assert.equal(s.distressAlarm,false)
+    assert.equal(s.canTakeTowel,false)
+    assert.ok(!s.targets().some(t=>t.id==='vuNgung'))
+    step(s,supper.drop+.12-s.age)
+    assert.equal(s.distressAlarm,true)
+    assert.equal(s.canTakeTowel,false)
+    assert.deepEqual(heard.filter(h=>h.sound==='crockery'||h.sound==='cry').map(h=>[h.sound,h.x,h.z]),
+      [['crockery',supper.bowl.x,supper.bowl.z]])
+    assert.match(s.cue,/bát vỡ.*tầng hai/)
+    step(s,supper.cry+.12-s.age)
+    assert.equal(s.canTakeTowel,true)
+    assert.equal(s.voice,undefined)
+    assert.deepEqual(heard.slice(-1).map(h=>[h.sound,h.x,h.z]),[['cry',supper.vuNgung.x,supper.vuNgung.z]])
+    assert.ok(heard.every(h=>h.y>rise))
+
+    step(s,32)
+    walk(s,'droppedBowl')
+    assert.ok(s.found.has('droppedBowl'))
+    assert.match(s.cue,/hai miếng thịt/)
+    const restored=make(name)
+    assert.ok(restored.canTakeTowel&&restored.found.has('droppedBowl'))
+    step(restored,5)
+    assert.equal(restored.cue,'','A saved discovery must not restart the scream')
+
+    if(helpFirst){
+      walk(s,'vuNgung')
+      assert.equal(s.act,'towel')
+      assert.ok(s.found.has('vuNgung'))
+    }
+    walk(s,'cloth')
+    assert.equal(s.act,'care')
+    assert.ok(s.found.has('cloth')&&s.branch.elapsed>35)
+    assert.equal(s.voice,undefined,'The account follows the help at the bedside')
+    if(!helpFirst)walk(s,'vuNgung')
+    walk(s,'bedWindow')
+    assert.ok(s.found.has('bedWindow'))
+    walk(s,'elder')
+    assert.equal(s.act,'window')
+    assert.equal(s.branch.elapsed,0)
+    assert.equal(s.voice?.speaker,'Vương Vũ Ngưng')
+    assert.match(s.voice?.words,/tôi nghe như… “thịt nhạt”/)
+    assert.equal(s.voiceSource?.x,supper.vuNgung.x)
+  }
+  storage.set('qx-estate-v1:old-care',JSON.stringify({act:'care',p:{level:1,x:-4.28,z:-5.3,yaw:0,pitch:0},found:[]}))
+  const legacy=make('old-care')
+  assert.equal(legacy.act,'care')
+  assert.ok(legacy.distressAlarm)
+  walk(legacy,'elder')
+  assert.equal(legacy.act,'window')
+})
+
 test('fatal encounters automatically begin a fresh life, including after a reload',()=>{
   for(const cause of ['light','early','wrong-way','locked','wind','jade','caught','timeout']){
     const act=['jade','caught','timeout'].includes(cause)?'offer':'switch'

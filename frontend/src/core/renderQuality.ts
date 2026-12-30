@@ -23,6 +23,8 @@ export function createRenderScale(software: boolean) {
   let detailReduced = false
   let elapsed = 0, frames = 0, overBudget = 0, late = 0
   let recentMisses = 0, stableWindows = 0
+  let probeFrom: number | undefined
+  let probeWindows = 0, recoveryDelay = 0
 
   function clearWindow() {
     elapsed = frames = overBudget = late = 0
@@ -35,6 +37,8 @@ export function createRenderScale(software: boolean) {
       scale = Math.max(minimum, Math.min(1, initialScale))
       detailReduced = false
       recentMisses = stableWindows = 0
+      probeFrom = undefined
+      probeWindows = recoveryDelay = 0
       clearWindow()
     },
     sample(ms: number) {
@@ -53,7 +57,11 @@ export function createRenderScale(software: boolean) {
       const slowCadence = overBudget >= frames * .6 && mean > deadlineMs
       if (missedRefreshes || slowCadence || recentMisses >= 2.2) {
         // Cut optional effects before softening the entire picture.
-        if (detailReduced) {
+        if (probeFrom !== undefined) {
+          scale = probeFrom
+          probeFrom = undefined
+          recoveryDelay = 12
+        } else if (detailReduced) {
           const step = Math.max(.68, Math.min(.94, Math.sqrt(targetMs / mean)))
           // On the smallest buffers, take finer steps to retain readable detail.
           scale = scale > normalFloor ? Math.max(normalFloor, scale * step) : Math.max(minimum, scale * .94)
@@ -62,11 +70,16 @@ export function createRenderScale(software: boolean) {
         recentMisses = stableWindows = 0
       } else {
         stableWindows = late === 0 && mean <= deadlineMs ? stableWindows + 1 : 0
+        if (probeFrom !== undefined && ++probeWindows >= 3) probeFrom = undefined
+        if (recoveryDelay > 0) recoveryDelay--
         const hasHeadroom = mean < targetMs * .85
         // Probe slowly once the browser has held its cadence for several seconds.
-        if (stableWindows >= (hasHeadroom ? 3 : 12)) {
-          if (scale < 1) scale = Math.min(1, hasHeadroom ? scale * 1.12 : scale + .025)
-          else detailReduced = false
+        if (probeFrom === undefined && recoveryDelay === 0 && stableWindows >= (hasHeadroom ? 3 : 9)) {
+          if (scale < 1) {
+            probeFrom = scale
+            probeWindows = 0
+            scale = Math.min(1, hasHeadroom ? scale * 1.12 : scale + .035)
+          } else detailReduced = false
           stableWindows = 0
         }
       }

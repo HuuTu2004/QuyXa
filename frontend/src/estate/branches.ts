@@ -1,12 +1,13 @@
 import {rooms} from './layout.ts'
 import {Pursuit} from './pursuit.ts'
 import type {Story,Act,Spot} from './story.ts'
+import {waterTiming} from './finale.ts'
 
 export const outcomes={
   normal:{title:'Hai người trở về',kind:'Kết thường',line:'Trong lòng bàn tay, miếng huyết ngọc vẫn còn ấm. Thừa Phong xé đôi tấm vé. Anh đặt nửa còn lại lên ghế trống cạnh cửa.'},
-  hidden:{title:'Sợi chỉ thứ ba',kind:'Kết ẩn',line:'Ấu Bình quấn sợi chỉ đỏ quanh ba cổ tay. Qua cửa kính, một bàn tay già nua gõ lên song sắt. Hai tiếng ngắn. Một tiếng dài.'},
+  hidden:{title:'Sợi chỉ thứ ba',kind:'Kết ẩn',line:'Ấu Bình siết sợi chỉ quanh ba cổ tay. Dưới gầm ghế, có tiếng đáp lại. Hai tiếng ngắn. Một tiếng dài.'},
   bad:{title:'Chiếc chuông câm',kind:'Kết xấu',line:'Bàn tay bà buông rơi chiếc chuông. Từng cái tên trên cánh cửa máu bị gạch đi. Khi dòng cuối cùng biến mất, cả căn nhà tắt thở.'},
-  false:{title:'Ghế số bảy',kind:'Kết giả',line:'Mọi người cùng quay lại. Vũ Ngưng tháo chiếc khuyên tai, đặt vào tay bạn. Ngoài cửa kính, cổng biệt thự lại hiện ra. Lần thứ bảy.'}
+  false:{title:'Ghế số bảy',kind:'Kết giả',line:'Vũ Ngưng vẫn đeo chiếc khuyên tai ở phòng G. Cả sáu người cùng nhìn bạn. Ngoài cửa kính, cổng biệt thự lại hiện ra.'}
 }
 export type Ending=keyof typeof outcomes
 
@@ -18,7 +19,7 @@ function careLimit(act:Act){
     default:return 0
   }
 }
-export interface RecordOfCare {elapsed:number;seed:number;attention:number}
+export interface RecordOfCare {elapsed:number;seed:number;attention:number;diningNoticed?:boolean}
 
 type Add=(id:Spot,verb:string,optional?:boolean)=>void
 
@@ -62,20 +63,26 @@ export class Branches {
   attention=0
   private alarm=0
   private nextOmen=12
-  private blackoutSeen=false
+  private diningDip=0
+  diningNoticed=false
+  diningReady=true
   get sign(){
     const a=this.attention
     return a>=100?'Nó đang săn mình.':a>80?'Nó đang tìm từng phòng.':a>60?'Có tiếng bước chân theo sau.':
       a>40?'Có ai vừa gọi tên mình.':a>20?'Ánh đèn chập chờn.':'Chỉ nghe tiếng gió.'
   }
   get dim(){return this.alarm>0&&this.attention>20}
+  get diningDim(){return this.diningDip>0}
   get silhouette(){return this.alarm>0&&this.attention>40}
+  private atDining(s:Story){const {p}=s;return p.level===0&&p.x>1.49&&p.z<5.65}
   private omens(s:Story,dt:number){
     this.alarm=Math.max(0,this.alarm-dt)
-    if(s.doubles&&!this.blackoutSeen&&s.p.level===0){
-      this.blackoutSeen=true;s.blackout=.92
-      s.noise('bang','mirror','Mất điện. Có hai giọng giống hệt nhau ở phòng ăn.')
-      s.echo('double')
+    this.diningDip=Math.max(0,this.diningDip-dt)
+    if(s.doubles&&this.diningReady&&!this.diningNoticed&&!this.hunt&&s.blackout<.35&&this.atDining(s)){
+      this.diningNoticed=true;this.diningDip=.9
+      s.noise('short','mirror','Đèn phòng ăn lịm đi. Hai cô gái cùng quay lại.')
+      s.echo('double');s.save()
+      return
     }
     if(s.time<this.nextOmen||s.voice||s.danger||s.closed||s.since('ascent')||!s.storm)return
     this.nextOmen=s.time+8+(this.seed%9)+Math.random()*5
@@ -141,6 +148,7 @@ export class Branches {
     Object.assign(s.p,{level:1,x:4.53,z:z-.01,yaw:-2.79,pitch:-.34})
   }
   sending=false
+  spilledAt?:number
   private taps=''
   private retry=false
   tap(s:Story,id:'short'|'long'){
@@ -171,7 +179,7 @@ export class Branches {
       return true
     }
     if(this.unlocked){add('landing','Bước vào hành lang');return true}
-    if(s.act==='drink'&&s.age>3.65&&!s.found.has('spill'))add('spill','Đưa nước qua khe cửa',true)
+    if(s.act==='drink'&&s.age>=waterTiming.call&&!s.found.has('spill'))add('spill','Đưa nước qua ngưỡng cửa',true)
     if(this.kitchen(s))add('double','Gọi bà bên bếp',true)
     if(s.act==='plain'&&!s.found.has('force'))add('force','Ép bà ăn thêm thịt',true)
     if(this.canUnlock(s)){
@@ -195,7 +203,8 @@ export class Branches {
     switch(id){
       case 'spill':
         this.elapsed=Math.max(this.elapsed,102)
-        s.found.add(id);s.noise('bang','sill','Một bàn tay hất văng chiếc cốc.')
+        this.spilledAt=s.age
+        s.found.add(id);s.noise('bang','sill','Một bàn tay hất nghiêng cốc. Nước văng xuống sàn.')
         s.echo('waterTrap');s.save();return true
       case 'double':
         s.found.add(id);this.pursuit(s);return true
@@ -243,14 +252,14 @@ export class Branches {
     }
   }
   seed=Math.floor(Math.random()*65536)
-  get busSide(){return this.seed&1?1:-1}
   cookX(real:boolean){return !!(this.seed&2)===real?3:6}
   elapsed=0
-  snapshot():RecordOfCare{return {elapsed:this.elapsed,seed:this.seed,attention:this.attention}}
+  snapshot():RecordOfCare{return {elapsed:this.elapsed,seed:this.seed,attention:this.attention,diningNoticed:this.diningNoticed}}
   restore(data?:RecordOfCare){
     if(data&&Number.isInteger(data.seed))this.seed=data.seed
     if(data&&Number.isFinite(data.attention))this.disturb(data.attention)
     this.elapsed=Number.isFinite(data?.elapsed)?Math.max(0,data!.elapsed):0
+    this.diningNoticed=data?.diningNoticed===true
   }
   transition(act:Act){
     this.observed=this.watched=false;this.watcher=undefined
@@ -275,8 +284,8 @@ export class Branches {
     if(this.seen&&this.watcher!==undefined)return 'Đừng rời mắt. Lùi vào phòng A để cửa sập lại.'
     if(s.act==='window'&&s.p.level===1&&s.p.x< -2&&s.p.z< -2&&!s.found.has('bell'))
       return 'Ngón tay bà khẽ chạm chiếc chuông bên bình nước.'
-    if(s.doubles&&!s.found.has('mirror')&&s.p.level===0)return 'Hai Ấu Bình ở phòng ăn. Trong gương có mấy người?'
-    if(s.doubles&&s.found.has('mirror'))return 'Trong gương chỉ có cô gái đứng bên '+(this.cookX(true)===3?'trái':'phải')+' khi nhìn về phía gương.'
+    if(s.doubles&&this.diningReady&&this.atDining(s)&&s.found.has('mirror'))
+      return 'Trong gương, chỉ bàn tay bên '+(this.cookX(true)===3?'trái':'phải')+' đang gõ cán thìa.'
     const limit=careLimit(s.act)
     if(!limit||this.elapsed<limit*.55)return ''
     const time=Math.max(0,Math.ceil(limit-this.elapsed))
@@ -332,7 +341,7 @@ export class Branches {
       if(this.awake>=52)this.sleep(s,rooms[view?.index??0])
     }
     const limit=careLimit(s.act)
-    if(s.act==='drink'&&!s.found.has('spill')&&s.age>=3.65&&s.age-dt<3.65){
+    if(s.act==='drink'&&!s.found.has('spill')&&s.age>=waterTiming.call&&s.age-dt<waterTiming.call){
       s.noise('falseBell','sill','Một dài, hai ngắn. Lần này tiếng gọi phát ra từ ngưỡng cửa.')
       s.echo('beg')
     }

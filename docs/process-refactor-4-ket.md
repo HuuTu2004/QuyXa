@@ -2,9 +2,7 @@
 
 [Luật của bản đang chơi](huyet-mon-01-phan-nhanh.md) · [Kịch bản 23 cảnh](huyet-mon-01.md) · [Dựng màn](huyet-mon-01-dung-man.md) · [Kiến trúc game](system.md)
 
-**Bàn giao ngày 29/12/2026 · Đã review, chưa sửa gameplay.** Tài liệu có tiết lộ cả bốn kết. Bản đối chiếu dùng mã tại `9d20008` cùng các thay đổi cục bộ đang có. Khi làm tiếp, kiểm tra lại cây làm việc, nhất là phần tương tác cửa phòng và lồng tiếng.
-
-**Bắt đầu từ mục 5, bước 1.** Làm cho người chơi lên xe, nhận ra điều bất thường và xuống kịp trước khi đầu tư vào cảnh quay đầu. Thử cả một lượt đã cứu Ấu Bình và một lượt chỉ còn Thừa Phong.
+**Bản triển khai 30/12/2026.** Cửa xe đầu khóa ở giây 10. Nếu còn trên xe, cảnh kết giả chạy đến giây 28 rồi tự đưa người chơi về sân ngày 1. Cả bốn kết đã dùng các cảnh riêng và có lời thoại tiếng Việt. Bàn tay giữ huyết ngọc khi chạy và trong khoang xe dùng chung một mẫu 3D. Tài liệu có tiết lộ cả bốn kết.
 
 ## 1. Hướng đã chốt
 
@@ -32,7 +30,7 @@ Các lần chết do tháo ngọc sớm, bị quỷ bắt hoặc hết giờ ch�
 
 **Đề xuất 12–15 giây trên xe thật.** Dành nhịp đầu cho tiếng thở và năm chỗ trống. Thừa Phong nhìn qua từng hàng ghế rồi nói câu đang có, *“Bảy người tới. Chỉ hai người lên xe.”* Anh xé vé làm đôi, đặt một nửa lên ghế cạnh cửa.
 
-Qua kính sau, nữ quỷ đứng yên dưới mưa trong khi chiếc xe đi xa dần. Người chơi mở tay, miếng ngọc còn ấm và đập nhẹ một nhịp. Giữ ngọc tối để người chơi phân biệt được nhịp này với ánh đỏ báo nguy. Khi về sảnh, bên chậu lửa chỉ có Thừa Phong đi cùng.
+Qua cửa kính, nữ quỷ đứng yên dưới mưa trong khi chiếc xe đi xa dần. Người chơi mở tay, miếng ngọc còn ấm và đập nhẹ một nhịp. Ngón tay siết nhẹ, ánh đỏ báo nguy dành riêng cho xe mồi. Khi về sảnh, bên chậu lửa chỉ có Thừa Phong đi cùng.
 
 ### Kết ẩn · Đã cứu được cô ấy, còn ai theo về?
 
@@ -72,7 +70,7 @@ Từ cửa sổ tới cổng chỉ thấy **một xe 07**. Thừa Phong và Ấu
 | 6–8 giây | Tiếng còi thứ hai gần và rõ hơn. Ánh đỏ lan tới cổ tay, phản lên kính. Thừa Phong ngừng cười. | Vẫn xuống được. Giữ nút ở vị trí cũ. |
 | 8–10 giây | Từ ghế sau, một giọng quen thuộc gọi *“Thu Thủy… cậu để đèn cho tôi với.”* Phụ đề chỉ ghi *Giọng phía sau*. | Tự quay đầu bằng chuột, phím mũi tên hoặc vuốt. Vẫn có thể xuống ngay cả khi đang nhìn ra sau. |
 | **10 giây** | Chốt cửa bật xuống. Bánh xe lăn, tiếng xe thật lùi xa. | **Hết cơ hội xuống.** Ghi nhận kết giả một lần. |
-| 10–14 giây | Người ngồi phía sau nghiêng đầu. Ánh đèn lướt qua chiếc khuyên tai. Đó là Vũ Ngưng, người đã chết ở phòng G. | Tiếp tục tự nhìn. Nếu chưa quay lại, gợi hướng bằng tiếng ghế kêu rồi dùng một góc cắt ngắn để vẫn thấy cô. |
+| 10–14 giây | Người ngồi phía sau nghiêng đầu. Ánh đèn lướt qua chiếc khuyên tai. Đó là Vũ Ngưng, người đã chết ở phòng G. | Tiếp tục tự nhìn. Tiếng ghế và bóng trong gương hậu gợi người chơi quay đầu. |
 | 14–19 giây | Đèn trần chớp một lần. Trở về góc nhìn dọc lối đi. Từng người bắt đầu xoay đầu, lệch nhau một nhịp nhỏ. **Cả sáu cùng dừng lại, nhìn thẳng vào người chơi.** | Để khung hình đứng yên đủ lâu cho người chơi đếm ra sáu gương mặt. |
 | 19–22 giây | Xe giảm tốc. Qua kính chắn gió, cổng và mặt tiền biệt thự vừa chạy thoát hiện trở lại trong mưa. | Khoảng lặng trước lời tài xế. |
 | 22–25 giây | Từ phía vô lăng, tài xế nói **“Đến nơi rồi. Mời bảy vị xuống xe.”** | Giữ trọn câu thoại và phụ đề. |
@@ -84,7 +82,7 @@ Từ cửa sổ tới cổng chỉ thấy **một xe 07**. Thừa Phong và Ấu
 
 ## 4. Kiến trúc triển khai đề xuất
 
-Hiện tại [Story.use()](../frontend/src/estate/story.ts) gọi `finish()` ngay lúc chọn `bus` hoặc `decoy`. Hàm này ghi lịch sử kết, thay mốc lưu và đặt lại thời gian. [scene.ts](../frontend/src/estate/scene.ts) khóa tương tác khi chiếu cảnh kết, còn [ride.ts](../frontend/src/estate/ride.ts) chỉ được vẽ khi đã có kết. Đây là ba chỗ cần tách để người chơi còn được quyết định trong khoang.
+Bản trước refactor ghi kết ngay khi chọn một trong hai xe. Bản hiện tại có một xe ở cổng và cho phép điều khiển góc nhìn trong khoang. Mốc khởi hành chốt kết giả, còn quyết định xuống kịp mở đường tới xe thật. [Trạng thái truyện](../frontend/src/estate/story.ts) · [Điều khiển cảnh](../frontend/src/estate/scene.ts) · [Khoang xe](../frontend/src/estate/ride.ts)
 
 ```text
 Chăm bà quá hạn ───────────────────────────────────────────► bad
@@ -100,7 +98,7 @@ Ngày 5 · gỡ ngọc đúng lúc
                  └─ quay đầu, trở lại biệt thự, chết, ngày 1
 ```
 
-Tên `onboard` và `transfer` là gợi ý cho hai trạng thái mới. Có thể giữ `aboard` cho cảnh kết đã chốt. Đặt thứ tự các trạng thái sau `escape` và kiểm tra lại `since()`, `day`, `rescued` vì các giá trị này phụ thuộc thứ tự trong `acts`.
+Hai trạng thái `onboard` và `transfer` có mốc lưu riêng. `aboard` chiếu cảnh sau khi đã chốt kết. Thứ tự các trạng thái sau `escape` cho phép giữ ngày 5 và kết quả cứu Ấu Bình xuyên suốt cả hai lượt lên xe.
 
 | Nơi sửa | Trách nhiệm |
 |---|---|
@@ -120,30 +118,29 @@ Tên `onboard` và `transfer` là gợi ý cho hai trạng thái mới. Có th�
 4. Khi xe mồi khởi hành, ghi `false` và lưu sẵn ngày 1 của lượt tiếp theo. Khi cảnh chết xong chỉ khôi phục mốc đó. Tránh gọi thêm đường chết thông thường gây tăng lượt hai lần hoặc chèn cảnh bị cắn vào câu tài xế.
 5. Giữ lịch sử riêng theo `qx-estate-v1:<tên>:endings`. Chỉ `normal` và `hidden` trở về sảnh. Thu hồi âm thanh, đèn, mô hình và trạng thái camera khi rời xe hoặc trùng sinh.
 
-## 5. Thứ tự làm tiếp
+## 5. Thứ tự triển khai
 
-- [ ] **Bước 1 · Chốt luật bằng kiểm thử.** Thay bài kiểm tra hai xe trong [branches.test.mjs](../frontend/test/branches.test.mjs). Viết trước các ca xuống kịp, đúng hạn chót, ở lại, đã cứu Ấu Bình, tải lại và tự về ngày 1.
-- [ ] **Bước 2 · Chơi xuyên suốt bằng hình có sẵn.** Sửa trạng thái truyện, sân, đồng đội, camera và nút tương tác. Cập nhật [estate.test.mjs](../frontend/test/estate.test.mjs) và [crew.test.mjs](../frontend/test/crew.test.mjs). Chơi được cả ba đường ra xe trước khi thêm hiệu ứng.
-- [ ] **Bước 3 · Làm cảnh giả trước.** Ghép tiếng xe từ xa, ngọc đỏ, giọng ghế sau, quyền quay đầu, sáu ánh mắt, biệt thự, lời tài xế và cảnh chết. Thử một lượt không đụng chuột, một lượt quay sớm và một lượt tắt tiếng.
-- [ ] **Bước 4 · Dựng ba kết còn lại.** Đặt vé lên ghế, buộc chỉ quanh ba cổ tay, để thiếu tiếng chuông dài và gạch từng tên. So lại số người về sảnh.
-- [ ] **Bước 5 · Đồng bộ thoại và tài liệu.** Sửa lời cũ, ký ức sau khi chết và sổ tay. Thêm vai tài xế vào [render_dialogue.py](../frontend/scripts/render_dialogue.py). Kiểm tra câu mới được [voice-lines.mjs](../frontend/scripts/voice-lines.mjs) thu thập, rồi [kết xuất tiếng Việt](system.md#khi-cần-thu-lại-lời-thoại). Giữ các câu mới của phần phòng và cửa. Cập nhật hướng dẫn chơi sau khi luật mới chạy được.
-- [ ] **Bước 6 · Chơi thử và đóng gói.** Kiểm tra máy tính, cảm ứng, giảm chuyển động, tắt âm, tạm dừng, tải lại và bản ngoại tuyến. Đánh dấu từng ca ở mục 6.
+- [x] **Bước 1 · Kiểm tra các nhánh xe.** Thử xuống kịp, đúng hạn chót, ở lại sau khi cứu Ấu Bình, tải lại và tự về ngày 1. [Kiểm thử phân nhánh](../frontend/test/branches.test.mjs)
+- [x] **Bước 2 · Ghép với năm ngày và đường chạy.** Cập nhật điểm lên xe, đường đi của những người còn sống và thao tác trong khoang. [Kiểm thử năm ngày](../frontend/test/estate.test.mjs) · [Kiểm thử đồng đội](../frontend/test/crew.test.mjs)
+- [x] **Bước 3 · Dựng Ghế số bảy.** Thêm còi, ngọc đỏ, giọng ghế sau, phản chiếu trong gương, sáu ánh mắt, biệt thự và lời tài xế.
+- [x] **Bước 4 · Dựng ba kết còn lại.** Đặt nửa vé lên ghế, buộc chỉ quanh ba cổ tay, để thiếu tiếng chuông dài và gạch từng tên trên cửa.
+- [x] **Bước 5 · Đồng bộ thoại và tài liệu.** Thu câu mới và cập nhật manh mối cùng ký ức. [Cách thu thoại](system.md#khi-cần-thu-lại-lời-thoại)
+- [x] **Bước 6 · Kiểm tra và đóng gói.** Chạy lại các bài kiểm thử, thử trên Chrome với màn hình máy tính và cảm ứng giả lập, đóng gói web và mở bản ngoại tuyến với mạng tắt.
+- [x] **Bàn tay cầm ngọc.** Rig cổ tay và từng đốt ngón, thêm chi tiết móng và nếp da. Da, tay áo và vòng ngọc theo chuyển động của tay khi chạy, khi lên xe và lúc nắm sợi chỉ. [Mẫu tay](../frontend/src/estate/jade-grip.ts)
 
 ## 6. Checklist nghiệm thu
 
 | Xong | Tình huống | Kết quả cần thấy |
 |---|---|---|
-| ☐ | Nhìn từ thư phòng, chạy ra cổng, bật R và đọc sổ | Một xe, một điểm lên. Không có đáp án bằng số, màu hay lời đồng đội. |
-| ☐ | Bấm giữ E từ lúc lên xe hoặc chạm nhanh hai lần | Không bị đẩy xuống ngoài ý muốn. Biển kết chưa xuất hiện. |
-| ☐ | Tắt tiếng hoặc bật giảm chuyển động | Vẫn nhận ra xe đang đỗ, một xe khác đang tới và ngọc phát sáng. |
-| ☐ | Xuống ở giây 9,9 theo mốc thử | Ra sân cùng đúng người sống. Xe thật đến. Không chết bởi vệt truy đuổi cũ. |
-| ☐ | Thử xuống đúng giây 10 hoặc sau đó | Cửa khóa, ghi đúng một kết giả. Không chuyển sang xe thật. |
-| ☐ | Quay ngay, quay muộn, đứng yên | Vũ Ngưng chỉ lộ sau lời gọi. Nhìn rõ sáu người, cổng biệt thự và nghe hết câu tài xế. |
-| ☐ | Đã cứu Ấu Bình nhưng ở lại xe mồi | Vẫn chết và tự tỉnh ngày 1. Lượt tăng đúng một, lịch sử cũ còn nguyên. |
-| ☐ | Xuống kịp, lên xe thật ở cả hai nhánh cứu người | Kết thường về hai người, kết ẩn về ba người. Không ghi thêm kết giả. |
-| ☐ | Bỏ lỡ chăm bà ngày 1, 2, 4 và thử cứu bằng ngụm nước cuối | Cảnh chuông rơi đúng nơi. Cứu kịp thì tiếp tục ngày 4. |
-| ☐ | Tạm dừng lúc nghe còi, ẩn tab, tải lại trước và sau khi xe chạy | Không mất thời gian khi dừng, không phát thoại chồng, không nhân đôi kết hay lượt. |
-| ☐ | Chơi lại sau khi chết, về sảnh rồi qua cửa lần nữa | Không còn tiếng máy xe, ánh đỏ, góc camera hay nút xuống của lượt trước. |
+| Đã kiểm tra | Chạy ra cổng và sử dụng mục tiêu lên xe | Một xe, một điểm lên. Nút ghi **Lên xe**. |
+| Đã kiểm tra | Tương tác lại ngay sau khi lên | Cửa vẫn đóng trong nhịp đầu. Biển kết chưa xuất hiện. |
+| Đã kiểm tra | Tắt tiếng và bật giảm chuyển động trên màn hình cảm ứng giả lập | Có phụ đề tiếng còi và ánh đỏ từ ngọc. Nút xuống xe vẫn sử dụng được. |
+| Đã kiểm tra | Xuống sát giây 10 hoặc ở lại tới lúc cửa khóa | Xuống kịp thì chờ được xe thật. Ở lại thì ghi đúng một kết giả. |
+| Đã kiểm tra | Quay đầu khi nghe gọi hoặc tiếp tục nhìn phía trước | Có thể nhận ra Vũ Ngưng trước khi cửa khóa. Cảnh dọc lối đi cho thấy sáu người cùng nhìn lại. |
+| Đã kiểm tra | Rời xe để đi tiếp, đã cứu Ấu Bình rồi ở lại, tải lại mốc lưu | Có hai hoặc ba người về sảnh tùy kết quả cứu Ấu Bình. Xe mồi đưa người chơi trở lại ngày 1 và tăng đúng một lượt. |
+| Đã kiểm tra | Bỏ lỡ chăm bà và dùng ngụm nước cuối | Kiểm thử vượt hạn ở ngày 1, 2 và 4. Cảnh chuông rơi và gạch tên hiện trong Chrome. |
+| Đã kiểm tra | Tạm dừng lúc nghe còi và xong một lượt thất bại | Đồng hồ dừng. Tỉnh lại ở sân với góc nhìn và nút tương tác của ngày đầu. |
+| Cần chơi thử | Người chơi lần đầu tự đoán ý nghĩa của còi, ánh ngọc và bóng trong gương | Đo xem họ nhận ra kịp và muốn xuống vì dấu hiệu nào. |
 
 Chạy từ thư mục gốc sau khi triển khai.
 
@@ -153,7 +150,7 @@ npm --prefix frontend run test:movement
 npm --prefix frontend run build
 ```
 
-**Mốc đối chiếu trước khi sửa.** Kiểm tra kiểu và cả năm tệp kiểm thử trong `test:movement` đã qua trên bản hiện tại. Các ca về xe mồi trong bảng trên vẫn cần triển khai và kiểm chứng.
+**Kết quả kiểm tra 30/12/2026.** `npm --prefix frontend test` đã qua. Bản web và bản ngoại tuyến đã build. Chrome mở được bản ngoại tuyến khi tắt mạng.
 
 Khi thử với người chơi lần đầu, đừng nói trước về xe giả. Sau lượt chơi, hỏi *“Điều gì làm bạn muốn xuống xe?”* và *“Lúc nào bạn biết người ngồi sau là ai?”* Nếu họ chỉ nhắc đến nút bấm, chỉnh lại thời điểm tiếng còi và ánh ngọc. Nếu họ nhận ra Vũ Ngưng từ phụ đề, kiểm tra lại nhãn người nói và góc nhìn trước lúc cô cất tiếng.
 

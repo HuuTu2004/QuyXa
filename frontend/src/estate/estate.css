@@ -36,7 +36,7 @@ body:not(.mobile) #estateSprint,body:not(.mobile) #estateAct b,.mobile #estate k
  #estatePlace{font-size:20px}#estateTime,#estateName{font-size:13px}
  .estate-top{top:3%}.estate-keys{gap:6px}
  #estateHint{font-size:12px}
- #estateGuide{top:18%;font-size:12px;max-width:80%}#estateCue{top:35%;font-size:12px}
+ #estateGuide{top:16%;font-size:12px;max-width:80%}#estateCue{top:23%;font-size:12px}
  #estateWords{padding:4px 8px;font-size:13px}#estateAct{font-size:13px;margin-top:1px;padding:6px 10px}
  .estate-bottom{bottom:4%;gap:4px}
  #estateHelp{display:none}
@@ -82,13 +82,18 @@ body:not(.mobile) #estateSprint,body:not(.mobile) #estateAct b,.mobile #estate k
 #estate[data-end=false] #estateName{color:#84c0cb}
 #estate[data-cut=true] .estate-bottom{bottom:5%;gap:4px}
 #estate[data-cut=true] #estateName{font-size:17px;letter-spacing:.11em}
+#estate[data-coach=true][data-cut=true] .estate-top{display:flex;justify-content:flex-end}
+#estate[data-coach=true] .estate-top>div:first-child,#estate[data-coach=true] .estate-keys button:not(:last-child),
+#estate[data-coach=true] .collision-view,#estate[data-chase=true] #estateJournal{display:none}
+#estate[data-coach=true][data-cut=true] #estateCue:not(:empty){display:block;top:14%;padding:4px 10px;background:#070909aa}
+#estate[data-coach=true][data-cut=true] .estate-bottom{width:min(89%,680px)}
+#estate[data-coach=true] #estateAct{border-color:#c8b18a;background:#151815dd;min-width:142px}
 #estate[data-end] .estate-bottom{width:min(88%,684px);bottom:50%;translate:-50% 50%}
 #estate[data-end] #estateWords{background:none}
 #estate[data-end] #estateAct{min-width:180px;border-color:#c39966;background:#120d09bb}
 @media(max-width:760px),(max-height:530px){
  #estateJournal span{display:none}
  #estateWarning{font-size:12px;bottom:auto;top:36%;max-width:74%;padding:3px 12px}
- #estateWarning:not(:empty)~#estateCue{display:none}
  .estate-keys{gap:10px}
  #estate[data-over=true] .estate-bottom{gap:8px}
  #casebook article{height:95%}
@@ -112,7 +117,7 @@ body:not(.mobile) #estateSprint,body:not(.mobile) #estateAct b,.mobile #estate k
  #estateWarning{bottom:auto;top:34%;max-width:76%}
  #estate[data-sending=true] #estateWarning{top:26%;width:max-content}
  #estateTaps{margin:4px auto}
- #estate[data-sending=true] #estateCue,#estateWarning:not(:empty)~#estateCue{display:none}
+ #estate[data-sending=true] #estateCue{display:none}
 }
 
 .estate-actions{display:flex;align-items:stretch;justify-content:center;gap:8px;flex-wrap:wrap}

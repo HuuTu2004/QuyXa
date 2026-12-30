@@ -4,7 +4,7 @@ import {basic, paint, metalTint, leatherTint, dark, type BusMaterials} from './m
 import {batch, glow, sides} from './geometry.ts'
 
 const {PI}=Math
-export function cabin(scene:T.Scene,m:BusMaterials,simple=false) {
+export function cabin(scene:T.Scene,m:BusMaterials,simple=false,withEntrance=false) {
   const passengers:ReturnType<typeof actor>[]=[]
   const b=batch(scene), {add,box,ball,rod,plane,pipe,finish}=b
   const steel=m.metal, body=0x68766e
@@ -16,16 +16,20 @@ export function cabin(scene:T.Scene,m:BusMaterials,simple=false) {
     box([0,2.25,z],[2.76,.023,.027],steel,metalTint)
   }
   for(const s of sides){
-    box([s*.918,.04,1.9],[1,.08,7.92],steel,0x5b5750)
+    const entrance=withEntrance&&s===1
+    const length=entrance?6.78:7.94
+    const center=entrance?2.433:1.853
+    box([s*.918,.04,center],[1,.08,length],steel,0x5b5750)
     box([s*.426,.05,1.872],[.035,.068,7.98],steel,metalTint)
-    box([s*1.402,.416,1.858],[.082,.86,7.94],steel,body)
+    box([s*1.402,.416,center],[.082,.86,length],steel,body)
     box([s*1.402,2.124,1.855],[.082,.303,7.96],steel,body)
     for(const y of [.73,.842,1.706,1.986]){
-      box([s*1.342,y,1.865],[.069,.057,7.99],steel,0x48514c)
+      box([s*1.342,y,center],[.069,.057,length],steel,0x48514c)
     }
     for(let i=0;i<7;i++){
       const z=-1.55+i*1.133
       box([s*1.37,1.428,z+.558],[.13,1.222,.093],steel,body)
+      if(entrance&&i===0)continue
       plane([s*1.39,1.425,z],[1.13,1.175],m.side,0xffffff,[0,-s*PI/2,0])
       if(i===0)continue
       const drape=new T.PlaneGeometry(1,1,18,16)

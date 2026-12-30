@@ -4,6 +4,7 @@ import {Crew} from '../src/estate/crew.ts'
 import {Story} from '../src/estate/story.ts'
 import {distance,near} from '../src/estate/walking.ts'
 import {elevation,plan,nextCorner,move} from '../src/estate/layout.ts'
+import {supper} from '../src/estate/distress.ts'
 
 function rehearsal(act,level,x,z,dt=.05){
   const p={level,x,z,yaw:0,pitch:0}
@@ -67,7 +68,9 @@ test('meal, alarm and room A use separate roles, with no footsteps over the blad
   run(1)
   assert.equal(cast.actors[3].gesture,'bowl')
   assert.ok(!cast.actors[6].alive)
-  run(3.2)
+  run(supper.slip-.95)
+  assert.equal(cast.actors[3].gesture,'guard')
+  run(supper.drop-supper.slip+.2)
   assert.equal(cast.actors[3].gesture,'down')
   Object.assign(s.p,{level:1,x:-2.31,z:-3.82})
   run(8)
@@ -144,15 +147,19 @@ test('the living cook walks from the kitchen to her side of the mirror during th
     s.branch.seed=seed
     run(1.6)
     use('elder')
+    run(.1)
+    assert.ok(!s.branch.diningReady)
     run(7)
     const real=s.targets().find(t=>t.id==='cookReal')
     assert.ok(near(cast.actors[0],real,.31))
+    Object.assign(s.p,{level:0,x:real.x,z:real.z+.62})
+    run(.65)
+    assert.ok(s.branch.diningReady)
   }
 })
 
-for(const rescued of [false,true])test('survivors reach the amber coach '+(rescued?'with Ấu Bình':'without Ấu Bình'),()=>{
+for(const rescued of [false,true])test('survivors reach the coach '+(rescued?'with Ấu Bình':'without Ấu Bình'),()=>{
   const {s,cast,run,use}=rehearsal('offer',2,4.53,4.15)
-  s.branch.seed=rescued?1:0
   if(rescued)s.found.add('bind')
   run(1)
   use('rest')
@@ -171,7 +178,7 @@ for(const rescued of [false,true])test('survivors reach the amber coach '+(rescu
     go('bus',3.55,b)
   })
   const bus=s.targets().find(t=>t.id==='bus')
-  assert.ok(near(cast.friend,{level:0,x:Math.sign(bus.x)*1.11,z:23.28},.31))
+  assert.ok(near(cast.friend,bus,1.8))
   if(rescued)assert.ok(near(cast.actors[0],bus,1.8))
 })
 

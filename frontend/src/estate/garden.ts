@@ -1,19 +1,21 @@
 import * as T from 'three'
-import {flat,lit,kit,rand,batch,rainfall} from '../graphics/craft.ts'
+import {flat,lit,kit,rand,batch,rainfall,step} from '../graphics/craft.ts'
 import {lettering,type Palette} from './materials.ts'
 import {studyX,pathLights,planters} from './layout.ts'
 import {landscape,greenery} from './foliage.ts'
+import {coachStop,transfer} from './finale.ts'
 const pi=Math.PI
 export function garden(scene:T.Scene,m:Palette,camera:T.PerspectiveCamera,simple:boolean){
   const {box,mesh,panel,group,rod,floor,ball,pipe}=kit(scene,simple)
   const yard=group(0,0,0),r=rand(143)
+  const gardenGate=new T.Group(),groves=[new T.Group(),new T.Group()]
   const {stone,lawn}=landscape()
   const stucco=lit(0xbead8b,m.plaster.map)
   const slate=lit(0x30383e),pool=lit(0x305d62,null,{shininess:88,specular:0xbad9de})
   const glass=lit(0x253b3b,m.pane.map,{specular:0x90abba,shininess:65})
   floor(lawn,0,-.021,14,102,88,yard)
   floor(stone,0,.005,17.93,2.79,12.17,yard)
-  floor(slate,0,-.034,27,58,7,yard)
+  floor(slate,0,-.034,27,58,7,gardenGate)
   floor(m.tile,0,.001,11,9,2,yard)
   box(pool,-5,-.04,15.5,5.4,.11,4.83,0,yard)
   for(const s of [-1,1]){
@@ -32,15 +34,15 @@ export function garden(scene:T.Scene,m:Palette,camera:T.PerspectiveCamera,simple
       }
       box(m.iron,s*8.49,1.94,z,.04,.04,2.05,0,yard)
     }
-    box(slate,5.26*s,.16,22,6.81,.42,.38,0,yard)
+    box(slate,5.26*s,.16,22,6.81,.42,.38,0,gardenGate)
     for(let i=0;i<23;i++){
       const x=(2+i*.3)*s
-      rod(m.iron,[x,.3,22],[x,1.6,22],.026,.026,yard)
-      rod(m.iron,[x,1.59,22],[x,1.74,22],.064,.001,yard)
+      rod(m.iron,[x,.3,22],[x,1.6,22],.026,.026,gardenGate)
+      rod(m.iron,[x,1.59,22],[x,1.74,22],.064,.001,gardenGate)
     }
-    for(const h of [.69,1.39])box(m.iron,s*5.3,h,22,6.65,.049,.06,0,yard)
-    box(stucco,1.84*s,1,22,.48,2,.54,0,yard)
-    ball(m.bulb,1.84*s,2.11,22,.207,.24,.207,yard)
+    for(const h of [.69,1.39])box(m.iron,s*5.3,h,22,6.65,.049,.06,0,gardenGate)
+    box(stucco,1.84*s,1,22,.48,2,.54,0,gardenGate)
+    ball(m.bulb,1.84*s,2.11,22,.207,.24,.207,gardenGate)
     for(const z of pathLights){
       const x=s*1.61
       const g=group(x,0,z,yard)
@@ -55,7 +57,7 @@ export function garden(scene:T.Scene,m:Palette,camera:T.PerspectiveCamera,simple
     }
     for(let i=0;i<5;i++){
       const x=s*(2.71+i*1.021)
-      for(const z of [21.91,22.05])pipe(m.iron,[[x-.491,1.27,z],[x-.33,1.724,z],[x,1.859,z],[x+.33,1.72,z],[x+.49,1.27,z]],.018,yard,12)
+      for(const z of [21.91,22.05])pipe(m.iron,[[x-.491,1.27,z],[x-.33,1.724,z],[x,1.859,z],[x+.33,1.72,z],[x+.49,1.27,z]],.018,gardenGate,12)
     }
     for(let i=0;i<11;i++){
       const a=r()*2*pi
@@ -154,9 +156,17 @@ export function garden(scene:T.Scene,m:Palette,camera:T.PerspectiveCamera,simple
     }
     if(!front)box(m.walnut,0,1.35,.35,2.4,2.7,.25,0,g)
   }
-  villa(group(0,0,10,yard),true)
-  greenery(yard,m,simple)
+  greenery(yard,groves,m,simple)
   batch(yard)
+  // These bounds stay separate from the courtyard so the gate and each grove
+  // can be skipped when the player is looking towards the manor.
+  const edges=[gardenGate,...groves].map(group=>{
+    yard.add(batch(group))
+    return {group,bounds:new T.Box3().setFromObject(group)}
+  })
+  const facade=group(0,0,10,yard)
+  villa(facade,true)
+  batch(facade)
   const fish=[0,1,2,3,4].map(i=>{
     const g=group(-5,.035,16,yard)
     ball(i%2?m.red:m.gilt,0,0,0,.061,.034,.19,g)
@@ -186,10 +196,11 @@ export function garden(scene:T.Scene,m:Palette,camera:T.PerspectiveCamera,simple
   }
   const projection=new T.Matrix4(),frustum=new T.Frustum()
   let visibleVillas=-1
-  function updateVillas(){
+  function updateSightlines(){
     camera.updateWorldMatrix(true,false)
     projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
     frustum.setFromProjectionMatrix(projection,camera.coordinateSystem,camera.reversedDepth)
+    for(const {group,bounds} of edges)group.visible=frustum.intersectsBox(bounds)
     let visible=0
     for(let i=0;i<placements.length;i++)if(frustum.intersectsBox(placements[i].bounds))visible|=1<<i
     if(visible===visibleVillas)return
@@ -203,35 +214,76 @@ export function garden(scene:T.Scene,m:Palette,camera:T.PerspectiveCamera,simple
       mesh.instanceMatrix.needsUpdate=true
     }
   }
-  function bus(fake:boolean){
-    const coach=group(0,0,25.35)
-    const jade=lit(0x215555),cream=lit(0xd7c2a3),beam=flat(fake?0x7ceaff:0xffe69a)
-    box(cream,0,1.89,0,2.67,2.86,2.91,.18,coach)
-    box(jade,0,.94,-.12,2.74,1,2.94,.112,coach)
-    box(m.red,0,1.37,-1.59,2.62,.113,.05,0,coach)
-    const headlights=flat(fake?0x51cfff:0xffd291,m.glow,{transparent:true,opacity:.91,side:T.DoubleSide,forceSinglePass:true,blending:T.AdditiveBlending,depthWrite:false,fog:false})
-    for(const s of [-1,1]){
-      box(glass,.607*s,2.159,-1.488,1.145,1.19,.103,.04,coach)
-      box(m.iron,1.54*s,2.04,-1.53,.22,.51,.24,0,coach)
-      box(m.iron,1.37*s,2.39,-1.5,.35,.048,.054,0,coach)
-      rod(m.ink,[s*.1,1.61,-1.57],[s*.89,2.07,-1.57],.018,.018,coach)
-      ball(beam,.98*s,.95,-1.58,.166,.166,.089,coach)
-      panel(headlights,.98*s,.95,-1.73,3.86,3.86,coach)
-      floor(headlights,.98*s,.032,-5.1,2.47,11,coach)
-      box(m.ink,s*1.03,.44,0,.36,.88,.92,0,coach)
+  const coach=group(coachStop.x,0,coachStop.z+1.74)
+  const frame=group(0,0,0,coach)
+  const jade=lit(0x21484a),cream=lit(0xc4b395),tire=lit(0x15191b),beam=flat(0xffe6a3)
+  const headlights=flat(0xffd291,m.glow,{transparent:true,opacity:.84,side:T.DoubleSide,forceSinglePass:true,blending:T.AdditiveBlending,depthWrite:false,fog:false})
+  box(cream,0,3.03,1.67,2.78,.42,6.45,.16,frame)
+  box(jade,0,.92,1.67,2.78,1.25,6.44,.146,frame)
+  box(jade,0,1.85,4.841,2.69,1.65,.15,.055,frame)
+  box(cream,0,1.37,-1.56,2.67,.19,.11,0,frame)
+  for(const s of [-1,1]){
+    box(glass,s*.62,2.139,-1.477,1.15,1.15,.114,.055,frame)
+    box(cream,s*1.293,2.192,-1.48,.138,1.56,.17,.016,frame)
+    box(m.iron,s*1.473,2.515,-1.54,.308,.048,.07,0,frame)
+    box(m.iron,s*1.61,2.358,-1.568,.191,.268,.145,.037,frame)
+    rod(m.ink,[s*.136,1.625,-1.569],[s*.895,2.077,-1.558],.015,.015,frame)
+    ball(beam,s*.982,.91,-1.581,.166,.164,.074,frame)
+    panel(headlights,s*.982,.91,-1.718,2.72,2.72,frame)
+    floor(headlights,s*.982,.023,-4.85,1.56,8.52,frame)
+    for(const z of [-.32,1.14,2.6,4.05]){
+      if(s===1&&z===-.32)continue
+      box(glass,s*1.332,2.19,z,.084,1.18,1.33,.033,frame)
+      box(cream,s*1.361,2.187,z+.698,.101,1.42,.09,0,frame)
     }
-    for(let i=0;i<6;i++)box(m.iron,0,.72+i*.08,-1.614,1.38,.046,.051,0,coach)
-    box(m.iron,0,.5,-1.6,2.87,.19,.19,0,coach)
-    panel(flat(0xffffff,lettering(fake?'70':'07','#141e20',fake?'#8eeaff':'#ffda84')),0,3.017,-1.47,.9,.391,coach).rotation.y=pi
-    return batch(coach)
+    for(const z of [-.42,3.58]){
+      rod(tire,[1.08*s,.453,z],[1.435*s,.453,z],.445,.445,frame)
+      rod(m.iron,[1.432*s,.453,z],[1.46*s,.453,z],.242,.221,frame)
+      ball(jade,1.46*s,.453,z,.07,.13,.13,frame)
+    }
+    ball(m.red,s*1.134,.953,4.963,.074,.133,.048,frame)
   }
-  const coach=bus(false),decoy=bus(true)
+  box(m.iron,0,.52,-1.597,2.77,.152,.155,.029,frame)
+  box(cream,0,2.862,-1.552,2.62,.345,.087,.026,frame)
+  for(let i=0;i<5;i++)box(m.ink,0,.698+i*.079,-1.573,1.363,.037,.037,0,frame)
+  panel(flat(0xffffff,lettering('07','#222820','#ffe0a2')),0,2.878,-1.607,.88,.342,frame).rotation.y=pi
+  batch(frame)
+  const leaves=[-1,1].map(s=>{
+    const hinge=group(1.385,0,-.32+s*.668,coach)
+    const span=-s*.334
+    box(jade,0,1.11,span,.082,.81,.667,0,hinge)
+    box(glass,0,2.093,span,.084,1.18,.603,.02,hinge)
+    for(const z of [0,span*2])box(cream,0,2.077,z,.087,1.29,.065,0,hinge)
+    return batch(hinge)
+  })
+  function showCoach(visible:boolean,age?:number){
+    let x=coachStop.x,z=coachStop.z+1.74,yaw=0
+    let open=1
+    if(age!==undefined&&age<transfer.arrive){
+      const exit=step(age,transfer.depart,transfer.gone)
+      x-=13*exit
+      z+=6.5*exit
+      yaw=1.56*step(exit,0,.73)
+      open=1-step(age,.12,.62)
+      visible&&=age<transfer.gone
+    }else if(age!==undefined){
+      const enter=step(age,transfer.arrive,transfer.stop)
+      x+=15*(1-enter)
+      z+=5.4*(1-enter)
+      yaw=1.53*(1-enter)
+      open=step(age,4.37,transfer.stop)
+    }
+    coach.visible=visible
+    coach.position.set(x,0,z)
+    coach.rotation.y=yaw
+    for(const [i,leaf] of leaves.entries())leaf.rotation.y=(i===0?-1:1)*open*1.38
+  }
   const drizzle=group(0,0,18)
   const rain=rainfall(drizzle,1850,21,12,15,.38)
-  return {yard,coach,decoy,drizzle,update(t:number,dt:number,detailReduced:boolean){
+  return {yard,facade,gardenGate,showCoach,drizzle,update(t:number,dt:number,detailReduced:boolean){
     if(drizzle.visible)rain(dt,detailReduced?.55:1)
     if(yard.visible){
-      updateVillas()
+      updateSightlines()
       for(const [i,f] of fish.entries()){
         const a=t*.6+i*1.256
         f.position.x=-5+1.68*Math.cos(a)

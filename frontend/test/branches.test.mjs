@@ -38,34 +38,11 @@ test('missing a call weakens the elder, persists across reloads and ends the con
   assert.equal(restored.day,4)
   assert.equal(load('care').day,1)
   assert.ok(load('care').endings.includes('bad'))
-  advance(restored,10)
+  advance(restored,12)
   restored.use()
   assert.equal(restored.act,'welcome')
   assert.equal(restored.cycle,1)
 })
-test('the two coaches lead to distinct endings and only the amber 07 can return to the hall',()=>{
-  for(const bus of ['bus','decoy']){
-    let home=false
-    const name='night-'+bus
-    resume(name,'offer',2,4.69,5.39)
-    const s=load(name,()=>{home=true})
-    use(s,'rest')
-    advance(s,7)
-    use(s,'pendant')
-    assert.equal(s.chasing,true)
-    const [real,other]=['bus','decoy'].map(id=>s.targets().find(t=>t.id===id))
-    assert.ok(real.x*other.x<0)
-    assert.match(real.verb,/vàng/)
-    assert.match(other.verb,/xanh/)
-    use(s,bus)
-    assert.equal(s.ending,bus==='bus'?'normal':'false')
-    advance(s,8)
-    s.use()
-    assert.equal(home,bus==='bus')
-    if(!home)assert.equal(s.day,1)
-  }
-})
-
 function walk(s,id){
   const target=s.targets().find(t=>t.id===id)
   assert.ok(target,s.act+' has no '+id)
@@ -87,6 +64,72 @@ function walk(s,id){
   }
   assert.fail('Unreachable '+id+' from '+JSON.stringify(p))
 }
+
+function reachCoach(name, rescued=false, exit=()=>{}){
+  resume(name,'offer',2,4.69,5.39)
+  const s=load(name,exit)
+  if(rescued)s.found.add('bind')
+  use(s,'rest')
+  advance(s,7)
+  walk(s,'pendant')
+  assert.ok(s.chasing)
+  assert.deepEqual(s.targets().map(t=>[t.id,t.verb]),[['bus','Lên xe']])
+  walk(s,'bus')
+  return s
+}
+
+test('stepping off before the coach moves preserves the trip to the hall across reloads',()=>{
+  let home
+  const s=reachCoach('stepped-off')
+  assert.equal(s.ending,undefined)
+  s.use()
+  assert.ok(s.onCoach,'The boarding input cannot also open the exit')
+  assert.equal(load('stepped-off').onCoach,true)
+  advance(s,6.5)
+  assert.match(s.cue,/còi/)
+  advance(s,3.4)
+  s.use()
+  assert.equal(s.onCoach,false)
+  assert.equal(s.chasing,false)
+  assert.equal(s.targets().length,0,'Wait until the approaching coach stops')
+
+  const restored=load('stepped-off',rescued=>{home=rescued})
+  advance(restored,5)
+  assert.equal(restored.ending,undefined)
+  assert.ok(!restored.fatal)
+  walk(restored,'bus')
+  assert.deepEqual(restored.endings,['normal'])
+  restored.use()
+  assert.equal(home,undefined)
+  advance(restored,15)
+  restored.use()
+  assert.equal(home,false)
+})
+
+test('the doors lock at departure even after saving Ấu Bình, and the loop restarts once',()=>{
+  const s=reachCoach('locked-in',true,()=>assert.fail('The false coach cannot go to the hall'))
+  assert.ok(s.rescued)
+  advance(s,9.9)
+  assert.ok(s.canStepOff)
+  assert.ok(!s.endings.length)
+  advance(s,.1)
+  s.use()
+  assert.equal(s.ending,'false')
+  assert.ok(!s.canStepOff)
+  const restored=load('locked-in')
+  assert.equal(restored.day,1)
+  assert.equal(restored.cycle,1)
+  assert.deepEqual(restored.endings,['false'])
+  advance(s,12.3)
+  assert.match(s.voice?.words??'',/Đến nơi rồi. Mời bảy vị xuống xe./)
+  s.use()
+  assert.equal(s.day,5)
+  advance(s,6)
+  assert.equal(s.day,1)
+  assert.equal(s.cycle,1)
+  assert.deepEqual(s.endings,['false'])
+})
+
 test('a second survivor can be led upstairs with the bell code, earring thread and a promise to the real cook',()=>{
   let broughtHome=false
   let s=load('thread')
@@ -108,10 +151,77 @@ test('a second survivor can be led upstairs with the bell code, earring thread a
   path('flask','rest','pendant','sill','rest')
   advance(s,7)
   path('pendant','bus')
-  assert.equal(s.ending,'hidden')
+  assert.ok(s.rescued)
+  advance(s,6.5)
+  s.use()
   advance(s,5)
+  path('bus')
+  assert.equal(s.ending,'hidden')
+  assert.deepEqual(s.endings,['hidden'])
+  advance(s,18)
   s.use()
   assert.ok(broughtHome)
+})
+
+test('early household observations persist and choosing plain porridge keeps the same care clock',()=>{
+  let s=resume('early-evidence','cook',0,-4.95,1.34)
+  walk(s,'rack')
+  walk(s,'bag')
+  s=load('early-evidence')
+  assert.ok(s.found.has('rack'))
+  assert.ok(s.found.has('bag'))
+  assert.ok(!s.found.has('tray'))
+  const elapsed=s.branch.elapsed
+  assert.ok(elapsed>0)
+  walk(s,'rice')
+  assert.equal(s.act,'feed')
+  assert.ok(s.branch.elapsed>elapsed)
+  walk(s,'elder')
+  assert.equal(s.act,'second')
+  assert.ok(!s.targets().some(t=>!t.optional&&(t.id==='rack'||t.id==='bag')))
+})
+
+test('finishing the search leaves the mirror, bell and loose earring available until the lights go out',()=>{
+  const s=resume('late-evidence','evidence',0,-4.95,1.34)
+  assert.ok(!s.branch.diningNoticed,'The kitchen does not reveal the doubles across the stairs')
+  for(const id of ['bag','rack'])walk(s,id)
+  assert.equal(s.act,'second')
+  walk(s,'mirror')
+  assert.ok(s.branch.diningNoticed)
+  assert.equal(s.blackout,0,'The dining dip keeps the camera and movement active')
+  assert.ok(load('late-evidence').branch.diningNoticed)
+  for(const id of ['shutter','body'])walk(s,id)
+  assert.equal(s.act,'switch')
+  assert.ok(s.targets().some(t=>t.id==='thread'&&t.verb.includes('giường')))
+  for(const id of ['thread','bell','cookReal'])walk(s,id)
+  assert.ok(s.canBind)
+  walk(s,'light')
+  assert.equal(s.act,'wind')
+})
+
+test('toggling the lights leaves any optional investigation behind without blocking the ordinary path',()=>{
+  const s=resume('skip-investigation','switch',1,-1,-.79)
+  for(const id of ['bell','thread','mirror'])assert.ok(s.targets().some(t=>t.id===id&&t.optional))
+  walk(s,'light')
+  assert.equal(s.act,'wind')
+  assert.ok(!s.targets().some(t=>['bell','thread','mirror'].includes(t.id)))
+  walk(s,'door')
+  advance(s,2)
+  assert.equal(s.act,'listen')
+})
+
+test('the dining call waits until both figures are staged',()=>{
+  const s=resume('mirror-staging','evidence',0,2.12,6.9)
+  s.branch.diningReady=false
+  Object.assign(s.p,{x:4.42,z:1.08})
+  advance(s,2)
+  assert.ok(!s.branch.diningNoticed)
+  assert.equal(s.voice,undefined)
+  s.branch.diningReady=true
+  advance(s,.1)
+  assert.ok(s.branch.diningNoticed)
+  assert.ok(s.branch.diningDim)
+  assert.match(s.voice?.speaker??'',/sau lưng/)
 })
 
 test('a blue candle blocks other actions and must be blown out within five seconds',()=>{

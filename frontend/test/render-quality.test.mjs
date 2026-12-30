@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import * as T from 'three'
 import {createRenderScale, selectWebGLContext} from '../src/core/renderQuality.ts'
+import {softwareLighting} from '../src/graphics/softwareLighting.ts'
 
 function webgl(renderer, debug = true){
   return {
@@ -113,6 +115,15 @@ test('reacts when missed refreshes recur across sampling windows', () => {
   assert.ok(controller.scale < 1)
 })
 
+test('backs out a sharpness probe to the previous stable scale', () => {
+  const controller = createRenderScale(true)
+  controller.reset(.34)
+  for(let frame=0; frame<360 && controller.scale===.34; frame++) controller.sample(16.7)
+  assert.ok(controller.scale > .34)
+  assert.equal(sample(controller, 33.3, 16), .34)
+  assert.equal(sample(controller, 16.7, 270), .34)
+})
+
 test('repeated long frames lower quality without requiring a minimum frame rate', () => {
   const controller = createRenderScale(true)
   assert.equal(sample(controller, 300, 1), 1)
@@ -129,4 +140,45 @@ test('bounds quality independently for software and hardware and resets state', 
     assert.equal(controller.detailReduced, false)
     assert.equal(sample(controller, 1000 / 60, 120), 1)
   }
+})
+
+test('software lighting densifies a broad flat surface while preserving its bounds and texture', () => {
+  const scene = new T.Scene()
+  const map = new T.Texture()
+  const material = new T.MeshPhongMaterial({map, specular: 0x595453})
+  const geometry = new T.PlaneGeometry(12, 8)
+  const originalUv = geometry.attributes.uv.array.slice()
+  const floor = new T.Mesh(geometry, material)
+  const prop = new T.Mesh(new T.BoxGeometry(.5, .5, .5), material)
+  scene.add(floor, prop)
+  geometry.computeBoundingBox()
+
+  softwareLighting(scene)
+
+  assert.ok(floor.geometry.index.count > geometry.index.count)
+  assert.deepEqual(floor.geometry.attributes.uv.array.slice(0, originalUv.length), originalUv)
+  floor.geometry.computeBoundingBox()
+  assert.ok(floor.geometry.boundingBox.equals(geometry.boundingBox))
+  assert.equal(floor.material.map, map)
+  assert.ok(floor.material.specular.equals(material.specular))
+  assert.equal(prop.material, material)
+  assert.notEqual(floor.material.customProgramCacheKey(), prop.material.customProgramCacheKey())
+})
+
+test('software lighting keeps shared actor atlas materials local to the scene', () => {
+  const scene = new T.Scene()
+  const map = new T.Texture()
+  const shared = new T.MeshPhongMaterial({map, emissiveMap: map, vertexColors: true})
+  const originalKey = shared.customProgramCacheKey()
+  const figure = new T.Mesh(new T.BoxGeometry(), [shared, shared])
+  scene.add(figure)
+
+  softwareLighting(scene)
+
+  assert.notEqual(figure.material[0], shared)
+  assert.equal(figure.material[0], figure.material[1])
+  assert.equal(figure.material[0].map, map)
+  assert.equal(figure.material[0].emissiveMap, map)
+  assert.ok(figure.material[0].vertexColors)
+  assert.equal(shared.customProgramCacheKey(), originalKey)
 })

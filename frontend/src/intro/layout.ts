@@ -28,7 +28,6 @@ export const cabinPlan=createFloorPlan([-.45,.45,-.94,5.05],{
 
 export const villaPlan=createFloorPlan([-4.95,4.95,1.45,18],{
   trafficLight:{x:4.02,z:10.83,width:.49,depth:.49},
-  hangingVictim:{x:2.22,z:10.83,width:1.06,depth:.48},
   fence:{x:4.6,z:7.27,width:4.1,depth:.54,mirrorX:true},
   pier:{x:2.79,z:7.27,width:.92,depth:.92,mirrorX:true},
   gate:{x:2.26,z:6.21,width:.32,depth:2.19,mirrorX:true},

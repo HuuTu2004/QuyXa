@@ -23,21 +23,34 @@ export function journal(s:Story){
     const f=s.found
     if(!page){
       line('Việc trước mắt',s.warning||s.intent||'Nắm chặt tay đồng đội.',true)
-      line('Gió không thắp đèn. Mưa không đốt nến.','Một ngọn lửa xanh. Hai cái bóng. Đừng để nó cháy tới giây thứ năm.')
-      line('Ngày không lên lầu. Đêm không nhắm mắt.','Lời dặn nhắc đến cầu thang sau cửa sắt. Trong phòng A có nước cạnh giường và chậu rửa sau vách.')
-      line('Chăm người nằm liệt giường suốt năm ngày','Nghe chuông, để ý hơi thở. Đừng ép bà nuốt thứ bà đã từ chối.')
-      line('Lắng nghe',s.branch.sign+' Phòng A có chốt. Gầm giường vừa đủ chỗ cho một người. Trên sàn có vệt nước hình bàn chân.')
+      line('Huyết Môn','Chăm sóc người nằm liệt giường suốt năm ngày.')
+      if(s.since('dinner'))line('Chủ nhà dặn','Bà thích ăn thịt. Tuyệt đối đừng lên tầng ba.')
+      if(s.since('switch'))line('Lá thư','Gió không thắp đèn. Mưa không đốt nến.')
+      if(s.since('ascent'))line('Lời thứ hai trong thư','Ngày không lên lầu. Đêm không nhắm mắt.')
+      if(s.since('window')&&s.day<3)line('Phòng A','Có chốt cửa, bình nước cạnh giường và chậu rửa sau vách.')
+      if(s.branch.attention>20)line('Trong nhà',s.branch.sign)
     }else if(page===1){
-      line('Chiếc chuông',f.has('bell')?'Bà gõ hai tiếng ngắn rồi ngân dài. Tiếng gõ ngược nhịp là của ai?':'Bình nước và chuông ở trên tủ cạnh giường. Sau khi lau mặt, thử mời bà uống nước.',f.has('bell'))
+      if(f.has('droppedBowl'))line('Bên giường · đã thấy','Bát vỡ. Cơm còn ấm, hai miếng thịt vẫn nguyên.',true)
+      if(f.has('vuNgung'))line('Vũ Ngưng · đã thấy','Cô co người cạnh tủ, mắt vẫn dõi về phía giường.',true)
+      if(f.has('bedWindow'))line('Song cửa · đã thấy','Bà nhìn một vệt nước trên kính. Ngoài song là khoảng trống.',true)
+      if(s.since('window')&&f.has('cloth'))line('Lời Vũ Ngưng · nghe kể','Bà đẩy thịt ra. Cô nghĩ mình nghe được hai chữ “thịt nhạt”.')
+      if(f.has('bell'))line('Chiếc chuông · đã nghe','Bà gõ hai tiếng ngắn rồi ngân dài.',true)
+      else if(s.since('window')&&!s.since('wind'))line('Cạnh giường bà','Chiếc chuông nhỏ nằm bên bình nước.')
       if(s.day>=2){
-        line('Phòng G',f.has('thread')?'Khuyên tai buộc chỉ đỏ. Sợi chỉ đủ dài để thả xuống sân.':'Tìm dấu vết của Vũ Ngưng trước khi quay lại phòng G lúc chạng vạng.',f.has('thread'))
-        line('Gương phòng ăn',f.has('cookReal')?'Ấu Bình gọi đúng tên mình. Hai người đã hẹn dùng tiếng gõ.':f.has('cookFalse')?'Cô ấy gọi mình là Thu Lâm. Đã quá muộn để đổi lời hứa.':'Lúc mất điện hãy soi gương trước khi nắm tay ai. Phải tìm cô ấy trước khi khám xong cả kệ giày và tủ lạnh.',f.has('cookReal'))
+        if(f.has('rack'))line('Kệ ở sảnh · đã xem','Giày nữ còn nguyên đế. Thiếu dấu vết của người đàn ông mà chủ nhà nhắc đến.',true)
+        if(f.has('bag'))line('Tủ lạnh · đã xem','Túi không nhãn có những sợi đen mắc trong lớp đá.',true)
+        if(f.has('thread'))line('Phòng G · đã nhặt','Khuyên tai buộc chỉ đỏ. Sợi chỉ đủ dài để thả xuống.',true)
+        else if(s.canTakeThread)line('Phòng G','Có ánh kim ở mép giường. Đèn hành lang vẫn đang sáng.')
+        if(f.has('cookReal'))line('Ấu Bình · lời hẹn','Cô gọi đúng tên mình. Hai người đã hẹn dùng tiếng gõ.',true)
+        else if(f.has('cookFalse'))line('Phòng ăn · đã gặp','Cô ấy gọi mình là Thu Lâm. Bàn tay lạnh như cái túi trong ngăn đá.')
+        else if(f.has('mirror'))line('Gương phòng ăn · đã thấy','Chỉ một người hiện trong mặt gương. Cô ấy cầm thìa.',true)
+        else if(s.doubles)line('Tầng dưới','Một tiếng thìa chạm bát vọng lên từ phòng ăn.')
       }
-      if(s.day>=3)line('Dây rèm',f.has('bind')?'Đã thắt nút. Hai ngắn, một dài.':s.canBind?'Đến bàn viết bện sợi chỉ vào dây rèm, rồi thả sổ.':'Sợi dây mục rồi. Cần một sợi chỉ, một nhịp chuông và một người biết đáp lại.',f.has('bind'))
-      if(f.has('landing')||s.day===5)line('Tấm vé','Xe số 07 có đèn vàng. Số soi qua gương sẽ lừa mắt mình.',true)
-      else if(!s.since('second'))line('Cửa sắt',f.has('key')?'Chiếc chìa vừa khít ổ khóa. Ban ngày người lên lầu phải tự tìm lối trở về.':'Chủ nhà giấu gì trong gót giày ở sảnh?',f.has('key'))
+      if(s.since('signal'))line('Dây rèm',f.has('bind')?'Sợi chỉ đỏ đang giữ chỗ dây bị sờn.':s.canBind?'Chỉ đỏ ở bàn viết. Đầu dây rèm đã sờn.':'Dây rèm mục ngay chỗ buộc cuốn sổ.',f.has('bind'))
+      if(f.has('landing'))line('Tấm vé','Số 07. Tiếng còi lúc xe đưa mình đến vẫn còn văng vẳng.',true)
+      else if(f.has('key'))line('Cửa sắt · đã thử','Chiếc chìa vừa khít ổ khóa. Hai dấu sáp in trên răng chìa.',true)
     }else{
-      const hints=['Nhớ màu đèn xe đêm mình đến.','Nếu ai đó nghe thấy tiếng gõ…','Không còn tiếng chuông gọi.','Đếm lại số người trên xe.']
+      const hints=['Một chỗ ngồi bỏ trống.','Nếu ai đó nghe thấy tiếng gõ…','Không còn tiếng chuông gọi.','Một người vẫn nhớ lời hẹn cũ.']
       ;(Object.keys(outcomes) as Ending[]).forEach((id,i)=>{
         const item=outcomes[id],seen=s.endings.includes(id)
         line('0'+(i+1)+'　'+(seen?item.title:'Chưa mở'),seen?item.line:hints[i],seen)

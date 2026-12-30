@@ -4,7 +4,7 @@ import {batch, glow, sides} from './geometry.ts'
 import {rand as seeded,kit,flat,batch as combine} from '../../graphics/craft.ts'
 
 const {PI}=Math
-export function highway(scene:T.Scene,m:BusMaterials) {
+export function highway(scene:T.Scene,m:BusMaterials,repeatLandmark=false) {
   const {box,finish}=batch(scene)
   const roadMap=paint(512,512,(c,w,h,r)=>{
     c.fillStyle='#192f32';c.fillRect(0,0,w,h)
@@ -66,6 +66,7 @@ export function highway(scene:T.Scene,m:BusMaterials) {
     c.fillStyle='#d82317';c.fillRect(0,0,160,72)
     c.fillStyle='#f0ddd4';c.font='bold 44px sans-serif';c.textAlign='center';c.fillText('KM',80,52)
     c.fillStyle='#141614';c.font='bold 92px sans-serif';c.fillText('07',80,163)
+    c.strokeStyle='#483b32';c.lineWidth=5;c.beginPath();c.moveTo(158,58);c.lineTo(118,98);c.lineTo(135,117);c.lineTo(101,152);c.stroke()
   })
   const scenery=new T.Group()
   const ext=batch(scenery)
@@ -83,8 +84,11 @@ export function highway(scene:T.Scene,m:BusMaterials) {
     ext.box([x,.783,z],[.179,.392,.202],m.unlit,0xff300e)
     glow(scenery,m.glow,[x-s*.115,.84,z],0xff240f,2.4,.76)
   }
-  ext.rod([4.46,-.77,3],[4.46,.76,3],.054,m.unlit,0x2b4b4a)
-  ext.plane([4.44,.735,3],[.71,.879],basic(stripe),0xb6cfca,[0,-.42,0])
+  const landmark=new T.Group()
+  const marker=repeatLandmark?batch(landmark):ext
+  marker.rod([4.46,-.77,3],[4.46,.76,3],.054,m.unlit,0x2b4b4a)
+  marker.plane([4.44,.735,3],[.71,.879],basic(stripe),0xb6cfca,[0,-.42,0])
+  if(repeatLandmark){marker.finish();scene.add(landmark)}
   const rand=seeded(741)
   for(let j=0;j<53;j++){
     const x=(7+rand()*9)*(j%2?-1:1),z=rand()*16
@@ -103,6 +107,10 @@ export function highway(scene:T.Scene,m:BusMaterials) {
     const distance=t*15.5
     roadMap.offset.y=distance/8
     moving.position.z=distance%16
+    if(repeatLandmark){
+      landmark.position.z=(distance+7)%61-40
+      landmark.visible=landmark.position.z<9
+    }
   }
 }
 

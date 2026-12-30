@@ -1,7 +1,7 @@
 import './opening.css'
 import * as T from 'three'
 import {attackAudio} from '../audio/attack.ts'
-import {deathFrame,deathSounds,rebirth} from '../core/death.ts'
+import {deathFrame,deathSounds} from '../core/death.ts'
 import {dubbing} from '../audio/dubbing.ts'
 import {panePan} from '../audio/spatial.ts'
 import {createPlanView} from '../core/planView.ts'
@@ -17,8 +17,8 @@ import {createOpeningAudio} from './soundscape.ts'
 import type {Controls} from '../core/controls.ts'
 import {clamp,step,lerp} from '../graphics/craft.ts'
 import {hornAt} from './lettering.ts'
-import {caption,cues,curtainUp,dodgeOpen,gaze,endRide,impacts} from './direction.ts'
-import {captureAt,escapeSeconds,roomTime,runAt,turnAway,windowHits} from './windowTiming.ts'
+import {brakeAt,breaksAt,cues,curtainUp,dodgeOpen,endRide,enterHallAt,impacts,letterLine,letterLineAt,standSeconds,swerveAt,swipeAt} from './direction.ts'
+import {captureAt,escapeSeconds,retryAt,roomTime,runAt,turnAway,windowHits} from './windowTiming.ts'
 
 const {sin,cos,hypot,PI,exp,atan2,min,max}=Math
 const shortest=(a:number)=>atan2(sin(a),cos(a))
@@ -26,16 +26,16 @@ const write=(el:HTMLElement,value:string)=>{if(el.textContent!==value)el.textCon
 
 // Each entry owns one Three.js scene. Phases within a scene keep the same clock,
 // camera and audio context. Only player actions can open the letter or board.
-type Location=[(name:string,camera:T.PerspectiveCamera,software:boolean)=>Stage,Phase,number,string]
+type Location=[(name:string,camera:T.PerspectiveCamera,software:boolean)=>Stage,Phase]
 const places:Record<Place,Location>={
-  letter:[createLetter,'wake',0,'Bức thư bí ẩn'],
-  street:[createBoarding,'street',1,'Chuyến cuối lúc nửa đêm'],
-  bus:[(_name,_camera,software)=>createBus(software),'aisle',1,'Chuyến xe không người lái'],
-  villa:[createVilla,'villa',2,'Biệt thự đen']
+  letter:[createLetter,'wake'],
+  street:[createBoarding,'street'],
+  bus:[(_name,_camera,software)=>createBus(software),'aisle'],
+  villa:[createVilla,'villa']
 }
 const walks:Partial<Record<Phase,[number,number,string,string]>>={
   desk:[1.17,-.5,'Đến bàn viết','Mở thư'],
-  exit:[.82,-.12,'Chạy ra cửa','Ra ngoài'],
+  exit:[.82,-.12,'Chạy ra cửa','Mở cửa'],
   street:[1.51,-.078,'Đến xe buýt','Lên xe'],
   aisle:[.85,-.119,'Đi lên đầu xe',''],
   villa:[2.05,.06,'Đến cửa biệt thự','Gõ cửa'],
@@ -44,23 +44,25 @@ const walks:Partial<Record<Phase,[number,number,string,string]>>={
 export function createScene({screen,name,audio,settings,go}: SceneContext): GameScene {
   const sound=createOpeningAudio(audio),dub=dubbing(audio,'introVi')
   const biteSound=attackAudio(audio)
-  let reborn=false,spoken='',complete=0
+  const letterLineEnd=letterLineAt+max(3,dub.duration(letterLine)+.19)
+  let reborn=false
   const done=()=>go('hall')
   const {renderer}=screen,canvas=renderer.domElement
   const camera=new T.PerspectiveCamera(66,1,.025,90)
   camera.rotation.order='YXZ'
   const viewport=createViewport(screen,camera)
   const section=$('prologue'),next=$<HTMLButtonElement>('nextScene'),label=next.querySelector('span')!
+  const subtitle=$('sceneLines')
   const planView=createPlanView(section)
   const fade=$('fadeStory'),lids=document.createElement('div')
-  const clock=$('escapeClock'),seconds=$('escapeSeconds')
   const previousFilter=canvas.style.filter
   lids.className='eyelids'
   section.prepend(lids)
   let stage:Stage,place:Place,phase:Phase,t:number,age:number,auto:boolean,pace:number,foot:number,leaving:number,destination:Place|null
+  let initialTarget:Stage['target']
   type Pose={x:number;z:number;yaw:number;pitch:number;eye:number}
   let x:number,z:number,yaw:number,pitch:number,eye:number,roll:number
-  let readAt:number,duckAt:number,lastLook:number,escapedAt:number,from:Pose
+  let readAt:number,duckAt:number,escapedAt:number,from:Pose
   function eyes(aperture=1,blur=0){
     lids.hidden=aperture>=1
     if(!lids.hidden)lids.style.setProperty('--open',aperture.toFixed(3))
@@ -72,7 +74,6 @@ export function createScene({screen,name,audio,settings,go}: SceneContext): Game
     section.dataset.phase=phase
     section.classList.toggle('reading',id==='reading')
     section.classList.toggle('cinema',!walks[id]&&id!=='stop')
-    section.classList.toggle('waking',id==='wake'||id==='rise')
     from={x,z,yaw,pitch,eye}
   }
   function releaseScene(){
@@ -81,18 +82,20 @@ export function createScene({screen,name,audio,settings,go}: SceneContext): Game
     eyes()
   }
   function enter(id:Place){
-    releaseScene()
-    place=id;spoken='';complete=0
-    const [create,initial,index,title]=places[id]
-    stage=create(name,camera,screen.software)
+    const [create,initial]=places[id]
+    if(!stage||id!==place){
+      releaseScene()
+      stage=create(name,camera,screen.software)
+      initialTarget=stage.target
+    }
+    place=id
+    stage.target=initialTarget
     ;[x,eye,z,yaw,pitch]=stage.spawn
     roll=t=pace=foot=leaving=0
     escapedAt=0
-    duckAt=readAt=Infinity;lastLook=-10
+    duckAt=readAt=Infinity
     section.hidden=false
     section.dataset.scene=id
-    $('sceneTitle').textContent=title
-    $('sceneIndex').textContent='0'+(index+1)
     if(id!=='letter')$('storageWarning').hidden=true
     change(initial)
     sound.enter(id)
@@ -103,8 +106,8 @@ export function createScene({screen,name,audio,settings,go}: SceneContext): Game
     next.disabled=true
   }
   function turn(dx:number,dy:number){
-    if(leaving||(!walks[phase]&&phase!=='assault'&&phase!=='stop'))return
-    if(Math.abs(dx)+Math.abs(dy)>.007){auto=false;lastLook=t}
+    if(leaving||(!walks[phase]&&phase!=='assault'&&phase!=='stop'&&phase!=='knock'))return
+    if(Math.abs(dx)+Math.abs(dy)>.007)auto=false
     yaw+=dx;pitch=clamp(pitch+dy,-1.29,1.25)
   }
   const distance=()=>hypot(stage.target[0]-x,stage.target[1]-z)
@@ -130,7 +133,7 @@ export function createScene({screen,name,audio,settings,go}: SceneContext): Game
       case 'street':sound.play('brakes');change('board');break
       case 'assault':duckAt=age;sound.play('fabric');break
       case 'stop':sound.play('door');leave('villa');break
-      case 'villa':sound.play('door');leave(null);break
+      case 'villa':sound.play('knock');change('knock');break
     }
   }
   function walk(dt:number,{forward,right,run}:Controls){
@@ -164,15 +167,15 @@ export function createScene({screen,name,audio,settings,go}: SceneContext): Game
       sound.footstep(sprint?.91:.54)
       foot=sprint?.28:.49
     }
-    if(phase==='aisle'&&near()&&age>11.83)change('assault')
+    if(phase==='aisle'&&near())change('assault')
   }
   function wake(){
-    const focus=step(t,1.48,4.24)
-    const blink=step(t,.33,1.31)*.47-step(t,1.56,1.93)*.47+step(t,2.01,3.72)
-    const sit=phase==='rise'?step(age,0,1.97):0
+    const focus=step(t,.41,1.87)
+    const blink=step(t,.1,.52)*.47-step(t,.65,.79)*.47+step(t,.82,1.67)
+    const sit=phase==='rise'?step(age,0,standSeconds):0
     const lift=step(sit,0,.63),stand=step(sit,.52,1)
     const amount=settings.reduced?0:1
-    eyes(settings.reduced?step(t,.22,2.9):blink,(1-focus)*amount*8)
+    eyes(settings.reduced?step(t,.12,1.52):blink,(1-focus)*amount*5)
     x=1.409-.496*lift-.383*stand;z=3.414-.54*lift
     eye=.873+.295*lift+.363*stand
     pitch=lerp(.44,-.143,focus)-.094*lift+.066*stand
@@ -180,30 +183,19 @@ export function createScene({screen,name,audio,settings,go}: SceneContext): Game
     roll=(-.34+.089*focus+.069*sin(t*2.8)*(1-focus))*(1-lift)*amount
     return sit
   }
-  function ride(dt:number,danger:number){
+  function ride(danger:number){
     const reduced=settings.reduced
-    const moving=1-step(danger,18.7,endRide)
-    const duck=duckAt===Infinity?0:step(danger-duckAt,0,.265)*(1-step(danger,14.49,15.47))
+    const moving=1-step(danger,brakeAt,endRide)
+    const duck=duckAt===Infinity?0:step(danger-duckAt,0,.265)*(1-step(danger,swipeAt+.79,swerveAt+.84))
     let vibration=0
     for(const strike of impacts){
       const gap=danger-strike
-      if(gap>=0&&gap<.37)vibration+=exp(-gap*9)*(strike>11?1:.56)
+      if(gap>=0&&gap<.37)vibration+=exp(-gap*9)*(strike>=breaksAt?1:.32)
     }
-    if(phase==='assault'){
-      if(age-dt<.74){
-        const body={x,z},k=step(age,0,.74)
-        stage.plan.move(body,lerp(from.x,0,k)-x,lerp(from.z,-.434,k)-z)
-        x=body.x;z=body.z
-      }
-      const [look,tilt]=gaze(age)
-      const mix=t-lastLook<.53?0:1-exp(-dt*(reduced?3.1:8.5))
-      yaw+=shortest(look-yaw)*mix
-      pitch+=(tilt-pitch)*mix
-    }
-    const swipe=duckAt===Infinity&&danger>13.47&&danger<14.32
+    const swipe=duckAt===Infinity&&danger>=swipeAt&&danger<swipeAt+.48
     if(!reduced){
       roll=(.012*sin(t*2.67)+.003*sin(t*39))*moving+.049*vibration*sin(t*51)
-      roll+=.085*sin(4.9*(danger-14.69))*step(danger,14.63,14.82)*(1-step(danger,15.01,16.24))
+      roll+=.085*sin(4.9*(danger-swerveAt))*step(danger,swerveAt,swerveAt+.18)*(1-step(danger,swerveAt+.36,swerveAt+1.48))
       if(swipe)roll+=.051*cos(t*13)
       eyes(1,swipe?3.5:0)
     }
@@ -215,8 +207,9 @@ export function createScene({screen,name,audio,settings,go}: SceneContext): Game
     const motion=settings.reduced?0:1
     const sit=phase==='wake'||phase==='rise'?wake():1
     const danger=phase==='assault'?age:phase==='stop'?endRide:-1
-    const duck=place==='bus'?ride(dt,danger):0
+    const duck=place==='bus'?ride(danger):0
     const board=phase==='board'?step(age,0,1.79):0
+    const knock=phase==='knock'?age:-1
     const exitTime=phase==='outside'?age:0
     const intrusion=roomTime(phase,age,escapedAt)
     const lower=phase==='intrusion'?step(age,0,.61):phase==='reading'?0:1
@@ -227,55 +220,40 @@ export function createScene({screen,name,audio,settings,go}: SceneContext): Game
     if(zoom!==camera.zoom){camera.zoom=zoom;camera.updateProjectionMatrix()}
     camera.position.set(x,eye+motion*(.006*sin(1.73*t)+.023*sin(pace)*min(1,foot*7)+.037*impact*sin(55*t)),z)
     camera.rotation.set(pitch+motion*(.002*cos(t*1.53)+.039*impact),yaw,roll+motion*(.003*sin(t*1.3)+.044*impact*cos(61*t)),'YXZ')
-    const crawler=stage.update(t,dt,settings.reduced,{sit,read,lower,exitTime,board,danger,duck,intrusion})
-    sound.listen({x,z,yaw,phase,t,read,exitTime,board,danger,duck,crawler,intrusion})
+    const crawler=stage.update(t,dt,settings.reduced,{sit,read,lower,exitTime,board,danger,duck,intrusion,knock})
+    sound.listen({x,z,yaw,phase,t,read,exitTime,board,danger,duck,crawler,intrusion,knock})
     planView.draw(stage.plan,camera.position,yaw)
     renderer.render(stage.scene,camera)
 
     const prompt=action()
     write(label,prompt)
     next.hidden=next.disabled=!prompt
-    const words=caption(phase,age,name,duckAt!==Infinity,near(),reborn)
-    // Carry a short thought over the interaction that follows it. The next
-    // fixed event (writing, breaking glass, etc.) can still interrupt at once.
-    const finish=['desk','street','exit','outside','board'].includes(phase)||phase==='reading'&&age<1.77
-    if(words!==spoken&&(!finish||t>=complete)){
-      spoken=words
-      const key=words.startsWith('Gửi ')?'Sao lại là nét chữ của mình?':words
-      complete=t+dub.duration(key)+.09
-    }
-    write($('sceneLines'),spoken)
-    dub.speak(spoken.startsWith('Gửi ')?'Sao lại là nét chữ của mình?':spoken)
+    const words=!reborn&&phase==='reading'&&age>=letterLineAt&&age<letterLineEnd?letterLine:''
+    write(subtitle,words)
+    dub.speak(words)
     section.classList.toggle('duck',phase==='assault'&&!!prompt)
-    section.classList.toggle('hit',phase==='caught'&&age>=captureAt||phase==='assault'&&age>13.47&&age<14.32&&duckAt===Infinity)
-    clock.hidden=phase!=='exit'
-    if(!clock.hidden){
-      const left=max(0,escapeSeconds-age)
-      write(seconds,left.toFixed(1).replace('.',',')+' s')
-      clock.style.setProperty('--left',String(left/escapeSeconds))
-    }
-    const dark=step(danger,10.01,10.34)*(1-step(danger,11.41,11.68))
+    section.classList.toggle('hit',phase==='caught'&&age>=captureAt||phase==='assault'&&age>=swipeAt&&age<swipeAt+.48&&duckAt===Infinity)
     let caught=0
     if(phase==='caught'){
       const f=deathFrame(age)
-      caught=f.fade
+      caught=step(age,1.4,retryAt-.32)
       eyes(1-(settings.reduced?f.weak:f.lids),settings.reduced?0:5*f.lids)
       section.style.setProperty('--wound',String(f.wound))
     }
     const cut=settings.reduced&&phase==='intrusion'?step(age,turnAway,3.8)*(1-step(age,3.91,runAt)):0
-    fade.style.opacity=String(leaving?min(1,leaving/.31):max(0,1-t/.37,cut,caught,dark*(settings.reduced?.44:.925)))
+    fade.style.opacity=String(leaving?min(1,leaving/.31):max(0,1-t/.37,cut,caught))
   }
   function animate(dt:number,controls:Controls){
     if(phase==='exit'&&age>=escapeSeconds){change('caught');return}
     if(walks[phase])return walk(dt,controls)
     if(phase==='wake'&&age>curtainUp&&hypot(controls.forward,controls.right)>.1)return use()
-    if(phase==='rise'&&age>=1.97){
+    if(phase==='rise'&&age>=standSeconds){
       roll=0;eyes();change('desk')
       auto=hypot(controls.forward,controls.right)<.1
     }else if(phase==='reading'){
       const k=1-exp(-dt*6)
       yaw+=shortest(atan2(x,z-.15)-yaw)*k;pitch+=(-.211-pitch)*k
-      if(age>=hornAt+4.5)use()
+      if(age>=hornAt+2.3)use()
     }else if(phase==='intrusion'){
       // Follow the paper down, look up at the window, recoil and turn to the exit.
       const lean=step(age,.1,.91),back=step(age,2.84,3.43)
@@ -300,7 +278,7 @@ export function createScene({screen,name,audio,settings,go}: SceneContext): Game
       pitch=lerp(from.pitch,.016,f.reach)+.51*f.down+motion*(.084*f.bite+.17*f.rebound)
       eye=lerp(from.eye,.237,f.floor)+motion*(.048*f.tear-.091*f.jerk*(1-f.down))
       roll=motion*(-.46*f.down+.12*f.side-.059*f.weak)
-      if(age>=rebirth){
+      if(age>=retryAt){
         reborn=true
         enter('letter')
         biteSound('inhale')
@@ -321,9 +299,9 @@ export function createScene({screen,name,audio,settings,go}: SceneContext): Game
       }
       if(age>=length)leave(outside?'street':'bus')
     }else if(phase==='assault'){
-      if(age>=13.47&&age-dt<13.47)sound.play(duckAt===Infinity?'scare':'swish',-.61)
+      if(age>=swipeAt&&age-dt<swipeAt)sound.play(duckAt===Infinity?'scare':'swish',-.18)
       if(age>=endRide)change('stop')
-    }
+    }else if(phase==='knock'&&age>=enterHallAt)leave(null)
   }
   function update(dt:number,controls:Controls){
     t+=dt;age+=dt;foot=max(0,foot-dt)
@@ -344,7 +322,7 @@ export function createScene({screen,name,audio,settings,go}: SceneContext): Game
     planView.dispose()
     lids.remove()
     section.hidden=true
-    section.classList.remove('reading','cinema','waking','hit','duck','grabbed')
+    section.classList.remove('reading','cinema','hit','duck','grabbed')
   }
   try {
     enter('letter')
@@ -353,7 +331,7 @@ export function createScene({screen,name,audio,settings,go}: SceneContext): Game
     throw error
   }
   return {
-    turn, update, use, skip:done, dispose, suspend:dub.pause,
+    turn, update, use, dispose, suspend:dub.pause,
     action(key){if(key==='F3')planView.toggle()},
     pointerLock(locked) {
       section.classList.toggle('grabbed',locked)

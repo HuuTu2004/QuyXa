@@ -5,6 +5,7 @@ import {canvasMap} from '../graphics/textures.ts'
 import {rise,lastDoor} from './layout.ts'
 import type {Palette} from './materials.ts'
 import type {Story} from './story.ts'
+import {badEnding} from './finale.ts'
 
 const {sin,cos,PI,atan2}=Math
 export function apparitions(scene:T.Scene,m:Palette,simple:boolean){
@@ -30,6 +31,8 @@ export function apparitions(scene:T.Scene,m:Palette,simple:boolean){
   const thread=group(5.942,rise+.827,lastDoor+1.394)
   pipe(silk,[[0,0,0],[-.34,.045,-.103],[-.64,.031,.04],[-1.13,.012,.31],[-1.13,-.17,.47],[-1.076,-.73,.517]],.011,thread)
   batch(thread)
+  const looseEarring=mesh(new T.TorusGeometry(.066,.012,6,20),m.gilt,0,0,0,thread)
+  looseEarring.rotation.x=PI/2
   const spool=group(6.24,2*rise+.87,8.55)
   for(let i=0;i<9;i++)mesh(new T.TorusGeometry(.097+.018*sin(i),.009,6,23),silk,.01*i,.012*i,0,spool).rotation.x=PI/2
   pipe(silk,[[0,.038,0],[-.23,0,.04],[-.26,0,-.43],[-.21,-.32,-.83]],.008,spool)
@@ -123,6 +126,14 @@ export function apparitions(scene:T.Scene,m:Palette,simple:boolean){
   frame.add(reflection.model)
   reflection.model.scale.multiply(new T.Vector3(.83,.83,.06))
   reflection.model.position.set(0,-.756,.169)
+  reflection.model.rotation.y=PI
+  const reflectedArm=reflection.arms[1]
+  const spoon=group(0,-.072,-.028,reflectedArm.hand)
+  const silver=flat(0xbfdbde)
+  rod(silver,[0,0,0],[0,-.164,0],.009,.012,spoon)
+  ball(silver,0,-.181,0,.035,.053,.009,spoon)
+  const glassLight=flat(0xacd5e0,m.glow,{transparent:true,depthWrite:false,blending:T.AdditiveBlending})
+  const glassGlint=panel(glassLight,0,0,.282,.64,.38,frame)
   const bun=group(0,.117,.119,elder.neck)
   ball(lit(0xa49985),0,0,0,.094,.083,.091,bun)
   for(let i=0;i<12;i++)ball(lit(i%2?0x726e64:0x9d9584),.09*sin(.54*i),-.018,.106*cos(.54*i)-.111,.024,.057,.025,bun)
@@ -166,7 +177,8 @@ export function apparitions(scene:T.Scene,m:Palette,simple:boolean){
   return (s:Story,t:number)=>{
     const {branch:b,p,found}=s
     key.visible=p.level===0&&!found.has('key')&&!s.since('second')
-    thread.visible=p.level===1&&s.day===2&&!s.since('second')&&!found.has('thread')
+    thread.visible=p.level===1&&s.canTakeThread
+    looseEarring.visible=s.since('second')
     spool.visible=s.act==='signal'&&found.has('thread')&&!found.has('bind')
     line.visible=found.has('bind')&&s.act==='loss'
     line.scale.y=step(s.age,.15,3.64)
@@ -174,9 +186,9 @@ export function apparitions(scene:T.Scene,m:Palette,simple:boolean){
     const upstairs=s.day===4,dropped=s.ending==='bad'
     bell.visible=p.level===1&&s.day<3||upstairs
     if(dropped){
-      // The rim strikes the boards at 1.54 s, bounces, then rolls onto its side.
-      const fall=step(s.age,1.14,1.54),bounce=step(s.age,1.54,1.83)
-      const roll=step(s.age,1.02,2.37)
+      const fall=step(s.age,badEnding.fall,badEnding.impact)
+      const bounce=step(s.age,badEnding.impact,badEnding.impact+.29)
+      const roll=step(s.age,badEnding.fall-.12,badEnding.impact+.83)
       const height=.14+(upstairs?.46:.79)*(1-fall*fall)+.109*sin(PI*bounce)
       bell.position.set(upstairs?3.33:-4.89+.64*roll,rise*p.level+height,upstairs?4.54+.65*roll:-6.12+.45*roll)
       bell.rotation.set(.39*roll,0,-1.53*roll-.48*sin(PI*fall))
@@ -189,21 +201,31 @@ export function apparitions(scene:T.Scene,m:Palette,simple:boolean){
     flame.visible=b.flame>0
     flame.scale.y=1+.11*sin(t*18)
     flame.rotation.y=p.yaw
-    blueLight.intensity=b.flame?2.67+.21*sin(t*18):0
+    blueLight.visible=flame.visible
+    if(blueLight.visible)blueLight.intensity=2.67+.21*sin(t*18)
     for(const [i,shape] of silhouettes.entries()){
       shape.visible=flame.visible
       shape.scale.y=i?1.44-b.flame*.087:1
       shape.rotation.z=i?.09*sin(t*3):0
     }
     frame.visible=p.level===0&&s.act!=='welcome'
-    reflection.model.visible=twin.model.visible=s.doubles&&p.level===0&&!b.hunt
+    reflection.model.visible=twin.model.visible=glassGlint.visible=s.doubles&&b.diningReady&&p.level===0&&!b.hunt
     if(twin.model.visible){
       reflection.model.position.x=(b.cookX(true)-4.5)*.71+(p.x-4.5)*.041
-      reflection.neck.rotation.z=.04*sin(t)
+      const tap=Math.pow(Math.max(0,cos(t*6.81)),4)
+      reflectedArm.shoulder.rotation.set(1.06,0,.16)
+      reflectedArm.elbow.rotation.x=.84+tap*.53
+      reflectedArm.hand.rotation.x=-.3-tap*.27
+      reflection.neck.rotation.set(-.19,.13,.04*sin(t))
       reflection.face.animate(t,0)
+      glassGlint.position.x=reflection.model.position.x-.21
+      glassGlint.position.y=-.082+tap*.12
+      glassLight.opacity=.24+.43*tap
       const x=b.cookX(false)
       twin.model.position.set(x,.024,-.54)
       twin.model.rotation.y=atan2(x-p.x,-.54-p.z)
+      twin.arms[1].shoulder.rotation.set(.31,0,.12)
+      twin.arms[1].elbow.rotation.set(1.27,0,-.51)
       twin.neck.rotation.z=.16
       twin.face.animate(0,s.voice?.speaker.includes('sau lưng')?s.mouth:0)
     }

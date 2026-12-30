@@ -1,6 +1,6 @@
 # Huyết Môn I · Năm ngày bên giường bà
 
-[Điều khiển và cách vào màn](README.md) · [Kịch bản chính](huyet-mon-01.md) · [Cách thu thoại](system.md#khi-cần-thu-lại-lời-thoại)
+[Điều khiển và cách vào màn](README.md) · [Thiết kế nhịp chơi](huyet-mon-01-nhip-choi.md) · [Kịch bản chính](huyet-mon-01.md) · [Cách thu thoại](system.md#khi-cần-thu-lại-lời-thoại)
 
 **Có tiết lộ lời giải và bốn kết thúc.** Bản chơi mở rộng tuyến truyện của Thu Thủy. Người được cứu thêm là Nghiêm Ấu Bình, cô gái nấu cháo cho bà. Ngày ba cô vẫn còn ở dưới nhà khi cả nhóm tìm cách thả cuốn sổ.
 
@@ -32,6 +32,7 @@ Lần gọi đầu cho biết nhịp chuông. Qua 55% thời gian, tiếng chuô
 
 ### Ngày 1 · Chỗ nằm còn trống
 
+- Sau tiếng bát vỡ và tiếng hét, đi tới phòng bà trên tầng hai. Có thể đỡ Vũ Ngưng trước hoặc lấy khăn cạnh cửa rồi chăm bà. Xem phần ăn đổ và nhìn theo mắt bà để ghi lại hiện trường. Vũ Ngưng kể lại điều cô nghe sau khi bạn lau mặt và kéo chăn cho bà.
 - Sau khi lau mặt, nhìn chiếc chuông bên bình nước và cho bà uống. Nhớ **hai tiếng ngắn, một tiếng dài**. Nếu bỏ lỡ, có thể quay lại trước khi tắt đèn đêm hai.
 - Phát hiện váy đỏ cuối hành lang thì giữ cô ta trong tầm nhìn và đi ngang vào phòng A. Mỗi lần ngoảnh đi, cô ta tiến thêm một đoạn. Khi bạn vào sâu trong phòng, cửa tự sập.
 - Châm nến lúc mưa khiến lửa hóa xanh và bóng thứ hai mọc trên tường. Quay lại đúng chân nến, thổi tắt trong **5 giây**.
@@ -40,10 +41,10 @@ Lần gọi đầu cho biết nhịp chuông. Qua 55% thời gian, tiếng chuô
 
 ### Ngày 2 · Người nào thật sự cần mình?
 
-1. Kiểm tra cửa chớp và nhận diện Vũ Ngưng trong phòng G. Gỡ chỉ đỏ cùng khuyên tai trước khi hoàn tất việc xem cả kệ giày và túi thịt.
-2. Đút cháo bò lần đầu để nghe bà từ chối. Nếu cố ép bà ăn thêm, quỷ sẽ lần theo mùi thịt lúc cả nhóm trở lại hành lang đêm hai. Khi xuống đổi cháo, tránh đến sát hoặc gọi người đang đứng trong bếp. Bà thật vẫn nằm trên tầng hai.
-3. Sau khi bà ăn cháo trắng, phòng ăn mất điện. Tìm hai Ấu Bình **trước khi xem xong cả kệ giày và túi thịt**. Người thật hiện trong gương. Nắm đúng tay để hẹn cách báo tin. Chọn nhầm khiến bạn mất cơ hội cứu cô trong lượt này.
-4. Khi đã xem đủ chứng cứ, trở lại cửa chớp và G. Tắt đèn, giữ nguyên bóng tối và về phòng A trong **14 giây**. Chờ tiếng dao đi từ A đến B rồi dừng hẳn. Giọng người ngoài cửa và nhịp **một dài, hai ngắn** đều là mồi nhử.
+1. Kiểm tra cửa chớp và nhận diện Vũ Ngưng trong phòng G. Có thể gỡ chỉ đỏ cùng khuyên tai khi gặp cô hoặc nhặt lại cạnh giường trước lúc tắt đèn.
+2. Đút cháo bò lần đầu để nghe bà từ chối, hoặc chọn mang cháo trắng từ đầu. Nếu cố ép bà ăn thêm thịt, quỷ sẽ lần theo mùi lúc cả nhóm trở lại hành lang đêm hai. Khi xuống đổi cháo, giữ khoảng cách với người đang đứng trong bếp. Bà thật vẫn nằm trên tầng hai.
+3. Sau khi bà ăn cháo trắng, tiếng thìa dẫn tới phòng ăn. Khi đến gần, đèn lịm và có hai Ấu Bình. Người thật hiện trong gương. Nắm đúng tay để hẹn cách báo tin. Chọn nhầm khiến bạn mất cơ hội cứu cô trong lượt này. Lời hẹn có thể thực hiện sau khi xem xong cả kệ giày và túi thịt.
+4. Khi đã xem đủ chứng cứ, trở lại cửa chớp và G. Thao tác **Tắt đèn · bắt đầu đêm** đóng phần điều tra ở phòng ăn và phòng G. Giữ nguyên bóng tối rồi về A trong **14 giây**. Chờ tiếng dao đi từ A đến B rồi dừng hẳn. Giọng người ngoài cửa và nhịp **một dài, hai ngắn** đều là mồi nhử.
 5. Qua cửa sắt, xem bộ xương, nhật ký và huyết ngọc. Cõng bà Vương lên thư phòng. Thừa Phong sẽ kéo bạn qua cửa. Xem lại bức ảnh trong thư khi anh đã treo ngọc.
 
 ### Ngày 3 · Đầu dây bên kia
@@ -52,11 +53,13 @@ Lần gọi đầu cho biết nhịp chuông. Qua 55% thời gian, tiếng chuô
 
 ### Ngày 4 · Một ngụm cuối
 
-Sau khi lấy nước, một giọng giống bà Vương có thể gọi từ ngưỡng cửa. Quan sát chỗ bà nằm và đối chiếu nhịp chuông. Nếu đã đưa cốc qua khe cửa, còn tối đa **18 giây** để cứu bà bằng ngụm cuối. Sau đó ra song cửa canh đến ngày thứ năm.
+Sau khi lấy nước, một giọng giống bà Vương có thể gọi từ ngưỡng cửa. Quan sát bàn tay ở ngưỡng và lắng nghe nhịp đáp từ chỗ bà nằm. Nếu đã đưa cốc qua ngưỡng, còn tối đa **18 giây** để cứu bà bằng ngụm cuối. Sau đó ra song cửa canh đến ngày thứ năm.
 
 ### Ngày 5 · Chuyến về
 
-Nhìn qua ngưỡng, nghe lời bà rồi đợi tiếng dao nĩa hạ xuống sát sàn ở giây **6,7**. Gỡ ngọc bắt đầu cuộc chạy **34 giây**. Xuống hai lượt thang, xuyên qua sảnh rồi chạy thẳng ra cổng. Quỷ có thể bắt kịp người dừng lại trước khi hết giờ. Nhìn số và màu đèn của cả hai xe trước khi bước lên.
+Nhìn qua ngưỡng, nghe lời bà rồi đợi dáng cúi và tiếng dao nĩa hạ xuống sát sàn ở giây **6,7**. Gỡ ngọc bắt đầu cuộc chạy **34 giây**. Xuống hai lượt thang, xuyên qua sảnh rồi chạy thẳng ra cổng. Quỷ có thể bắt kịp người dừng lại trước khi hết giờ. Đồng hồ xuất hiện ở 9 giây cuối. Sổ tay tạm đóng trong cuộc chạy.
+
+Ở cổng có một chiếc xe 07. Sau khi lên, khoang xe yên dần. Khi nghe tiếng động cơ và tiếng còi khác từ xa tới gần, hãy nhìn huyết ngọc. Nếu ngọc sáng đỏ, dùng **E** hoặc chạm **Xuống xe** trước khi xe lăn bánh ở giây **10**. Có thể vừa quay đầu tìm người gọi vừa xuống xe. Sau khi xuống, đợi xe thật tới và dừng hẳn rồi lên lần nữa.
 
 ## Nó đã nghe thấy gì?
 
@@ -68,9 +71,9 @@ Khi nghe tiếng chân thứ hai, chạy theo lối ngắn về phòng A tầng 
 
 | Kết | Điều kiện | Sau cảnh cuối |
 |---|---|---|
-| Thường · Hai người trở về | Lên 07 đèn vàng cùng Thừa Phong | Về đại sảnh cùng anh |
-| Ẩn · Sợi chỉ thứ ba | Cứu Ấu Bình bằng tín hiệu ngày ba rồi lên 07 | Cả ba về sảnh, có lời thoại và hành khách riêng |
-| Xấu · Chiếc chuông câm | Để bà lịm đi trong một lần chăm sóc | Chuông rơi, cả nhóm mất tên và bạn trùng sinh |
-| Giả · Ghế số bảy | Lên 70 đèn xanh dù đã cứu ai | Sáu hành khách cùng quay lại, xe trở về biệt thự và bạn trùng sinh |
+| Thường · Hai người trở về | Xuống kịp và lên xe thật cùng Thừa Phong | Anh đặt nửa tấm vé trên ghế trống. Hai người về sảnh |
+| Ẩn · Sợi chỉ thứ ba | Cứu Ấu Bình bằng tín hiệu ngày ba, xuống kịp và cùng cô lên xe thật | Tiếng gõ vọng lên từ gầm ghế. Cả ba về sảnh |
+| Xấu · Chiếc chuông câm | Để bà lịm đi trong một lần chăm sóc | Sau hai tiếng ngắn, chuông rơi. Từng tên bị gạch trên Huyết Môn rồi bạn trùng sinh |
+| Giả · Ghế số bảy | Vẫn ở trong xe đầu tiên khi cửa khóa | Sáu người quay lại, xe trở về biệt thự. Bạn tự trùng sinh sau 28 giây kể từ khi lên |
 
-Bị quỷ bắt giữa đường sẽ mở lượt mới kèm ký ức ngắn về nguyên nhân. Sổ vẫn giữ các kết đã mở. Vị trí hai xe, người thật trong phòng ăn, giọng dụ mở cửa và thứ tự dấu sáp có thể đổi theo lượt. Tải lại cùng mốc lưu giữ nguyên những lựa chọn ngẫu nhiên này.
+Bị quỷ bắt giữa đường sẽ mở lượt mới kèm ký ức ngắn về nguyên nhân. Sổ vẫn giữ các kết đã mở. Người thật trong phòng ăn, giọng dụ mở cửa và thứ tự dấu sáp có thể đổi theo lượt. Tải lại cùng mốc lưu giữ nguyên các lựa chọn này. Nếu tải lại lúc xe đầu còn đỗ, bạn được chơi lại cảnh trong khoang. Nếu đã xuống, bạn bắt đầu lại lúc đợi xe thật. Sau khi cửa khóa, tải lại sẽ đưa bạn về ngày đầu.

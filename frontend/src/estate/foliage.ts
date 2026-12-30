@@ -88,7 +88,7 @@ export function landscape(){
   return {lawn:lit(0xb3c188,grass),stone:lit(0xffffff,stone,{specular:0x5a5650,shininess:28})}
 }
 
-export function greenery(yard:T.Group,m:Palette,simple:boolean){
+export function greenery(yard:T.Group,groves:T.Group[],m:Palette,simple:boolean){
   const r=rand(781162)
   const {mesh,group,rod,floor,panel,pipe}=kit(yard,simple)
   const bark=lit(0x4a3b2f,m.boards.map)
@@ -98,27 +98,47 @@ export function greenery(yard:T.Group,m:Palette,simple:boolean){
   const eclipse=lit(0x182519,cluster,opts)
   const shade=new T.MeshBasicMaterial({color:0x10130b,map:cluster,transparent:true,opacity:.32,depthWrite:false})
   const trees=group(0,0,0)
-  for(const s of [-1,1]){
+  // Spray masks fade to zero before the corners. Skip those fragments while
+  // leaving a margin for filtering the original texture at a distance.
+  let trimmed:T.ShapeGeometry|undefined
+  if(simple){
+    const tip=.5,edge=.23
+    const outline=new T.Shape([
+      new T.Vector2(-tip,-edge),new T.Vector2(-edge,-tip),new T.Vector2(edge,-tip),new T.Vector2(tip,-edge),
+      new T.Vector2(tip,edge),new T.Vector2(edge,tip),new T.Vector2(-edge,tip),new T.Vector2(-tip,edge)
+    ])
+    trimmed=new T.ShapeGeometry(outline)
+    const uv=trimmed.getAttribute('uv')
+    for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)+.5,uv.getY(i)+.5)
+  }
+  function foliage(mat:T.Material,x:number,y:number,z:number,w:number,h:number,p:T.Group){
+    if(!trimmed)return panel(mat,x,y,z,w,h,p)
+    const card=mesh(trimmed,mat,x,y,z,p)
+    card.scale.set(w,h,1)
+    return card
+  }
+  for(const [side,s] of [-1,1].entries()){
     for(const z of [12.9,18.6,24,33]){
+      const canopy=z>=24?groves[side]:trees
       const x=s*((z<13?10.34:8.61)+r()*2.01)
       const h=5+r()*5
-      floor(m.contact,x,.008,z,8,7,trees)
-      rod(bark,[x,0,z],[x-s*.49,h*.55,z+.42],.392,.173,trees)
+      floor(m.contact,x,.008,z,8,7,canopy)
+      rod(bark,[x,0,z],[x-s*.49,h*.55,z+.42],.392,.173,canopy)
       for(let i=0;i<6;i++){
         const a=r()*PI*2
-        rod(bark,[x,.54,z],[x+cos(a)*1.3,-.03,z+sin(a)*1.3],.188,.027,trees)
+        rod(bark,[x,.54,z],[x+cos(a)*1.3,-.03,z+sin(a)*1.3],.188,.027,canopy)
         const xx=x+3.1*cos(a),yy=h*(.61+.38*r()),zz=z+sin(a)*3
-        rod(bark,[x-s*.39,h*.391,z+.33],[xx,yy,zz],.109,.026,trees)
+        rod(bark,[x-s*.39,h*.391,z+.33],[xx,yy,zz],.109,.026,canopy)
         for(let j=0;j<3;j++){
           const b=2*PI*r(),gx=xx+1.29*sin(b),gy=yy+.7+r()*1.22,gz=Math.max(12.96,zz+1.29*cos(b))
-          rod(bark,[xx,yy,zz],[gx,gy,gz],.048,.007,trees)
-          const f=panel(i%3?leaves:ivy,gx,gy,gz,3.2+r()*2.45,3.8+r(),trees)
+          rod(bark,[xx,yy,zz],[gx,gy,gz],.048,.007,canopy)
+          const f=foliage(i%3?leaves:ivy,gx,gy,gz,3.2+r()*2.45,3.8+r(),canopy)
           f.rotation.set(r()*1.12-.23,b,.49-r())
         }
       }
       for(let i=0;i<2;i++){
         const h=5+6*r()
-        panel(eclipse,s*(10+r()*4),h*.42,z+i*1.52,h,h,trees).rotation.y=-s*1.38
+        foliage(eclipse,s*(10+r()*4),h*.42,z+i*1.52,h,h,canopy).rotation.y=-s*1.38
       }
     }
     for(let i=0;i<86;i++){
@@ -127,25 +147,25 @@ export function greenery(yard:T.Group,m:Palette,simple:boolean){
       const height=.33+r()**2*1.05
       floor(m.contact,x,.002,z,height*1.64,height*1.27,trees)
       for(let j=0;j<2;j++){
-        panel((i%5===0&&j===0)?rose:leaves,x,height*.31,z,height*1.57,height,trees).rotation.set(.17,PI*j/3+.21*r(),r()-.5)
+        foliage((i%5===0&&j===0)?rose:leaves,x,height*.31,z,height*1.57,height,trees).rotation.set(.17,PI*j/3+.21*r(),r()-.5)
       }
     }
     for(let i=0;i<21;i++){
       const x=s*(1.43+r()*.65),z=11.83+i*.482
-      panel(i%6===0?rose:ivy,x,.116,z,.67,.45,trees).rotation.y=-s*(r()+.43)
+      foliage(i%6===0?rose:ivy,x,.116,z,.67,.45,trees).rotation.y=-s*(r()+.43)
       if(i%4===1)floor(shade,x-s*.65,.018,z,3.9,4.4,trees).rotation.z=r()*PI
     }
     for(const x of [s*7.21,s*4.41]){
       const h=x*s>5?9.6:5.26
       for(let i=0;i<22;i++){
         const y=.28+h*r()
-        panel(i%9===0?rose:ivy,x+r()*1.38-.69,y,10.79+r()*.128,1.39,1.8,trees).rotation.z=PI+r()*1.3-.65
+        foliage(i%9===0?rose:ivy,x+r()*1.38-.69,y,10.79+r()*.128,1.39,1.8,trees).rotation.z=PI+r()*1.3-.65
       }
       pipe(bark,[[x,0,10.7],[x+.12,1.52,10.7],[x-.14,3.38,10.8],[x+.11,h,10.73]],.023,trees)
     }
     for(let i=0;i<23;i++){
       const x=s*(.83+r()*2.49),y=3.45+r()*.42
-      panel(i%4?ivy:rose,x,y,12.77,1.18,1.36,trees).rotation.z=PI+.58-r()
+      foliage(i%4?ivy:rose,x,y,12.77,1.18,1.36,trees).rotation.z=PI+.58-r()
     }
   }
   const scatter=lit(0xa37437,null,{side:T.DoubleSide})

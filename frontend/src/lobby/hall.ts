@@ -14,7 +14,7 @@ import {step,clamp} from '../graphics/craft.ts'
 import {buildManor} from './manor.ts'
 import {arrivals,keeperX,conversationView} from './arrivals.ts'
 import {keeper} from './keeper.ts'
-import {warning,cues,duration,threshold} from './dialogue.ts'
+import {warning,duration,threshold} from './dialogue.ts'
 import {salon} from './salon.ts'
 import {hud,type Prompt} from './hud.ts'
 import type {GameScene,SceneContext} from '../scenes.ts'
@@ -26,6 +26,60 @@ const {sin,cos,hypot,max,min,exp,abs,atan2}=Math
 const wrap=(a:number)=>atan2(sin(a),cos(a))
 type Chapter='fireside'|'stairs'|'inscription'|'opening'|'epilogue'|'crossing'|'explore'
 
+function cullPointLights(scene:T.Scene){
+  const lights:T.PointLight[]=[]
+  scene.traverse(object=>{
+    if(object instanceof T.PointLight&&object.distance>0)lights.push(object)
+  })
+  const viewProjection=new T.Matrix4(),frustum=new T.Frustum(),bounds=new T.Sphere()
+  return (camera:T.PerspectiveCamera)=>{
+    camera.updateMatrixWorld()
+    frustum.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    for(const light of lights){
+      light.getWorldPosition(bounds.center)
+      bounds.radius=light.distance+.2
+      // Keep scene visibility intact. The camera can omit bulbs whose full
+      // influence is off-screen even if the room containing them is visible.
+      if(frustum.intersectsSphere(bounds))light.layers.enable(0)
+      else light.layers.disable(0)
+    }
+  }
+}
+
+function prepareStairRendering(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera,
+  prepare:(preview:T.PerspectiveCamera)=>void){
+  const visibility:{object:T.Object3D;visible:boolean}[]=[]
+  const lights:{light:T.Light;mask:number;intensity:number}[]=[]
+  scene.traverse(object=>{
+    visibility.push({object,visible:object.visible})
+    if(object instanceof T.Light)lights.push({light:object,mask:object.layers.mask,intensity:object.intensity})
+  })
+  const preview=camera.clone()
+  const viewport=renderer.getViewport(new T.Vector4()),scissor=renderer.getScissor(new T.Vector4())
+  const scissorTest=renderer.getScissorTest(),width=64/renderer.getPixelRatio(),height=width/camera.aspect
+  try{
+    // Draw into the default framebuffer behind the loading veil. A narrow
+    // scissor keeps shading cheap while the driver prepares draw pipelines.
+    renderer.setViewport(0,0,width,height)
+    renderer.setScissor(0,0,width,height)
+    renderer.setScissorTest(true)
+    // Sample the foyer, the next room as it comes into view, and the stairs.
+    for(const [z,pitch] of [[28.45,.016],[27.12,.016],[23.9,.373]]){
+      preview.position.set(0,1.62+floorHeight(z),z)
+      preview.rotation.set(pitch,0,0,'YXZ')
+      prepare(preview)
+      renderer.render(scene,preview)
+    }
+    renderer.getContext().finish()
+  }finally{
+    for(const {object,visible} of visibility)object.visible=visible
+    for(const {light,mask,intensity} of lights){light.layers.mask=mask;light.intensity=intensity}
+    renderer.setViewport(viewport)
+    renderer.setScissor(scissor)
+    renderer.setScissorTest(scissorTest)
+  }
+}
+
 export function returnTogether(context:SceneContext){
   return createScene(context,true,true)
 }
@@ -34,7 +88,6 @@ export function returnToHall(context:SceneContext){
 }
 
 export function createScene({screen,name,audio:sound,settings,online,go}:SceneContext,returned=false,rescued=false):GameScene{
-  const guestStep=createHallAudio(sound)
   const stage=createBloodDoor(screen.software)
   const camera=new T.PerspectiveCamera(66,1,.035,35)
   const viewport=createViewport(screen,camera)
@@ -43,14 +96,27 @@ export function createScene({screen,name,audio:sound,settings,online,go}:SceneCo
   const planView=createPlanView(section)
   const manor=buildManor(stage,screen.software),fire=salon(stage,sound,screen.software)
   const host=keeper(stage.scene),companions=arrivals(stage.scene,screen.software)
-  if(screen.software)softwareLighting(stage.scene)
+  const cullLights=screen.software?cullPointLights(stage.scene):null
+  if(cullLights){
+    softwareLighting(stage.scene)
+    if(!returned)prepareStairRendering(screen.renderer,stage.scene,camera,preview=>{
+      const z=preview.position.z
+      manor(0,z,1)
+      fire(0,z,true)
+      host(0,preview.position,0,0,1)
+      companions(0,preview.position,threshold,0,'',z<25.2,0)
+      cullLights(preview)
+    })
+  }
+  const guestStep=createHallAudio(sound)
   const speech=warning(sound),show=hud()
   const epilogue=returned?dubbing(sound,'estateVi',false):null
-  let time=0,yaw=-.495,pitch=-.117,foot=0,phase=0,bob=0,lastLook=-10
-  let chapter:Chapter='fireside',age=0,voice=0,auto=true,upstairs=false
+  let time=0,yaw=returned?0:-.495,pitch=-.117,foot=0,phase=0,bob=0,lastLook=-10
+  let chapter:Chapter=returned?'explore':'stairs',age=0,voice=0,auto=false,upstairs=false
+  const passage={x:0,z:0}
+  let sealedAt=-1,exitAt=-1
   const landing=hall.flights.at(-1)!.to
-  if(returned){chapter='explore';auto=false;yaw=0}
-  const canReplay=()=>p.z>=landing&&chapter!=='fireside'&&!auto
+  const canReplay=()=>p.z>=landing&&(chapter==='stairs'||chapter==='explore')&&!auto
   function status(state:'online'|'joining'|'retry'|'offline',number=0,count=0,capacity=0){
     section.dataset.state=state
     $('hallNumber').textContent=state==='online'?'Sảnh '+String(number).padStart(2,'0'):'Đại sảnh'
@@ -63,10 +129,9 @@ export function createScene({screen,name,audio:sound,settings,online,go}:SceneCo
   const network=crowd?connectHall(name,walker,crowd,{
     status,
     spawn(angle){
-      if(chapter==='fireside')return
+      if(chapter==='fireside'||chapter==='crossing')return
       yaw=returned?atan2(p.x-keeperX,p.z-29.95):angle
-      if(chapter==='explore')auto=false
-      else enter('stairs')
+      if(chapter!=='explore'&&chapter!=='stairs')enter('stairs')
     }
   }):null
   if(!network)status('offline')
@@ -75,21 +140,27 @@ export function createScene({screen,name,audio:sound,settings,online,go}:SceneCo
   section.hidden=tags.hidden=false
   if(sound.active)sound.smooth(sound.active.bed.gain,.49)
 
-  function enter(next:Chapter){
+  function enter(next:Chapter,guide=false){
     if(next==='fireside'||next==='stairs')returned=false
     age=0;chapter=next;lastLook=-10
     speech.pause()
-    if(next==='fireside'||next==='inscription'){
-      voice=next==='fireside'?0:threshold
-      speech.reset(voice)
+    if(next==='fireside'){
+      voice=0
+      speech.reset()
     }
-    if(next==='stairs'||next==='fireside')auto=true
-    if(next==='explore')auto=false
-    if(next==='opening')play(sound,'door',0,'heavy')
-    if(sound.active)sound.smooth(sound.active.bed.gain,next==='fireside'?.54:1,.4)
+    auto=guide
+    if(next==='opening'){
+      play(sound,'door',0,'heavy')
+      void import('../estate/scene.ts').catch(()=>{})
+    }
+    if(next==='crossing'){
+      Object.assign(passage,p)
+      sealedAt=exitAt=-1
+    }
+    if(sound.active)sound.smooth(sound.active.bed.gain,next==='crossing'?.22:next==='fireside'?.54:1,.4)
   }
   function turn(dx:number,dy:number){
-    if(!dx&&!dy||chapter==='epilogue'||chapter==='crossing')return
+    if(!dx&&!dy)return
     if(abs(dx)+abs(dy)>.002)lastLook=time
     yaw+=dx
     pitch=clamp(pitch+dy,-1.28,1.22)
@@ -99,8 +170,8 @@ export function createScene({screen,name,audio:sound,settings,online,go}:SceneCo
       case 'fireside':enter('stairs');break
       case 'stairs':auto=!auto;lastLook=-10;break
       case 'inscription':enter('opening');break
-      case 'epilogue':enter('crossing');break
-      case 'explore':enter('stairs');break
+      case 'epilogue':case 'crossing':if(exitAt<0)auto=!auto;break
+      case 'explore':enter('stairs',true);break
     }
   }
   function lookAt(angle:number,up:number,dt:number){
@@ -124,6 +195,13 @@ export function createScene({screen,name,audio:sound,settings,online,go}:SceneCo
       lookAt(view.angle,view.pitch,dt)
       if(time-lastLook>2.81&&!settings.reduced)zoom+=view.focus
       towards(keeperX,voice>12.4?30.52:31.65,voice>12.4?.31:.67)
+    }else if(chapter==='epilogue'){
+      if(forward||right)auto=false
+      if(auto){
+        lookAt(atan2(p.x,p.z),.033,dt)
+        towards(0,2,.74)
+      }
+      else cmd=motion(yaw,forward,right,run)
     }else if(chapter==='stairs'||chapter==='explore'){
       if(forward||right)auto=false
       const climbing=hall.flights.some(f=>p.z<f.end+1.14&&p.z>f.start-.08)
@@ -138,40 +216,63 @@ export function createScene({screen,name,audio:sound,settings,online,go}:SceneCo
         cmd=motion(yaw,forward,right,run)
         if(chapter==='stairs'&&p.z<4.59&&abs(p.x)<1.41)enter('inscription')
       }
-    }else if(chapter!=='epilogue'){
-      const lady=chapter==='inscription'?step(voice,cues[14].start-.71,cues[14].start+.15)*(1-step(voice,cues[14].end-.15,cues[14].end+.68)):0
-      lookAt(atan2(p.x,p.z)-.87*lady,.116-.166*lady,dt)
-    }
+    }else lookAt(atan2(p.x,p.z),.116,dt)
     if(camera.zoom!==zoom){
       camera.zoom=Math.abs(zoom-camera.zoom)<.001?zoom:camera.zoom+(zoom-camera.zoom)*(1-exp(-dt*4))
       camera.updateProjectionMatrix()
     }
     cmd.yaw=motion(yaw,0,0,false).yaw
     walker.update(dt,cmd,send)
+    if(chapter==='epilogue'&&p.z<=2.11&&abs(p.x)<1.21&&(cmd.dz<0||auto))enter('crossing',auto)
     if(p.z<25.2)upstairs=true
     if(p.z>30.2)upstairs=false
-    const traveled=hypot(p.x-ox,p.z-oz)
+    walkSound(hypot(p.x-ox,p.z-oz),dt,run)
+  }
+  function walkSound(traveled:number,dt:number,run:boolean,stone=false){
     phase+=traveled*4.2
     bob+=(min(1,traveled/max(.001,dt*2.2))-bob)*(1-exp(-dt*12))
     foot=max(0,foot-dt)
     if(traveled>.002&&!foot){
-      if(sound.ready)sound.footstep(run?.76:.35,'wood')
+      if(sound.ready)sound.footstep(run?.76:stone?.29:.35,stone?'stone':'wood')
       foot=run?.32:.48
     }
+  }
+  function walkPassage(dt:number,{forward,right,run}:Controls){
+    if(exitAt>=0)return
+    if(forward||right)auto=false
+    const {x,z}=passage
+    const pace=(run?3.28:2.45)*dt/max(1,hypot(forward,right))
+    if(auto){
+      lookAt(0,.01,dt)
+      passage.x=x*(1-exp(-dt*4))
+      passage.z-=dt*2.1
+    }else{
+      passage.z=clamp(z+(-cos(yaw)*forward-sin(yaw)*right)*pace,-8.15,sealedAt<0?3.35:-.52)
+      const width=passage.z>.5?1.29:1.15
+      passage.x=clamp(x+(cos(yaw)*right-sin(yaw)*forward)*pace,-width,width)
+    }
+    // Keep the rhythm of the existing walk on both sides of the threshold.
+    walkSound(hypot(passage.x-x,passage.z-z),dt,run,passage.z<0)
+    if(sealedAt<0&&passage.z>p.z+.32){enter('epilogue');return}
+    if(sealedAt<0&&passage.z< -1.63){
+      sealedAt=age
+      play(sound,'door',.08,'metal')
+    }
+    if(passage.z< -7.55)exitAt=age
   }
   function message():Prompt{
     const floor=p.z>22.9?'Tầng I   ·   Phòng khách':p.z>14.25?'Tầng II   ·   Hành lang':'Tầng III   ·   Huyết Môn'
     switch(chapter){
-      case 'fireside':case 'inscription':{
+      case 'fireside':{
         const cue=speech.cue,active=voice>=cue.start-.12&&voice<=cue.end+.47
-        return {floor,talking:true,fade:chapter==='fireside'?1-step(age,0,.81):0,
-          label:active?cue.speaker:'',line:active?cue.text:'',
-          verb:chapter==='fireside'?'Bỏ qua đối thoại':'Xem cửa mở'}
+        return {floor,talking:true,label:active?cue.speaker:'',line:active?cue.text:'',verb:'Dừng nghe'}
       }
+      case 'inscription':return {floor,verb:'Mở Huyết Môn'}
       case 'opening':return {floor,talking:true}
-      case 'epilogue':return {floor,talking:true,label:'Huyết Môn I',line:'Khu biệt thự không người',verb:'Bước qua Huyết Môn',replay:true,end:true}
-      case 'crossing':return {floor,talking:true,fade:step(age,.95,1.82)}
-      case 'stairs':return {floor,verb:auto?'Dừng bước':'Đi tiếp',replay:canReplay()}
+      case 'epilogue':return {floor,verb:auto?'Dừng bước':'Bước qua Huyết Môn',replay:true,end:true}
+      case 'crossing':return {floor,passage:true,verb:exitAt>=0?'':auto?'Dừng bước':'Đi tiếp',replay:sealedAt<0,end:sealedAt<0,
+        line:sealedAt>=0&&age-sealedAt<2.35?'Cánh cửa khép lại sau lưng.':'',fade:exitAt<0?0:step(age,exitAt,exitAt+.56)}
+      case 'stairs':return {floor,fade:1-step(time,0,.52),verb:auto?'Dừng bước':'Đi tới Huyết Môn',replay:canReplay()}
       case 'explore':return {floor,verb:p.z<10.8?'Xem lại Huyết Môn':'Lên tầng ba',replay:canReplay(),
         line:returned&&time<8?rescued?echoes.home[1]:'Lại là chậu lửa ấy… Chỉ có Thừa Phong về cùng mình.':''}
     }
@@ -179,39 +280,35 @@ export function createScene({screen,name,audio:sound,settings,online,go}:SceneCo
   function update(dt:number,controls:Controls){
     time+=dt;age+=dt
     viewport.adapt(dt)
-    if(chapter==='fireside'||chapter==='inscription'){
+    if(chapter==='fireside'){
       voice=speech.advance(dt)
-      if(chapter==='fireside'&&voice>=threshold)enter('stairs')
-      if(chapter==='inscription'&&voice>=duration)enter('opening')
+      if(voice>=threshold)enter('stairs')
     }else if(chapter==='opening'&&age>=3.36)enter('epilogue')
-    else if(chapter==='epilogue'&&age>.32&&controls.forward>0)enter('crossing')
-    else if(chapter==='crossing'&&age>1.9){go('estate');return}
-    walk(dt,controls)
+    if(chapter==='crossing'){
+      if(exitAt>=0&&age-exitAt>.59){go('estate');return}
+      walkPassage(dt,controls)
+    }else walk(dt,controls)
     const reduced=settings.reduced,animation=reduced?0:time
     const sway=reduced?0:bob
     camera.position.set(p.x,1.62+floorHeight(p.z)+.023*sway*sin(phase),p.z)
     camera.rotation.set(pitch,yaw,.004*sway*sin(phase+Math.PI/2),'YXZ')
-    if(chapter==='crossing'){
-      const k=step(age,0,1.89)
-      camera.position.x*=1-k
-      camera.position.z+=(.09-camera.position.z)*k
-      camera.rotation.y-=wrap(yaw)*k
-      camera.rotation.x*=1-k
-    }
-    const speaking=chapter==='fireside'||chapter==='inscription'
+    if(chapter==='crossing'){camera.position.x=passage.x;camera.position.z=passage.z}
+    const speaking=chapter==='fireside'
     const speaker=speaking?speech.cue.role:''
     const dim=reduced||!speaking?1:1-.37*step(voice,44,46)*(1-step(voice,48.7,50.22))
     manor(animation,p.z,dim)
-    if(stage.upper.visible)stage.update(time,reduced,chapter==='opening'?step(age,.49,3.03):chapter==='epilogue'||chapter==='crossing'?1:0)
+    const closing=chapter==='crossing'&&sealedAt>=0?step(age,sealedAt,sealedAt+.83):0
+    if(stage.upper.visible)stage.update(time,reduced,chapter==='opening'?step(age,.49,3.03):chapter==='epilogue'||chapter==='crossing'?1:0,closing)
     fire(time,p.z,reduced)
     host(animation,camera.position,chapter==='fireside'?voice:0,speaker==='host'?speech.mouth:0,dim)
-    const progress=speaking?voice:chapter==='stairs'?threshold:duration
+    const progress=speaking?voice:chapter==='stairs'?threshold:chapter==='inscription'?min(duration,threshold+age):duration
     companions(animation,camera.position,progress,speech.mouth,speaker,upstairs,bob,returned,rescued)
     crowd?.update(camera,time,dt)
     planView.draw(manorPlan,p,yaw)
     const prompt=message()
     epilogue?.speak(returned?prompt.line??'':'')
     show(prompt)
+    cullLights?.(camera)
     screen.renderer.render(stage.scene,camera)
   }
   function dispose(){
@@ -229,7 +326,7 @@ export function createScene({screen,name,audio:sound,settings,online,go}:SceneCo
       if(key==='F3')planView.toggle()
       if(key==='hallUse')use()
       if(key==='replay'||key==='KeyR'){
-        if(chapter==='epilogue')enter('explore')
+        if(chapter==='epilogue'||chapter==='crossing'&&sealedAt<0)enter('explore')
         else if(canReplay())enter('fireside')
       }
     },

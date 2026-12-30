@@ -10,7 +10,6 @@ export interface GameScene {
   use?(): void
   action?(key: string): void
   suspend?(): void
-  skip?(): void
   pointerLock?(locked: boolean): void
   readonly pause?: {title: string; description: string; leave: string}
 }

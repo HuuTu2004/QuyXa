@@ -82,3 +82,4 @@
 #hall[data-end=true] #hallLine{font:600 clamp(20px,2.4vw,42px)/1.3 var(--title);text-transform:uppercase;letter-spacing:.095em;background:none;padding:0}
 #hall[data-end=true] #hallUse{border:1px solid #b68159b3;background:#1f0809bf;padding:8px 15px}
 #hall[data-end=true] .hall-top,#hall[data-end=true] #chapterLine{visibility:hidden}
+#hall[data-passage=true] :is(.hall-title,.hall-profile>b,#guestName,#hallHelp,#chapterLine){visibility:hidden}

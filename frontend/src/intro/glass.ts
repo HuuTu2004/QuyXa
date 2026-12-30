@@ -124,8 +124,6 @@ export function createFractures(scene:T.Scene,windshield:T.MeshBasicMaterial){
     const {x,z}=panePosition(side,i)
     return pane(at,x,1.416,z,1.049,1.092,-side*PI/2,u,v,514+j%5)
   })
-  plates.push(pane(8.94,0,1.47,-2.098,2.53,1.123,0,.275,.39,61))
-  plates.push(pane(9.8,0,1.47,-2.094,2.53,1.123,0,.739,.58,17))
   plates.push(pane(breaksAt,0,1.47,breach.z,2.53,1.123,0,.5+breach.x/2.53,.5+(1.47-breach.y)/1.123,319,true))
   const scatter=glassShower(scene)
   let broken=false

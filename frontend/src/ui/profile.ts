@@ -44,7 +44,7 @@ function profile(name:string,editing:boolean){
 
 interface ProfileEvents {
   editing(value: boolean): void
-  saved(firstVisit: boolean): void
+  saved(): void
 }
 
 export function bindProfile(events: ProfileEvents) {
@@ -69,10 +69,9 @@ export function bindProfile(events: ProfileEvents) {
     if (!editing) return
     const next = saveName()
     if (!next) return
-    const firstVisit = !name
     name = next
     edit(false)
-    events.saved(firstVisit)
+    events.saved()
   })
   return {edit, get name() { return name }}
 }
